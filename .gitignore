@@ -1,0 +1,4 @@
+# Everything personal lives in my/ and is never shared.
+my/
+.DS_Store
+node_modules/

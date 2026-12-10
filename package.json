@@ -1,0 +1,10 @@
+{
+  "name": "security-course-tracker",
+  "private": true,
+  "type": "module",
+  "description": "Local tracker for the cybersecurity course. Course content is in course/, personal progress in my/ (not shared).",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node app/server.ts"
+  }
+}

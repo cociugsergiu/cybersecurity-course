@@ -1,0 +1,488 @@
+{
+  "title": "From web developer to security practitioner",
+  "revision": 3,
+  "sessionHours": 2.5,
+  "defaultPace": 3,
+  "categories": {
+    "found": "Foundations",
+    "attack": "Attack",
+    "defend": "Defend and operate",
+    "career": "Career"
+  },
+  "milestones": [
+    {
+      "afterSession": 88,
+      "id": "A",
+      "text": "first job window, security-minded developer or internal move"
+    },
+    {
+      "afterSession": 218,
+      "id": "B",
+      "text": "second job window, detection, cloud and automation roles"
+    }
+  ],
+  "phases": [
+    {
+      "n": 0,
+      "id": "p0",
+      "slug": "00-orientation-and-lab-setup",
+      "category": "found",
+      "name": "Orientation and lab setup",
+      "sessions": 4,
+      "why": "A shared vocabulary and a safe place to break things.",
+      "understand": [
+        "Confidentiality, integrity, availability",
+        "Threat, vulnerability, exploit, risk",
+        "Least privilege and defense in depth",
+        "One-page threat modeling",
+        "Law, ethics and authorization",
+        "The industry in 2026 and how AI changed entry-level work"
+      ],
+      "build": [
+        "Kali and Ubuntu VMs in UTM on an isolated network",
+        "Public portfolio repository",
+        "Note-taking system"
+      ],
+      "break": [
+        "Threat-model an app you wrote and find three trust boundaries"
+      ],
+      "checkpoint": "The lab works end to end and you can explain the three ideas with your own examples.",
+      "plan": [
+        {
+          "id": "p0-s1",
+          "kind": "understand",
+          "title": "The security mindset and the three ideas",
+          "tasks": [
+            "Read the lesson",
+            "Run the try-it-now exercises",
+            "Read the linked primary source",
+            "Explain the three ideas back in your own words"
+          ],
+          "lesson": null,
+          "exercises": []
+        },
+        {
+          "id": "p0-s2",
+          "kind": "build",
+          "title": "Build your lab: VMs, isolated network, portfolio repository",
+          "tasks": [
+            "Install UTM and create the Kali VM",
+            "Create the Ubuntu target VM",
+            "Put both on an isolated network and prove they can reach each other",
+            "Create the public portfolio repository",
+            "Set up your notes"
+          ],
+          "lesson": null,
+          "exercises": []
+        },
+        {
+          "id": "p0-s3",
+          "kind": "understand",
+          "title": "Threat modeling, law and ethics, and the map of the industry",
+          "tasks": [
+            "Warm-up quiz",
+            "Read the lesson",
+            "Read the linked primary source",
+            "Explain threat, vulnerability, exploit and risk with your own examples"
+          ],
+          "lesson": null,
+          "exercises": []
+        },
+        {
+          "id": "p0-s4",
+          "kind": "break",
+          "title": "Threat-model your own app; phase checkpoint",
+          "tasks": [
+            "Pick an app you built",
+            "Draw its data flows and mark three trust boundaries",
+            "Write the one-page threat model",
+            "Checkpoint quiz",
+            "Checkpoint explain-back"
+          ],
+          "lesson": null,
+          "exercises": []
+        }
+      ]
+    },
+    {
+      "n": 1,
+      "id": "p1",
+      "slug": "01-linux-and-the-command-line",
+      "category": "found",
+      "name": "Linux and the command line",
+      "sessions": 12,
+      "why": "Most servers, security tools and targets run Linux. The terminal becomes your main instrument.",
+      "understand": [
+        "Filesystem, inodes, everything is a file",
+        "Users, permissions, SUID, capabilities, sudo",
+        "Processes, signals, pipes, file descriptors",
+        "systemd, cron, logs",
+        "SSH keys and tunnels",
+        "Bash and Python scripting"
+      ],
+      "build": [
+        "Permission auditor for SUID and world-writable files",
+        "Log parser that spots failed-login bursts",
+        "Dotfiles for your lab"
+      ],
+      "break": [
+        "OverTheWire Bandit, all levels",
+        "First privilege escalation through a misconfigured SUID binary",
+        "First public write-up"
+      ],
+      "checkpoint": "Timed terminal challenge with no GUI, no search engine and no AI.",
+      "plan": []
+    },
+    {
+      "n": 2,
+      "id": "p2",
+      "slug": "02-networking-i-how-the-web-travels",
+      "category": "found",
+      "name": "Networking I: how the web travels",
+      "sessions": 6,
+      "why": "Exactly the networking that web security stands on. The lower layers come back in full in phase 8.",
+      "understand": [
+        "Layered models and why they matter",
+        "IP addresses, ports, TCP and UDP in working detail",
+        "DNS resolution and caching",
+        "HTTP/1.1, 2 and 3 on the wire",
+        "TLS from the outside",
+        "Wireshark and tcpdump basics"
+      ],
+      "build": [
+        "HTTP server on raw sockets",
+        "DNS resolver that walks from the root"
+      ],
+      "break": [
+        "Capture and dissect your own browser's traffic",
+        "Packet-capture challenges on HTTP and DNS"
+      ],
+      "checkpoint": "“What happens when you type a URL and press Enter?” answered for 10 minutes, from DNS to rendered page.",
+      "plan": []
+    },
+    {
+      "n": 3,
+      "id": "p3",
+      "slug": "03-web-and-application-security",
+      "category": "attack",
+      "name": "Web and application security",
+      "sessions": 37,
+      "why": "Your developer background becomes an advantage here. It is also the largest job market.",
+      "understand": [
+        "Same-origin policy, CORS, cookies, CSP",
+        "Access control failures and IDOR",
+        "Injection: SQL, NoSQL, command, template",
+        "XSS, CSRF, SSRF, XXE, deserialization, file upload",
+        "Request smuggling, cache poisoning, race conditions, logic flaws",
+        "API security and JavaScript-specific bugs",
+        "npm supply chain: package worms, compromised pipelines, provenance",
+        "Mobile app security basics",
+        "Code review, STRIDE, OWASP Top 10:2025, ASVS 5.0"
+      ],
+      "build": [
+        "A vulnerable TypeScript app with one bug per class, then the fixed version with tests",
+        "A small intercepting proxy",
+        "A custom scanner for one bug class",
+        "Audit and harden a real npm project and its CI"
+      ],
+      "break": [
+        "PortSwigger Web Security Academy, all apprentice and practitioner labs",
+        "OWASP Juice Shop end to end",
+        "Code review of a real open-source project"
+      ],
+      "checkpoint": "A full web pentest of a target app with a professional report.",
+      "note": "Optional exam. Burp Suite Certified Practitioner, which needs a paid Burp Suite Professional licence.",
+      "plan": []
+    },
+    {
+      "n": 4,
+      "id": "p4",
+      "slug": "04-cryptography",
+      "category": "found",
+      "name": "Cryptography",
+      "sessions": 19,
+      "why": "You have just used TLS, cookies, tokens and password hashes for 37 sessions. Now you learn why they work and how they fail.",
+      "understand": [
+        "Modular arithmetic, primes, XOR, entropy, randomness",
+        "AES and its modes: ECB, CBC, CTR, GCM",
+        "Hashes, MACs, authenticated encryption",
+        "RSA, Diffie-Hellman, elliptic curves, signatures",
+        "TLS 1.3 handshake, certificates, PKI",
+        "Password storage and cracking economics",
+        "Post-quantum cryptography: FIPS 203, 204, 205, hybrid key exchange, migration timeline"
+      ],
+      "build": [
+        "Toy RSA and Diffie-Hellman from scratch",
+        "A password hasher and a cracker for it",
+        "A hybrid post-quantum TLS handshake read in Wireshark"
+      ],
+      "break": [
+        "Cryptopals sets 1 to 3",
+        "CBC bit-flipping and the padding oracle",
+        "Crack a hash dump with hashcat"
+      ],
+      "checkpoint": "Review code that uses crypto and find five mistakes.",
+      "plan": []
+    },
+    {
+      "n": 5,
+      "id": "p5",
+      "slug": "05-identity-and-ai-systems-security",
+      "category": "attack",
+      "name": "Identity and AI systems security",
+      "sessions": 10,
+      "why": "The two areas where attacks moved fastest in 2025 and 2026. Most intrusions now abuse identities with no malware, and AI agents mix untrusted data with real permissions.",
+      "understand": [
+        "SSO, SAML, OAuth 2.0, OpenID Connect, JWT in depth",
+        "Passkeys and FIDO2",
+        "MFA bypass: adversary-in-the-middle kits, token theft, device-code and consent phishing",
+        "Non-human identities and SaaS-to-SaaS grants",
+        "Direct and indirect prompt injection, and why there is no complete fix",
+        "Agents and tools: excessive agency, memory and RAG poisoning, MCP tool poisoning",
+        "OWASP LLM and Agentic Top 10s, MITRE ATLAS, NIST SP 800-63-4"
+      ],
+      "build": [
+        "An OpenID Connect login with passkeys",
+        "A TypeScript agent with retrieval and two MCP tools, then hardened"
+      ],
+      "break": [
+        "Steal a session from your own login with an adversary-in-the-middle proxy, then detect the replay",
+        "PortSwigger Web LLM attack labs",
+        "Damn Vulnerable MCP Server and Gandalf"
+      ],
+      "checkpoint": "A security review of an AI feature and its login flow, written for a product team.",
+      "note": "First job window. Security-minded developer, product security, or an internal move at your current employer. Start low-volume applications and networking here, and keep studying.",
+      "plan": []
+    },
+    {
+      "n": 6,
+      "id": "p6",
+      "slug": "06-how-computers-really-work",
+      "category": "found",
+      "name": "How computers really work",
+      "sessions": 16,
+      "why": "Memory corruption, malware and exploitation make no sense until you know what a program is at run time.",
+      "understand": [
+        "Binary, hex, endianness, integer overflow, encodings",
+        "C: pointers, strings, manual memory",
+        "Compiling, linking, loading, the ELF format",
+        "Stack, heap, stack frames, calling conventions",
+        "Reading assembly (ARM64 and x86-64)",
+        "System calls, user and kernel mode, virtual memory",
+        "Why the industry is moving to memory-safe languages"
+      ],
+      "build": [
+        "Your own hexdump and strings",
+        "A minimal shell in C",
+        "A tiny memory allocator"
+      ],
+      "break": [
+        "Crash your own programs on purpose: stack overflow, use-after-free, format string",
+        "Watch each one in a debugger"
+      ],
+      "checkpoint": "Given a small binary and a debugger, explain what it does and where its bug is.",
+      "plan": []
+    },
+    {
+      "n": 7,
+      "id": "p7",
+      "slug": "07-binary-exploitation-and-reverse-engineering",
+      "category": "attack",
+      "name": "Binary exploitation and reverse engineering",
+      "sessions": 13,
+      "why": "Directly after phase 6, while memory layout is fresh. You must understand memory corruption and be able to read a binary.",
+      "understand": [
+        "Stack overflows and control of the instruction pointer",
+        "Canaries, NX, ASLR, PIE, RELRO and why each exists",
+        "ROP and heap bugs in outline",
+        "Ghidra and dynamic analysis",
+        "Malware analysis basics",
+        "AI-driven vulnerability discovery: the scarce skill moves from finding to triaging and fixing"
+      ],
+      "build": [
+        "A working exploit for your own vulnerable C program, defeating mitigations one at a time"
+      ],
+      "break": [
+        "pwn.college introductory modules",
+        "picoCTF binary and reversing challenges",
+        "Reverse a binary with an AI assistant and document where it was wrong"
+      ],
+      "checkpoint": "Reverse a small crackme and exploit a small overflow, with a write-up of each.",
+      "plan": []
+    },
+    {
+      "n": 8,
+      "id": "p8",
+      "slug": "08-networking-ii-the-lower-layers-and-their-attacks",
+      "category": "found",
+      "name": "Networking II: the lower layers and their attacks",
+      "sessions": 12,
+      "why": "Everything below HTTP, where network attacks, pivoting and network detection live. It leads straight into offensive security.",
+      "understand": [
+        "Ethernet, ARP, switches, VLANs",
+        "Subnetting, routing, NAT, ICMP",
+        "TCP sequence numbers and state in depth",
+        "DNSSEC and DNS abuse",
+        "Firewalls, VPNs, Wi-Fi security, segmentation",
+        "Zero trust (NIST SP 800-207)",
+        "Why edge devices and VPN appliances are a favorite way in"
+      ],
+      "build": [
+        "TCP port scanner",
+        "Packet sniffer"
+      ],
+      "break": [
+        "ARP spoofing and man-in-the-middle in your lab",
+        "DNS spoofing",
+        "Packet-capture forensics challenges",
+        "Run nmap and explain every packet"
+      ],
+      "checkpoint": "The URL question again, for 15 minutes and down to the frames. Diagnose a broken network from a capture.",
+      "plan": []
+    },
+    {
+      "n": 9,
+      "id": "p9",
+      "slug": "09-offensive-security-systems-and-networks",
+      "category": "attack",
+      "name": "Offensive security: systems and networks",
+      "sessions": 47,
+      "why": "The full attack lifecycle against hosts and corporate networks. The longest phase, because skill here comes only from volume.",
+      "understand": [
+        "Recon, enumeration, exploitation, post-exploitation",
+        "MITRE ATT&CK and the kill chain",
+        "CVEs, CVSS, vulnerability research",
+        "Linux and Windows privilege escalation",
+        "Active Directory: Kerberos, NTLM, BloodHound, delegation abuse",
+        "Living off the land and EDR evasion in outline",
+        "Pivoting, lateral movement, password attacks",
+        "Phishing, voice phishing, help-desk pretexts, deepfakes",
+        "How attackers use AI",
+        "Writing a report a client can act on"
+      ],
+      "build": [
+        "Your own enumeration script",
+        "A reverse shell handler",
+        "A report template and methodology checklist"
+      ],
+      "break": [
+        "15 to 20 Hack The Box or TryHackMe machines, each with a write-up",
+        "An Active Directory lab, end to end"
+      ],
+      "checkpoint": "A 24-hour mock exam: several machines, then a report. One long weekend or spread over sessions.",
+      "note": "Paid lab subscription starts here. A practical pentest exam only if you later choose that track.",
+      "plan": []
+    },
+    {
+      "n": 10,
+      "id": "p10",
+      "slug": "10-defensive-security-and-detection-engineering",
+      "category": "defend",
+      "name": "Defensive security and detection engineering",
+      "sessions": 23,
+      "why": "Most security jobs are defensive. Routine alert triage is being automated, so this phase aims at what remains and grows.",
+      "understand": [
+        "Telemetry: Linux, Windows event logs and Sysmon, network, cloud, identity",
+        "SIEM queries and Sigma rules",
+        "Detection as code: rules in Git, tested in CI",
+        "Zeek, Suricata, EDR, eBPF sensors",
+        "Incident response; ransomware and extortion",
+        "Disk and memory forensics, timelines, chain of custody",
+        "Hardening and CIS benchmarks",
+        "Vulnerability and exposure management: CVSS v4, EPSS, CISA KEV",
+        "AI in the SOC and how to evaluate it"
+      ],
+      "build": [
+        "A detection lab (Wazuh or Elastic) fed by your VMs",
+        "A Git repository of tested detections for your own attacks",
+        "An LLM-assisted triage pipeline with a measured error rate",
+        "An incident response playbook"
+      ],
+      "break": [
+        "Purple-team yourself: attack, find it in the logs, write the detection",
+        "Blue-team challenges on CyberDefenders",
+        "Map a published AI-orchestrated intrusion to ATT&CK and ATLAS"
+      ],
+      "checkpoint": "Investigate a staged incident from raw evidence and write the incident report.",
+      "plan": []
+    },
+    {
+      "n": 11,
+      "id": "p11",
+      "slug": "11-cloud-containers-and-software-supply-chain",
+      "category": "defend",
+      "name": "Cloud, containers and software supply chain",
+      "sessions": 19,
+      "why": "Modern infrastructure is cloud infrastructure, and these roles reward people who can code.",
+      "understand": [
+        "Shared responsibility model",
+        "IAM as the real perimeter (AWS; Entra ID in outline)",
+        "Cloud misconfigurations and SaaS security",
+        "Container escapes and Kubernetes attack paths",
+        "CI/CD and GitHub Actions hardening, secrets",
+        "SLSA, Sigstore, SBOM, NIST SP 800-218",
+        "AI-generated code: typical flaws, slopsquatting, leaked secrets"
+      ],
+      "build": [
+        "An app deployed with infrastructure as code and a pipeline that blocks unknown packages and leaked secrets",
+        "A least-privilege IAM design"
+      ],
+      "break": [
+        "flaws.cloud, CloudFoxable or CloudGoat",
+        "A container escape in your lab",
+        "Have an AI assistant generate an app, then audit it and publish the findings"
+      ],
+      "checkpoint": "Security review of a cloud architecture, findings ranked by risk.",
+      "note": "Second job window. Detection engineering, cloud security and security automation roles.",
+      "plan": []
+    },
+    {
+      "n": 12,
+      "id": "p12",
+      "slug": "12-governance-risk-and-regulation",
+      "category": "defend",
+      "name": "Governance, risk and regulation",
+      "sessions": 6,
+      "why": "Security exists to manage business risk. This is the vocabulary of managers, auditors and interviewers.",
+      "understand": [
+        "Risk assessment and treatment",
+        "NIST CSF 2.0, ISO 27001, CIS Controls, SOC 2, PCI DSS",
+        "GDPR, NIS2, DORA, Cyber Resilience Act",
+        "AI governance: NIST AI RMF, ISO/IEC 42001, EU AI Act",
+        "Secure by design and privacy engineering"
+      ],
+      "build": [
+        "A risk register with an AI-system risk",
+        "A security policy and an acceptable AI use policy"
+      ],
+      "break": [
+        "Defend your risk ranking against challenge"
+      ],
+      "checkpoint": "Present the risk register as if to a board.",
+      "note": "Optional add-on, about 6 more sessions. CompTIA Security+ (new SY0-801 version). Optional because of its cost.",
+      "plan": []
+    },
+    {
+      "n": 13,
+      "id": "p13",
+      "slug": "13-specialization-capstone-and-job-hunt",
+      "category": "career",
+      "name": "Specialization, capstone and job hunt",
+      "sessions": 20,
+      "why": "By now you know which work you enjoy. You go deep in one track and turn the evidence into offers.",
+      "understand": [
+        "One track: application security, AI and agent security, penetration testing, detection and response, or cloud security",
+        "Electives: industrial systems, IoT, hardware, confidential computing"
+      ],
+      "build": [
+        "A substantial public capstone in your track",
+        "CV, profile and portfolio rebuilt around evidence"
+      ],
+      "break": [
+        "A merged security fix in an open-source project, then a bug bounty report"
+      ],
+      "checkpoint": "A full series of mock interviews: technical, scenario and behavioral.",
+      "plan": []
+    }
+  ]
+}
