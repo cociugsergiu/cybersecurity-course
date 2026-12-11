@@ -1,4 +1,4 @@
-// Visual effects for the Today screen. Decoration only: nothing here reads or changes course data.
+// Visual effects for every screen except an open lesson. Decoration only: nothing here reads or changes course data.
 //
 // - A fixed canvas behind the page is filled with small, barely visible code characters.
 // - A few "drops" fall through them, lighting characters as they pass.
@@ -43,7 +43,9 @@ let flag: Flag | null = null, nextFlagAt = 0;
 let onFlagFound: (() => void) | null = null;
 
 function sizeCanvas(c: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // Sharp on a laptop screen, but never more than about six million pixels: on a very large window a full-resolution
+  // canvas would cost a lot of memory and drawing time for something that is only decoration.
+  const dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(6_000_000 / Math.max(1, w * h)));
   c.width = Math.round(w * dpr);
   c.height = Math.round(h * dpr);
   const ctx = c.getContext("2d")!;
@@ -170,7 +172,8 @@ function tick(now: number) {
   const burst = now < burstUntil;
   if (burst) { for (let i = 0; i < 4 && drops.length < 90; i++) drops.push({ col: rnd(cols), row: -rnd(10), speed: 26 + Math.random() * 30, len: 10 + rnd(16) }); }
   else if (drops.length < 7 && Math.random() < dt * 1.2) drops.push({ col: rnd(cols), row: -rnd(8), speed: 7 + Math.random() * 12, len: 8 + rnd(14) });
-  if (!flag && now > nextFlagAt) { placeFlag(now); nextFlagAt = now + 50_000 + rnd(70_000); }
+  // No flag while the learner is writing: it would pull the eye away from an answer in progress.
+  if (!flag && now > nextFlagAt && !document.activeElement?.matches("textarea, input, select")) { placeFlag(now); nextFlagAt = now + 50_000 + rnd(70_000); }
   for (const d of drops) d.row += d.speed * dt;
   drops = drops.filter((d) => d.row - d.len < rows);
   drawBackground(now);
@@ -188,16 +191,19 @@ function pause() {
   cancelAnimationFrame(frame);
 }
 
+// Is this point bare page, with no card, tile or control on top of it?
+function bare(x: number, y: number): boolean {
+  const el = document.elementFromPoint(x, y);
+  return el === document.body || el === document.documentElement || (el instanceof HTMLElement && (el.id === "view" || el.classList.contains("shell") || el.classList.contains("tiles")));
+}
+
 // Put a flag where the bare page shows through, so it is never hidden behind a card.
 function placeFlag(now: number) {
   const text = `flag{${Math.random().toString(16).slice(2, 8)}}`;
   for (let tries = 0; tries < 30; tries++) {
     const col = rnd(Math.max(1, cols - text.length - 2)) + 1, row = rnd(Math.max(1, rows - 2)) + 1;
     const y = row * CELL_H + CELL_H / 2;
-    const clear = [col, col + text.length].every((c) => {
-      const el = document.elementFromPoint(c * CELL_W, y);
-      return el === document.body || el === document.documentElement || (el instanceof HTMLElement && (el.id === "view" || el.classList.contains("shell") || el.classList.contains("tiles")));
-    });
+    const clear = [col, col + text.length].every((c) => bare(c * CELL_W, y));
     if (clear) { flag = { col, row, text, from: now, until: now + FLAG_MS }; return; }
   }
 }
@@ -206,7 +212,8 @@ function onClick(ev: MouseEvent) {
   if (!bg || reduced.matches) return;
   if (flag) {
     const x0 = flag.col * CELL_W - 6, y0 = flag.row * CELL_H - 6;
-    if (ev.clientX >= x0 && ev.clientX <= x0 + flag.text.length * CELL_W + 12 && ev.clientY >= y0 && ev.clientY <= y0 + CELL_H + 12) {
+    // The page may have scrolled or changed since the flag was placed: it only counts while nothing covers the spot.
+    if (ev.clientX >= x0 && ev.clientX <= x0 + flag.text.length * CELL_W + 12 && ev.clientY >= y0 && ev.clientY <= y0 + CELL_H + 12 && bare(ev.clientX, ev.clientY)) {
       flag = null;
       ripples.push({ x: ev.clientX, y: ev.clientY, start: performance.now(), hue: 45 });
       onFlagFound?.();
@@ -221,7 +228,17 @@ function onClick(ev: MouseEvent) {
   start();
 }
 
-const onResize = () => { buildBackground(); if (tile) sizeTile(tile.canvas); };
+// Resizing fires many events in a row; rebuild once things have settled.
+let resizeTimer = 0;
+const onResize = () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (!bg) return; buildBackground(); if (tile) sizeTile(tile.canvas); }, 150);
+};
+const onScheme = () => { if (bg) buildBackground(); };
+const onReduced = () => {
+  if (!bg) return;
+  if (reduced.matches) { pause(); ripples = []; drops = []; flag = null; buildBackground(); } else start();
+};
 const wake = () => { if (bg) start(); };
 const onVisibility = () => (document.hidden ? pause() : bg && start());
 
@@ -231,7 +248,7 @@ function sizeTile(canvas: HTMLCanvasElement) {
   if (tile) tile.heads = Array.from({ length: Math.ceil(canvas.clientWidth / 9) }, () => -1);
 }
 
-/** Turn the effects on for the Today screen. Safe to call on every render. */
+/** Turn the effects on. Safe to call on every render. */
 export function fxToday(view: HTMLElement, done: number, total: number, hue = 150, flagFound: (() => void) | null = null) {
   dropHue = hue;
   onFlagFound = flagFound;
@@ -246,8 +263,8 @@ export function fxToday(view: HTMLElement, done: number, total: number, hue = 15
     // Some browsers open a tab as hidden and never announce that it became visible; the first movement starts things.
     window.addEventListener("focus", wake);
     document.addEventListener("pointermove", wake);
-    darkScheme.addEventListener("change", buildBackground);
-    reduced.addEventListener("change", () => (reduced.matches ? (pause(), buildBackground()) : start()));
+    darkScheme.addEventListener("change", onScheme);
+    reduced.addEventListener("change", onReduced);
     buildBackground();
     // With ?preview in the address the first flag shows up almost at once, to try the effect out.
     nextFlagAt = performance.now() + (location.search.includes("preview") ? 1500 : 20_000 + rnd(25_000));
@@ -264,7 +281,7 @@ export function fxToday(view: HTMLElement, done: number, total: number, hue = 15
   start();
 }
 
-/** Turn the effects off when leaving the Today screen. */
+/** Turn the effects off, for a screen that should stay still. */
 export function fxStop() {
   if (!bg) return;
   pause();
@@ -273,6 +290,9 @@ export function fxStop() {
   document.removeEventListener("visibilitychange", onVisibility);
   window.removeEventListener("focus", wake);
   document.removeEventListener("pointermove", wake);
+  darkScheme.removeEventListener("change", onScheme);
+  reduced.removeEventListener("change", onReduced);
+  clearTimeout(resizeTimer);
   bg.remove();
   bg = null; layer = null; tile = null; ripples = []; drops = []; flag = null;
 }

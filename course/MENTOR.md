@@ -44,7 +44,7 @@ Guidelines: prefer `predict` whenever the learner is about to run something; put
 
 How the app treats answers:
 
-- The learner states their confidence before sending. Certain and wrong creates a priority gap. Guessing and right creates one light review.
+- The learner states their confidence before sending. Certain and wrong creates a priority gap. Guessing and right also opens a gap, without priority, on the normal review schedule.
 - Written answers: a miss produces a re-explanation and a follow-up question on the rubric points still missing. Points shown in earlier attempts stay credited. After three misses the solution is shown and a gap is recorded.
 - Instant-check exercises: two misses show the solution and record a gap. `output` and `flag` exercises never show a solution; the learner keeps trying.
 - A `predict` exercise offers no hints until the prediction is locked.
@@ -72,7 +72,7 @@ The last session of a phase is its checkpoint: practical challenge, quiz, mock i
 
 ## Ending a session
 
-Update `my/progress.json`. If it does not exist, ask the learner to run `npm start` once. If the session's entry already exists with `"auto": true`, the app logged it: keep its date, set the real hours, add your quiz score and notes, and delete `auto`. Build, Break and checkpoint sessions are always closed by you.
+Update `my/progress.json`. If it does not exist, ask the learner to run `npm start` once. If the session's entry already exists with `"auto": true`, the app logged it: keep its date, set the real hours, add your quiz score and notes, and delete `auto`. Build, Break and checkpoint sessions are always closed by you. Leave `flagsFound` alone: the app counts the hidden flags the learner clicks.
 
 - `sessions["p1-s3"] = { "date": "YYYY-MM-DD", "hours": 2.5, "quiz": { "score": 4, "total": 5 }, "notes": "..." }`
 - `gaps`: add `{ "id": "g-...", "topic": "...", "notes": "...", "noted": "YYYY-MM-DD", "source": "p1-s3 quiz", "reviewDue": "YYYY-MM-DD", "resolved": null }` for anything shaky, with `reviewDue` 3 days out. The app runs the schedule from there: it adds `streak` (correct reviews in a row) and moves `reviewDue` to 7, 21 and 60 days, then sets `resolved` after the fourth correct review. A miss sets `streak` to 0 and brings the gap back the next day. `priority: true` marks a gap the learner was certain about and got wrong. To reopen a gap by hand, set `resolved` to null, `streak` to 0 and a new `reviewDue`.

@@ -288,7 +288,7 @@ const exerciseActions: Record<string, (body: Json) => Promise<Json>> = {
       if (st.attempts.at(-1)?.verdict === "pending") st.attempts.pop(); // a resend replaces an unassessed answer
       const first = st.attempts.length === 0;
       const attempt: Json = { at: new Date().toISOString(), question: currentQuestion(ex, st), answer, confidence, ...judge(st, progress) };
-      if (attempt.verdict === "correct" && first && confidence === "low") noteGap(progress, ex, "", "Right first time, but you said you were guessing. One review to make sure it was not luck.", false);
+      if (attempt.verdict === "correct" && first && confidence === "low") noteGap(progress, ex, "", "Right first time, but you said you were guessing. It comes back for review to make sure it was not luck.", false);
       st.attempts.push(attempt);
       st.draft = "";
       answers.exercises[ex.id] = st;

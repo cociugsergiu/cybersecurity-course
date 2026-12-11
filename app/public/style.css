@@ -179,7 +179,7 @@ button:disabled{opacity:.6;cursor:progress}
 .reference{display:flex;flex-direction:column;gap:8px}
 .reference:empty{display:none}
 
-/* ---------- effects on the Today screen (drawn by fx.ts) ---------- */
+/* ---------- background effects (drawn by fx.ts) ---------- */
 #fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 .tile.sessions{position:relative;overflow:hidden;isolation:isolate;transition:border-color .6s, box-shadow .6s}
 .tile.sessions > *{position:relative;z-index:1}
@@ -192,7 +192,7 @@ button:disabled{opacity:.6;cursor:progress}
 .tile.sessions[data-level="4"]{border-color:var(--c-defend);box-shadow:0 0 20px color-mix(in srgb,var(--c-defend) 50%,transparent)}
 .tile.sessions[data-level="5"]{border-color:var(--warn);box-shadow:0 0 26px color-mix(in srgb,var(--warn) 55%,transparent)}
 
-/* ---------- game layer on the Today screen ---------- */
+/* ---------- game layer ---------- */
 /* The page takes the color of the phase you are in. */
 main[data-cat=found],main[data-cat=attack],main[data-cat=defend],main[data-cat=career]{--accent:var(--cat);--accent-soft:color-mix(in srgb,var(--cat) 14%,var(--surface))}
 .rank{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:-14px;font-size:14.5px}
@@ -237,20 +237,62 @@ main[data-cat=found],main[data-cat=attack],main[data-cat=defend],main[data-cat=c
   .rank .badge,.flame,.radar .sweep,.radar .blip.due,.card.unlocked,.tile.sessions.leveled,.ex.flash-ok,.ex.flash-miss,[data-typed].typing::after{animation:none}
 }
 
-/* The "How it works" link: a compass whose needle swings, and a soft pulse until the first session is logged. */
+/* The "How it works" link: a compass whose needle swings. */
 nav a.guide{display:flex;align-items:center;gap:8px}
 nav a.guide .ico{width:18px;height:18px;flex:none}
 nav a.guide .ring{fill:none;stroke:var(--accent);stroke-width:1.8}
 nav a.guide .needle{fill:var(--accent);transform-origin:12px 12px;animation:needle 5s ease-in-out infinite}
 nav a.guide .hub{fill:var(--surface)}
 nav a.guide:hover .needle{animation-duration:1.2s}
-nav a.guide.fresh{animation:beckon 2.4s ease-in-out infinite}
-nav a.guide.fresh .ring{animation:ringpulse 2.4s ease-in-out infinite}
 @keyframes needle{0%,100%{transform:rotate(-28deg)}18%{transform:rotate(40deg)}34%{transform:rotate(12deg)}50%{transform:rotate(32deg)}72%{transform:rotate(-12deg)}}
-@keyframes beckon{50%{background:var(--accent-soft)}}
-@keyframes ringpulse{50%{stroke-width:3}}
-@media (prefers-reduced-motion: reduce){nav a.guide .needle,nav a.guide.fresh,nav a.guide.fresh .ring{animation:none}}
+@media (prefers-reduced-motion: reduce){nav a.guide .needle{animation:none}}
 .tile.streak b .muted{font-size:14px;font-weight:500}
 .tile.streak,.tile.gaps{padding-right:58px}
 .flame{right:20px}
 .radar{right:6px;width:50px;height:50px;margin-top:-25px}
+
+/* ---------- How it works ---------- */
+.gi{width:22px;height:22px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.step{position:relative;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.step:not(:last-child)::after{content:"";position:absolute;right:-19px;top:50%;width:10px;height:10px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:translateY(-50%) rotate(45deg)}
+.shead{display:flex;align-items:center;gap:10px}
+.shead .num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--mono);font-size:13px;font-weight:700;display:grid;place-items:center}
+.step ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+@media (max-width:900px){ol.flow{grid-template-columns:1fr}.step:not(:last-child)::after{right:50%;top:auto;bottom:-19px;transform:rotate(135deg)}}
+table.answers td:first-child{width:34px}
+table.answers td{vertical-align:top}
+.status{display:flex;gap:10px;align-items:flex-start}
+ul.chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+ul.chips.wide{grid-template-columns:1fr}
+ul.chips li{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:6px;padding:9px 12px;font-size:15px}
+@media (max-width:700px){ul.chips{grid-template-columns:1fr}}
+.card > ol.timeline{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:row;align-items:flex-start;gap:0}
+ol.timeline li{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+ol.timeline li b{width:42px;height:42px;border-radius:50%;border:2px solid var(--accent);background:var(--surface);color:var(--ink);font-family:var(--mono);font-size:14px;display:grid;place-items:center;position:relative;z-index:1}
+ol.timeline li:not(:last-child)::after{content:"";position:absolute;top:20px;left:50%;width:100%;border-top:2px dashed var(--line)}
+ol.timeline li.miss b{border-color:var(--warn);background:var(--warn-soft);color:var(--warn);font-size:11.5px}
+ol.timeline li.closed b{border-color:var(--ok);background:var(--ok-soft)}
+ol.timeline li.closed .gi{stroke:var(--ok)}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kindcard{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.kindcard .gi{width:28px;height:28px}
+.kindcard .closes{margin-top:auto;font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+@media (max-width:760px){.kinds{grid-template-columns:1fr}}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.half{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.half.private{border-style:dashed;background:var(--bg)}
+@media (max-width:640px){.split{grid-template-columns:1fr}}
+
+/* ---------- animations shared by the other pages ---------- */
+.gapshead{display:flex;justify-content:space-between;align-items:center;gap:24px}
+.gapshead .radar{position:static;width:104px;height:104px;margin:0;flex:none}
+h1.typing::after{content:"▍";margin-left:2px;color:var(--accent);animation:caret .8s steps(1) infinite}
+.fb.typing::after{content:"▍";color:var(--accent);animation:caret .8s steps(1) infinite}
+[data-ticker]{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){h1.typing::after,.fb.typing::after{animation:none}}
+
+/* Text being animated: the real text stays available to screen readers, the moving copy is hidden from them. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tile b{overflow-wrap:anywhere}
+.tile b[data-ticker="forecast"]{font-size:20px}

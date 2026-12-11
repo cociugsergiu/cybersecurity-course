@@ -80,7 +80,8 @@ const dueGaps = () => openGaps().filter((g: any) => !g.reviewDue || g.reviewDue 
 
 // ---------- small pieces ----------
 
-const pill = (status: string, text: string) => `<span class="pill ${esc(status)}">${esc(text)}</span>`;
+// key: gives the pill a ticker identity, so it rolls when its text has changed since it was last on screen.
+const pill = (status: string, text: string, key = "") => `<span class="pill ${esc(status)}"${key ? ` data-ticker="${esc(key)}"` : ""}>${esc(text)}</span>`;
 const statusText: Record<string, string> = { done: "Done", current: "In progress", pending: "Not started" };
 
 function slotTitle(s: Slot): string {
@@ -99,8 +100,8 @@ function applyGeometry() {
 }
 
 // ---------- game layer: rank, streak, radar, small text animations ----------
-// All of it is derived from the same progress data as the rest of the page. Nothing here is stored, except
-// which numbers were on screen last time (in this browser), so that a change can be animated once.
+// All of it is derived from the same progress data as the rest of the page. The only things stored are the count of
+// flags found (in the progress file) and what was on screen last time (in this browser), so a change is animated once.
 
 const RANKS = ["Newcomer", "Threat modeler", "Shell native", "Packet reader", "Web breaker", "Cipher smith", "Identity guard", "Machine whisperer",
   "Binary breaker", "Network cartographer", "Operator", "Detection engineer", "Cloud warden", "Risk translator", "Practitioner"];
@@ -111,18 +112,18 @@ const motionOK = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 function rankLine(): string {
   const phases = state.course.phases;
   const finished = phases.filter((p: any) => phaseDone(p) >= p.sessions).length;
-  const done = doneCount();
+  // The next rank arrives with the last session of the first phase that is still unfinished.
   let upTo = 0, nextAt = 0;
-  for (const p of phases) { upTo += p.sessions; if (upTo > done) { nextAt = upTo; break; } }
+  for (const p of phases) { upTo += p.sessions; if (phaseDone(p) < p.sessions) { nextAt = upTo; break; } }
   const flags = Number(state.progress.flagsFound) || 0;
-  return `<p class="rank"><span class="badge">${esc(RANKS[Math.min(finished, RANKS.length - 1)])}</span>
-    <span class="muted">${nextAt ? `Next rank at session ${nextAt}: ${esc(RANKS[Math.min(finished + 1, RANKS.length - 1)])}` : "Top rank reached"}</span>
-    <span class="muted flags" title="Now and then a flag appears in the background of this page. Click it before it fades.">Flags found: <b data-flags>${flags}</b></span></p>`;
+  return `<p class="rank"><span class="badge" data-ticker="rank">${esc(RANKS[Math.min(finished, RANKS.length - 1)])}</span>
+    <span class="muted" data-ticker="rank-next">${nextAt ? `Next rank at session ${nextAt}: ${esc(RANKS[Math.min(finished + 1, RANKS.length - 1)])}` : "Top rank reached"}</span>
+    ${motionOK() || flags ? `<span class="muted flags" title="Now and then a flag appears in the page background. Click it before it fades.">Flags found: <b data-flags>${flags}</b></span>` : ""}</p>`;
 }
 
 // Weeks in a row with at least one logged session. A week still open keeps the streak alive.
 function streak(): { weeks: number; safe: boolean } {
-  const week = (d: string) => Math.floor((new Date(d + "T00:00:00").getTime() / 86400000 + 3) / 7); // weeks start on Monday
+  const week = (d: string) => Math.floor((Date.parse(d + "T00:00:00Z") / 86400000 + 3) / 7); // calendar weeks, Monday to Sunday, in any time zone
   const active = new Set(Object.values(state.progress.sessions).map((s: any) => week(String(s.date))));
   const now = week(state.today);
   const safe = active.has(now);
@@ -134,15 +135,16 @@ function streak(): { weeks: number; safe: boolean } {
 function streakTile(): string {
   const { weeks, safe } = streak();
   const note = !weeks ? "log a session to light it" : safe ? "this week is done" : "study this week to keep it";
-  return `<div class="tile streak"><small>Streak</small><b>${weeks} <span class="muted">week${weeks === 1 ? "" : "s"}</span></b><small>${note}</small>
+  return `<div class="tile streak"><small>Streak</small><b><span data-ticker="streak">${weeks}</span> <span class="muted">week${weeks === 1 ? "" : "s"}</span></b><small data-ticker="streak-note">${note}</small>
     <span class="flame" data-heat="${Math.min(5, weeks)}" data-state="${!weeks ? "out" : safe ? "lit" : "low"}" aria-hidden="true"></span></div>`;
 }
 
-const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const hash = (s: unknown) => [...String(s ?? "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 // Open gaps as blips: the closer to the centre, the sooner the review.
 function radar(): string {
-  const blips = openGaps().slice(0, 14).map((g: any) => {
+  const isDue = (g: any) => !g.reviewDue || g.reviewDue <= state.today;
+  const blips = [...openGaps()].sort((a: any, b: any) => Number(isDue(b)) - Number(isDue(a))).slice(0, 14).map((g: any) => { // due ones first, so none is cut off
     const due = !g.reviewDue || g.reviewDue <= state.today;
     const days = due ? 0 : Math.max(1, daysBetween(state.today, g.reviewDue));
     const r = due ? 7 + (hash(g.id) % 7) : Math.min(27, 15 + days / 3);
@@ -154,15 +156,31 @@ function radar(): string {
 }
 
 // Text that settles into place from random characters, like a split-flap board.
+// While a text is animated, the element holds two copies: the real text, visible only to screen readers, and the moving
+// one, hidden from them. A screen reader therefore hears the finished text once, never the half-built versions.
+function stage(el: HTMLElement, final: string): HTMLElement {
+  const real = document.createElement("span"), moving = document.createElement("span");
+  real.className = "sr";
+  real.textContent = final;
+  moving.setAttribute("aria-hidden", "true");
+  el.replaceChildren(real, moving);
+  return moving;
+}
+
 function scramble(el: HTMLElement, chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&") {
   const final = el.textContent || "";
   if (!motionOK() || !final) return;
+  const moving = stage(el, final);
   let step = 0;
   const total = 26;
+  const paint = () => {
+    const fixed = Math.floor((step / total) * final.length);
+    moving.textContent = [...final].map((c, i) => (i < fixed || c === " " ? c : chars[Math.floor(Math.random() * chars.length)])).join("");
+  };
+  paint();
   const timer = setInterval(() => {
     step++;
-    const fixed = Math.floor((step / total) * final.length);
-    el.textContent = [...final].map((c, i) => (i < fixed || c === " " ? c : chars[Math.floor(Math.random() * chars.length)])).join("");
+    paint();
     if (step >= total) { clearInterval(timer); el.textContent = final; }
   }, 38);
 }
@@ -170,14 +188,15 @@ function scramble(el: HTMLElement, chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%
 function typeOut(el: HTMLElement) {
   const final = el.textContent || "";
   if (!motionOK() || !final) return;
-  el.setAttribute("aria-label", final);
+  const moving = stage(el, final);
   el.classList.add("typing");
   let n = 0;
-  el.textContent = "";
+  const stride = Math.ceil(final.length / 45); // long texts type in bigger bites, so nothing takes much over a second
   const timer = setInterval(() => {
-    el.textContent = final.slice(0, ++n);
-    if (n >= final.length) { clearInterval(timer); setTimeout(() => el.classList.remove("typing"), 1600); }
-  }, 28);
+    n += stride;
+    moving.textContent = final.slice(0, n);
+    if (n >= final.length) { clearInterval(timer); el.textContent = final; setTimeout(() => el.classList.remove("typing"), 1600); }
+  }, 26);
 }
 
 function countUp(el: HTMLElement, from: number, to: number) {
@@ -187,22 +206,46 @@ function countUp(el: HTMLElement, from: number, to: number) {
   const timer = setInterval(() => { el.textContent = String(++n); if (n >= to) clearInterval(timer); }, Math.max(60, 700 / (to - from)));
 }
 
+const currentCategory = (): string => (nextSlot() ?? slots[slots.length - 1])?.phase.category || "";
+
+// The code background, with its ripples and hidden flags. On every screen except an open lesson, where it would distract from reading.
+function background() {
+  fxToday(view, doneCount(), slots.length, CAT_HUE[currentCategory()] ?? 150, async () => {
+    const { error } = await call("flagFound", {});
+    const box = view.querySelector<HTMLElement>("[data-flags]");
+    if (!error && box) { box.textContent = String(state.progress.flagsFound); box.parentElement!.classList.add("found"); }
+  });
+}
+
+// The ticker: any element marked data-ticker="some-key" rolls like a departure board when its text differs from
+// what this browser last showed under that key. A text seen for the first time just appears.
+const TICK_KEY = "course-tracker-ticks";
+function runTickers() {
+  let seen: Record<string, string> = {};
+  try { seen = JSON.parse(localStorage.getItem(TICK_KEY) || "{}"); } catch { /* storage is off: nothing rolls, nothing breaks */ }
+  if (!seen || typeof seen !== "object" || Array.isArray(seen)) seen = {};
+  view.querySelectorAll<HTMLElement>("[data-ticker]").forEach((el) => {
+    const key = el.dataset.ticker!, text = el.textContent || "";
+    if (Object.hasOwn(seen, key) && seen[key] !== text) {
+      scramble(el);
+      el.closest("[data-pulse]")?.classList.add("unlocked");
+    }
+    seen[key] = text;
+  });
+  try { localStorage.setItem(TICK_KEY, JSON.stringify(seen)); } catch { /* see above */ }
+}
+
 const SEEN_KEY = "course-tracker-seen";
 let typedFor = "";
 
 // Runs after the Today screen is on the page: starts the background and animates whatever changed since last time.
 function todayEffects() {
   const next = nextSlot(), done = doneCount();
-  const cat = (next ?? slots[slots.length - 1])?.phase.category;
-  view.dataset.cat = cat || "";
-  fxToday(view, done, slots.length, CAT_HUE[cat] ?? 150, async () => {
-    const { error } = await call("flagFound", {});
-    const box = view.querySelector<HTMLElement>("[data-flags]");
-    if (!error && box) { box.textContent = String(state.progress.flagsFound); box.parentElement!.classList.add("found"); }
-  });
+  view.dataset.cat = currentCategory();
+  background();
   let seen: any = null;
   try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "null"); } catch { /* first visit, or storage is off */ }
-  const now = { done, phase: next ? next.phase.n : -1, forecast: forecast(slots.length) };
+  const now = { done, phase: next ? next.phase.n : -1 };
   const title = view.querySelector<HTMLElement>("[data-typed]");
   if (title && next && typedFor !== next.id) { typedFor = next.id; typeOut(title); }
   if (seen) {
@@ -210,8 +253,6 @@ function todayEffects() {
     if (counter && done > seen.done) { countUp(counter, seen.done, done); fxBurst(); view.querySelector(".tile.sessions")?.classList.add("leveled"); }
     const phase = view.querySelector<HTMLElement>("[data-phase-name]");
     if (phase && now.phase !== seen.phase && now.phase >= 0) { scramble(phase); phase.closest(".card")?.classList.add("unlocked"); }
-    const ticker = view.querySelector<HTMLElement>("[data-ticker]");
-    if (ticker && now.forecast !== seen.forecast) scramble(ticker);
   }
   try { localStorage.setItem(SEEN_KEY, JSON.stringify(now)); } catch { /* nothing to remember, nothing lost */ }
 }
@@ -224,10 +265,10 @@ function viewToday(): string {
   const due = dueGaps();
   const tiles = `<div class="tiles">
     <div class="tile sessions"><canvas class="rain" aria-hidden="true"></canvas><small>Sessions</small><b><span data-countup>${done}</span> <span class="muted">/ ${total}</span></b><div class="meter"><span data-w="${(done / total) * 100}"></span></div></div>
-    <div class="tile"><small>Pace, sessions a week</small><b>${pace().toFixed(1)}</b><small>${rp ? "measured from your log" : "planned; measured after 3 weeks"}</small></div>
+    <div class="tile"><small>Pace, sessions a week</small><b data-ticker="pace">${pace().toFixed(1)}</b><small>${rp ? "measured from your log" : "planned; measured after 3 weeks"}</small></div>
     ${streakTile()}
-    <div class="tile"><small>Forecast finish</small><b data-ticker>${esc(forecast(total).split(" (")[0])}</b><small>${esc((forecast(total).split("(")[1] || "").replace(")", ""))}</small></div>
-    <div class="tile gaps"><small>Knowledge gaps</small><b>${openGaps().length}</b><small>${due.length ? due.length + " due for review" : "none due"}</small>${radar()}</div>
+    <div class="tile"><small>Forecast finish</small><b data-ticker="forecast">${esc(forecast(total).split(" (")[0])}</b><small data-ticker="forecast-in">${esc((forecast(total).split("(")[1] || "").replace(")", ""))}</small></div>
+    <div class="tile gaps"><small>Knowledge gaps</small><b data-ticker="gaps-open">${openGaps().length}</b><small data-ticker="gaps-due">${due.length ? due.length + " due for review" : "none due"}</small>${radar()}</div>
   </div>`;
   if (!next) return `<h1>Today</h1>${rankLine()}${tiles}<div class="card focus"><h2>Course complete</h2><p>Every session is logged. Congratulations.</p></div>`;
 
@@ -282,9 +323,9 @@ function viewRoadmap(): string {
     const st = phaseStatus(p), a = from + 1, b = from + p.sessions;
     from = b;
     const passed = state.progress.checkpointsPassed.includes(p.n);
-    return `<article class="card phase ${st === "current" ? "current" : ""}" id="phase-${p.n}" data-cat="${esc(p.category)}">
-      <div class="phead"><span class="pnum">PHASE ${p.n}</span><h3>${esc(p.name)}</h3>${pill(st, statusText[st] + (passed ? ", checkpoint passed" : ""))}
-        <span class="right">sessions ${a} to ${b} · ${phaseDone(p)} of ${p.sessions} done · ${p.sessions * c.sessionHours} h</span></div>
+    return `<article class="card phase ${st === "current" ? "current" : ""}" id="phase-${p.n}" data-cat="${esc(p.category)}" data-pulse>
+      <div class="phead"><span class="pnum">PHASE ${p.n}</span><h3>${esc(p.name)}</h3>${pill(st, statusText[st] + (passed ? ", checkpoint passed" : ""), `phase-${p.n}`)}
+        <span class="right">sessions ${a} to ${b} · <span data-ticker="phase-done-${p.n}">${phaseDone(p)} of ${p.sessions} done</span> · ${p.sessions * c.sessionHours} h</span></div>
       <p class="muted">${esc(p.why)}</p>
       <div class="cols">
         <div><p class="label">Understand</p>${list(p.understand)}</div>
@@ -298,11 +339,11 @@ function viewRoadmap(): string {
   return `<h1>Roadmap</h1>
   <div class="card">
     <div class="row"><label for="pace">Planned pace</label><select id="pace" class="auto">${paceOptions}</select>
-      <span class="muted">${rp ? `Your real pace is ${rp.toFixed(1)} a week, and the forecast uses it.` : "The forecast switches to your real pace after about three weeks of logged sessions."}</span></div>
-    <p>Forecast finish: <b>${esc(forecast(total))}</b></p>
+      <span class="muted" data-ticker="pace-note">${rp ? `Your real pace is ${rp.toFixed(1)} a week, and the forecast uses it.` : "The forecast switches to your real pace after about three weeks of logged sessions."}</span></div>
+    <p>Forecast finish: <b data-ticker="forecast-full">${esc(forecast(total))}</b></p>
     <div class="scroll"><div class="track"><div class="pins">${pins}</div><div class="bar">${segs}</div><div class="ticks">${ticks}</div></div></div>
     <ul class="key">${Object.entries(c.categories).map(([k, v]) => `<li data-cat="${esc(k)}"><span class="sw"></span>${esc(v)}</li>`).join("")}</ul>
-    <ul class="key">${c.milestones.map((m: any) => `<li><span class="pill">${esc(m.id)}</span>Session ${m.afterSession}: ${esc(m.text)}. ${esc(forecast(m.afterSession))}</li>`).join("")}</ul>
+    <ul class="key">${c.milestones.map((m: any) => `<li><span class="pill">${esc(m.id)}</span>Session ${m.afterSession}: ${esc(m.text)}. <span data-ticker="milestone-${esc(m.id)}">${esc(forecast(m.afterSession))}</span></li>`).join("")}</ul>
   </div>
   <div class="stack">${phases}</div>`;
 }
@@ -315,11 +356,11 @@ function viewLessons(): string {
     const rows = planned.map((s) => {
       const st = isDone(s.id) ? "done" : next && next.id === s.id ? "current" : "pending";
       const title = s.plan.lesson ? `<a href="#lesson/${esc(s.id)}">${esc(s.plan.title)}</a>` : esc(s.plan.title);
-      return `<li><span class="n">${s.index + 1}</span><span class="kind">${esc(KINDS[s.plan.kind] || "")}</span><span>${title}</span>${pill(st, st === "current" ? "Next" : statusText[st])}${s.plan.lesson ? "" : `<span class="muted">lesson not written yet</span>`}</li>`;
+      return `<li><span class="n">${s.index + 1}</span><span class="kind">${esc(KINDS[s.plan.kind] || "")}</span><span>${title}</span>${pill(st, st === "current" ? "Next" : statusText[st], `slot-${s.id}`)}${s.plan.lesson ? "" : `<span class="muted">lesson not written yet</span>`}</li>`;
     }).join("");
     const rest = mine.length - planned.length;
     return `<div class="card phase" data-cat="${esc(p.category)}">
-      <div class="phead"><span class="pnum">PHASE ${p.n}</span><h3>${esc(p.name)}</h3><span class="right">${phaseDone(p)} of ${p.sessions} done</span></div>
+      <div class="phead"><span class="pnum">PHASE ${p.n}</span><h3>${esc(p.name)}</h3><span class="right" data-ticker="lessons-done-${p.n}">${phaseDone(p)} of ${p.sessions} done</span></div>
       ${rows ? `<ul class="slots">${rows}</ul>` : ""}
       ${rest ? `<p class="muted">${rest} ${rows ? "more " : ""}session${rest === 1 ? "" : "s"} outlined when you get there.</p>` : ""}
     </div>`;
@@ -349,7 +390,7 @@ function viewExercises(): string {
     const slot = slots.find((s) => s.id === e.session);
     const [cls, label] = EX_STATUS[e.status] || EX_STATUS.todo;
     return `<tr><td><a href="#lesson/${esc(e.session)}">${esc(e.title)}</a></td><td>${esc(TYPE_LABEL[e.type] || e.type)}</td>
-      <td>${slot ? `Session ${slot.index + 1}: ${esc(slotTitle(slot))}` : ""}</td><td>${pill(cls, label)}</td><td class="num">${e.attempts}</td><td class="num">${e.hints}</td></tr>`;
+      <td>${slot ? `Session ${slot.index + 1}: ${esc(slotTitle(slot))}` : ""}</td><td>${pill(cls, label, `exercise-${e.id}`)}</td><td class="num" data-ticker="attempts-${esc(e.id)}">${e.attempts}</td><td class="num" data-ticker="hints-${esc(e.id)}">${e.hints}</td></tr>`;
   });
   const lessonTable = inLessons.length
     ? `<div class="card scroll"><h2>In lessons</h2><table><thead><tr><th>Exercise</th><th>Kind</th><th>Lesson</th><th>Status</th><th class="num">Attempts</th><th class="num">Hints used</th></tr></thead><tbody>${inLessons.join("")}</tbody></table></div>` : "";
@@ -372,10 +413,10 @@ function viewGaps(): string {
   const closed = state.progress.gaps.filter((g: any) => g.resolved);
   const row = (g: any, resolved: boolean) => `<tr><td><b>${esc(g.topic)}</b> ${g.priority && !resolved ? pill("warn", "Certain, but wrong") : ""}${g.notes ? `<br><span class="muted">${esc(g.notes)}</span>` : ""}${g.streak ? `<br><span class="muted">Right ${esc(g.streak)} of 4 reviews in a row</span>` : ""}</td>
     <td>${esc(g.source || "")}</td><td class="mono">${esc(g.noted || "")}</td>
-    <td>${resolved ? `<span class="mono">${esc(g.resolved)}</span>` : (!g.reviewDue || g.reviewDue <= state.today ? pill("warn", "Due now") : `<span class="mono">${esc(g.reviewDue)}</span>`)}</td>
+    <td>${resolved ? `<span class="mono">${esc(g.resolved)}</span>` : (!g.reviewDue || g.reviewDue <= state.today ? pill("warn", "Due now", `gap-due-${g.id}`) : `<span class="mono" data-ticker="gap-due-${esc(g.id)}">${esc(g.reviewDue)}</span>`)}</td>
     <td><button class="quiet" data-gap-toggle="${esc(g.id)}" data-resolved="${resolved ? "0" : "1"}">${resolved ? "Reopen" : "Mark resolved"}</button></td></tr>`;
-  return `<h1>Knowledge gaps</h1>
-  <p class="muted">Topics that an exercise or your mentor showed to be shaky. Each comes back as a review card on the Today screen after 3 days, then 7, 21 and 60. Four correct reviews in a row close it.</p>
+  return `<div class="gapshead"><div class="stack"><h1>Knowledge gaps</h1>
+  <p class="muted">Topics that an exercise or your mentor showed to be shaky. Each comes back as a review card on the Today screen after 3 days, then 7, 21 and 60. Four correct reviews in a row close it.</p></div>${radar()}</div>
   <div class="card"><h2>Open</h2>${open.length
     ? `<div class="scroll"><table><thead><tr><th>Topic</th><th>Found in</th><th>Noted</th><th>Review due</th><th></th></tr></thead><tbody>${open.map((g: any) => row(g, false)).join("")}</tbody></table></div>`
     : `<p>No open gaps. They are recorded here when you miss an exercise, or you can add one yourself.</p>`}</div>
@@ -396,9 +437,10 @@ function viewHistory(): string {
   const avg = quizzes.length ? Math.round((quizzes.reduce((a, d) => a + d.e.quiz.score / d.e.quiz.total, 0) / quizzes.length) * 100) + "%" : "none yet";
   return `<h1>History</h1>
   <div class="tiles">
-    <div class="tile"><small>Sessions logged</small><b>${done.length}</b></div>
-    <div class="tile"><small>Hours</small><b>${hoursLogged()}</b></div>
-    <div class="tile"><small>Average quiz score</small><b>${avg}</b></div>
+    <div class="tile"><small>Sessions logged</small><b data-ticker="history-sessions">${done.length}</b></div>
+    <div class="tile"><small>Hours</small><b data-ticker="history-hours">${hoursLogged()}</b></div>
+    <div class="tile"><small>Average quiz score</small><b data-ticker="history-quiz">${avg}</b></div>
+    ${streakTile()}
     <div class="tile"><small>Started</small><b>${esc(state.progress.startDate)}</b></div>
   </div>
   <div class="card scroll"><table><thead><tr><th>Date</th><th>#</th><th>Session</th><th class="num">Hours</th><th class="num">Quiz</th><th>Notes</th><th></th></tr></thead><tbody>
@@ -419,56 +461,115 @@ function viewPortfolio(): string {
     : `<div class="card"><p>Nothing yet. Your first tool and first write-up arrive in Phase 1.</p></div>`}`;
 }
 
+// Small line icons, drawn here so the page needs no image files.
+const ICONS: Record<string, string> = {
+  terminal: `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>`,
+  book: `<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M8 7h7M8 11h5"/>`,
+  check: `<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>`,
+  pencil: `<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>`,
+  bolt: `<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>`,
+  flag: `<path d="M5 22V3M5 4h11l-2 4 2 4H5"/>`,
+  gauge: `<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-6"/><circle cx="12" cy="17" r="1.2"/>`,
+  lock: `<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
+  bulb: `<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.8.8-1 1.5-1 2.5H9c0-1-.2-1.7-1-2.5z"/>`,
+  note: `<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h5"/>`,
+  wrench: `<path d="M14.5 6a4 4 0 0 0 5 5L11 19.5a2.5 2.5 0 0 1-3.5-3.5L16 7.5"/><path d="M14.5 6 18 2.5"/>`,
+  target: `<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/>`,
+  clock: `<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>`,
+  share: `<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.9 7.6-3.8M8.2 13.1l7.6 3.8"/>`,
+  shield: `<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2.5 2.5L15 10"/>`,
+  hand: `<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7s-5-2-6.5-5L3 13.5c-.5-1 .8-2.2 2-1.3z"/>`,
+  solo: `<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>`,
+  cards: `<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 7V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-3"/>`,
+};
+const icon = (name: string) => `<svg class="gi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
 function viewGuide(): string {
-  const h = state.course.sessionHours;
-  const steps = (items: string[]) => `<ol class="steps">${items.map((i) => `<li>${i}</li>`).join("")}</ol>`;
+  const step = (n: number, ic: string, title: string, items: string[]) =>
+    `<li class="step"><div class="shead"><span class="num">${n}</span>${icon(ic)}<h2>${title}</h2></div><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul></li>`;
+  const row = (ic: string, what: string, check: string, miss: string) =>
+    `<tr><td>${icon(ic)}</td><td><b>${what}</b></td><td>${check}</td><td>${miss}</td></tr>`;
+  const chip = (ic: string, text: string) => `<li>${icon(ic)}<span>${text}</span></li>`;
+  const kind = (ic: string, name: string, what: string, closes: string) =>
+    `<div class="kindcard">${icon(ic)}<h3>${name}</h3><p>${what}</p><p class="closes">${closes}</p></div>`;
+  const assessor = state.assessor
+    ? `${icon("check")}<span>Claude Code was found on this computer, so written answers are assessed right here.</span>`
+    : `${icon("hand")}<span>Claude Code was not found on this computer. Written answers are saved; ask your mentor in chat to check them.</span>`;
+
   return `<h1>How it works</h1>
-  <p class="muted">The course is ${slots.length} sessions of about ${h} hours. You study with an AI mentor that writes each lesson for you, sets exercises, gives hints, grades your work and keeps this tracker up to date.</p>
-  <div class="card"><h2>Starting a session</h2>${steps([
-    "Start the tracker with <code>npm start</code> and open the <a href=\"#today\">Today</a> screen. It shows your next session and its checklist.",
-    "Open this folder in Claude Code and say <b>start the next session</b>.",
-    "Your mentor reads your progress, writes the lesson and sets any exercises. They appear here under <a href=\"#lessons\">Lessons</a> and <a href=\"#exercises\">Exercises</a>.",
-  ])}</div>
-  <div class="card"><h2>During a session</h2>${steps([
-    "If the Today screen shows review cards, clear those first. They are topics you missed earlier.",
-    "Read the lesson in this app and answer its exercises right where they appear. You say how sure you are before sending: being certain and wrong is the most useful thing to find out.",
-    "Written answers are assessed when you send them. A miss gets a new explanation and a follow-up question on what is still missing. After three misses the solution is shown and the topic comes back as a review card.",
-    "Exercises with one right answer are checked at once. Two misses show the solution. Pasted output and lab flags are never shown; you keep trying.",
-    "Where you are asked to predict a result, the prediction is locked before you see what really happens.",
-    "Each section has a private notes box for your own reasoning. Hints are there when you are stuck, and the app records how many you used.",
-    "Ask your mentor anything in chat, at any point.",
-    "Save your code and write-ups under <code>my/work/</code>. Your mentor reviews them there.",
-    "For labs, work in your own lab machines or on the practice platform, and paste output to your mentor when you are stuck or done.",
-  ])}</div>
-  <div class="card"><h2>Ending a session</h2>${steps([
-    "Tell your mentor you are done and roughly how long it took.",
-    "An Understand session completes itself when every exercise in its lesson is finished, and Today asks how long it really took. Build, Break and checkpoint sessions are closed by your mentor, who reviews your work first.",
-    "Your mentor adds notes, knowledge gaps and new portfolio items.",
-    "Switch screens here and everything is up to date. <a href=\"#today\">Today</a> shows what comes next.",
-  ])}</div>
-  <div class="card"><h2>The three kinds of session</h2>
-    <div class="scroll"><table><thead><tr><th>Kind</th><th>What you do</th></tr></thead><tbody>
-      <tr><td><b>Understand</b></td><td>You clear your review cards, read the lesson and answer its exercises, read one short primary source and explain the topic back.</td></tr>
-      <tr><td><b>Build</b></td><td>You get a specification and build it yourself. Hints come in small steps, never the answer first. Your mentor reviews the result.</td></tr>
-      <tr><td><b>Break and review</b></td><td>You attack a lab target, write up what you found and how to fix it, and take a closing quiz.</td></tr>
+  <p class="muted">${slots.length} sessions of about ${state.course.sessionHours} hours, with an AI mentor. Every session follows the same three steps.</p>
+
+  <ol class="flow">
+    ${step(1, "terminal", "Start", [
+      "Run <code>npm start</code> and open <a href=\"#today\">Today</a>.",
+      "In Claude Code, say <b>start the next session</b>.",
+      "Your mentor writes the lesson and sets the tasks. Lessons are written one session ahead.",
+    ])}
+    ${step(2, "book", "Study", [
+      "Clear any review cards on Today first.",
+      "Read the lesson and answer its exercises where they appear.",
+      "Ask your mentor anything, at any point.",
+      "Code and write-ups go in <code>my/work/</code>. Labs run in your own lab or on a practice platform; paste output to your mentor.",
+    ])}
+    ${step(3, "check", "Finish", [
+      "Tell your mentor you are done, and roughly how long it took.",
+      "An Understand session logs itself when every exercise is finished. Today then asks how long it took.",
+      "Build, Break and checkpoint sessions are closed by your mentor, after reviewing your work.",
+    ])}
+  </ol>
+
+  <div class="card"><h2>Answering exercises</h2>
+    <div class="scroll"><table class="answers"><thead><tr><th></th><th>Kind</th><th>Checked</th><th>If you miss</th></tr></thead><tbody>
+      ${row("pencil", "Written answer", state.assessor ? "Assessed in a few seconds" : "Saved, then assessed by your mentor in chat", "New explanation and a follow-up question. After 3 misses the solution is shown.")}
+      ${row("bolt", "One right answer", "At once", "After 2 misses the solution is shown.")}
+      ${row("terminal", "Pasted output, lab flags", "At once", "Never shown. You keep trying.")}
     </tbody></table></div>
-    <p class="muted">The last session of each phase is a checkpoint: a practical challenge, a quiz and a mock interview, done without AI help.</p></div>
-  <div class="card"><h2>Time is flexible</h2><ul>
-    <li>Progress is counted in sessions, not dates. A session is a unit of content planned for about ${h} hours; log the hours it really took.</li>
-    <li>A long day can cover several sessions, one after the other.</li>
-    <li>A short evening still counts. Stop at a natural point and the session stays open until it is finished.</li>
-    <li>The <a href="#roadmap">Roadmap</a> forecasts your finish date from your real pace.</li>
-  </ul></div>
-  <div class="card"><h2>What is private</h2><ul>
-    <li><code>course/</code> and <code>app/</code> are the shared course: the plan, lessons, exercises and this tracker.</li>
-    <li><code>my/</code> is yours alone: progress, answers, code, grades. It is excluded from Git, so sharing the course never shares your work.</li>
-  </ul></div>
-  <div class="card"><h2>Rules of the course</h2><ul>
-    <li>Try first, ask second. The struggle is where the skill forms.</li>
-    <li>Attack only your own lab, platforms built for practice, or targets that gave written permission.</li>
-    <li>Studying without a mentor works too: read the lessons, do the exercises, and log sessions yourself from the Today screen.</li>
-    <li>Read lessons in this app. The lesson files in <code>course/lessons/</code> contain the answers.</li>
-  </ul></div>`;
+    <p class="status">${assessor}</p>
+    <ul class="chips">
+      ${chip("gauge", "You say how sure you are before sending. Certain and wrong is reviewed first; a lucky guess gets reviewed too.")}
+      ${chip("lock", "A prediction is locked before you see the real result.")}
+      ${chip("bulb", "Hints come one at a time, and are counted.")}
+      ${chip("note", "Every section has a private notes box.")}
+    </ul></div>
+
+  <div class="card"><h2>What you miss comes back</h2>
+    <ol class="timeline" aria-label="Review schedule: after 3, 7, 21 and 60 days, then closed">
+      <li class="miss"><b>Miss</b><span>gap opened</span></li><li><b>3</b><span>days</span></li><li><b>7</b><span>days</span></li><li><b>21</b><span>days</span></li><li><b>60</b><span>days</span></li><li class="closed"><b>${icon("check")}</b><span>closed</span></li>
+    </ol>
+    <p>An exercise you miss twice, or miss while certain, becomes a <a href="#gaps">knowledge gap</a> and returns as a review card on Today. So does a right answer you said was a guess. Pasted output and lab flags never do. Four correct reviews in a row close a gap. A wrong one brings it back the next day.</p></div>
+
+  <div class="card"><h2>Three kinds of session</h2>
+    <div class="kinds">
+      ${kind("book", "Understand", "Lesson, exercises, one primary source, then explain it back.", "Completes itself")}
+      ${kind("wrench", "Build", "Build to a specification yourself. Hints come in small steps.", "Mentor reviews and closes")}
+      ${kind("target", "Break and review", "Attack a lab target, write up the flaw and the fix, take a closing quiz.", "Mentor reviews and closes")}
+    </div>
+    <p class="status">${icon("flag")}<span><b>Checkpoint.</b> The last session of each phase: a practical challenge, a quiz and a mock interview, done without AI help.</span></p></div>
+
+  <div class="card"><h2>Time</h2>
+    <p class="status">${icon("clock")}<span>Progress counts sessions, not dates. Log the hours a session really took. Stop wherever you need to; the session stays open. The <a href="#roadmap">Roadmap</a> forecasts your finish from your real pace.</span></p></div>
+
+  <div class="card"><h2>Shared and private</h2>
+    <div class="split">
+      <div class="half">${icon("share")}<h3><code>course/</code> <code>app/</code></h3><p>The plan, the lessons and this tracker. Shared through Git.</p></div>
+      <div class="half private">${icon("lock")}<h3><code>my/</code></h3><p>Your progress, answers, notes and code. Excluded from Git, so sharing the course never shares your work.</p></div>
+    </div>
+    <p class="status">${icon("book")}<span>Read lessons here, not in the folder. The files in <code>course/lessons/</code> contain the answers.</span></p></div>
+
+  <div class="card"><h2>Extras</h2>
+    <ul class="chips">
+      ${chip("shield", "<b>Rank.</b> Rises each time you finish a whole phase.")}
+      ${chip("bolt", "<b>Streak.</b> Calendar weeks in a row with at least one logged session. A bonus, not a duty.")}
+      ${chip("target", "<b>Radar.</b> One dot per open gap. Dots near the centre are due.")}
+      ${chip("flag", "<b>Flags.</b> Now and then one appears in the page background. Click it before it fades. Just for fun.")}
+    </ul></div>
+
+  <div class="card"><h2>Rules</h2>
+    <ul class="chips wide">
+      ${chip("hand", "Try first, ask second. The struggle is where the skill forms.")}
+      ${chip("shield", "Attack only your own lab, practice platforms, or targets that gave written permission.")}
+      ${chip("solo", "No mentor? Read the lessons, do the exercises, and log sessions with the form at the bottom of Today.")}
+    </ul></div>`;
 }
 
 // ---------- Markdown, small subset: headings, lists, code, quotes, tables, links, bold, italic ----------
@@ -588,7 +689,7 @@ function attemptsBlock(v: any): string {
       <div class="row">${pill(cls, label)}<span class="muted">Attempt ${n + 1}${sure ? " · you said: " + esc(sure.toLowerCase()) : ""}</span></div>
       ${a.question && a.question !== v.prompt && AI_KINDS.includes(v.type) && n > 0 ? `<p class="muted">Question: ${esc(a.question)}</p>` : ""}
       <details><summary>Your answer</summary><p class="pre">${showAnswer(a, v)}</p></details>
-      ${a.feedback ? `<p>${esc(a.feedback)}</p>` : ""}
+      ${a.feedback ? `<p class="fb">${esc(a.feedback)}</p>` : ""}
       ${a.reteach ? `<div class="reteach"><p class="label">Another way to see it</p><p>${esc(a.reteach)}</p></div>` : ""}
     </div>`;
   }).join("");
@@ -657,7 +758,7 @@ function renderExercise(v: any): string {
   const closed = v.status === "done" || v.status === "shown";
   const hintsLeft = v.hintCount - v.hints.length;
   const hints = v.hints.length || hintsLeft
-    ? `<div class="hints">${v.hints.map((h: string, i: number) => `<p><span class="label">Hint ${i + 1}</span> ${esc(h)}</p>`).join("")}
+    ? `<div class="hints">${v.hints.map((h: string, i: number) => `<p><span class="label">Hint ${i + 1}</span> <span class="hinttext">${esc(h)}</span></p>`).join("")}
         ${hintsLeft && !closed ? `<button type="button" class="quiet" data-hint="${esc(v.id)}">Show a hint (${hintsLeft} left)</button>` : ""}</div>` : "";
   let solution = "";
   if (v.solution) {
@@ -678,13 +779,20 @@ function renderExercise(v: any): string {
 }
 
 // focus: after the learner acted, move focus to the exercise so keyboard and screen-reader users land on the result.
-function paintExercise(v: any, focus = false) {
+function paintExercise(v: any, focus = false, what: "answer" | "hint" = "answer") {
   lesson?.exercises.set(v.id, v);
   const box = document.getElementById("ex-" + v.id);
   if (!box) return;
   box.innerHTML = renderExercise(v);
   if (!focus) return;
   box.focus({ preventScroll: true });
+  if (what === "hint") { const hint = [...box.querySelectorAll<HTMLElement>(".hinttext")].at(-1); if (hint) typeOut(hint); return; } // typed, not scrambled: a long hint must stay readable
+  // The new result arrives the way generated text should: the verdict rolls in and the feedback types itself.
+  const latest = [...box.querySelectorAll<HTMLElement>(".attempt")].at(-1);
+  const rolled = [box.querySelector<HTMLElement>(".exhead .pill"), latest?.querySelector<HTMLElement>(".pill")];
+  rolled.forEach((el) => el && scramble(el));
+  const fb = latest?.querySelector<HTMLElement>(".fb");
+  if (fb) typeOut(fb);
   // A short colored pulse says how the answer went before the text is read.
   const verdict = v.attempts.at(-1)?.verdict;
   box.classList.remove("flash-ok", "flash-miss");
@@ -798,7 +906,10 @@ function reviewResult(form: HTMLFormElement, data: any) {
   if (data.resolved) blip?.classList.add("gone");
   const at = card.getBoundingClientRect();
   fxRipple(at.left + at.width / 2, at.top + at.height / 2, good ? 150 : 35);
-  card.innerHTML = `<div class="row">${pill(good ? "done" : "warn", good ? "You have it" : "Not yet")}<span class="muted">${data.resolved ? "Right four times in a row. This gap is closed." : "Next review: " + esc(data.nextReview)}</span></div>${data.feedback ? `<p>${esc(data.feedback)}</p>` : ""}`;
+  card.innerHTML = `<div class="row">${pill(good ? "done" : "warn", good ? "You have it" : "Not yet")}<span class="muted">${data.resolved ? "Right four times in a row. This gap is closed." : "Next review: " + esc(data.nextReview)}</span></div>${data.feedback ? `<p class="fb">${esc(data.feedback)}</p>` : ""}`;
+  card.querySelectorAll<HTMLElement>(".pill, .row .muted").forEach((el) => scramble(el));
+  const fb = card.querySelector<HTMLElement>(".fb");
+  if (fb) typeOut(fb);
 }
 
 function reviewCards(): string {
@@ -866,7 +977,7 @@ view.addEventListener("click", async (ev) => {
   } else if (t.dataset.hint) {
     (t as HTMLButtonElement).disabled = true;
     const { data } = await call("hint", { exercise: t.dataset.hint });
-    if (data?.exercise) paintExercise(data.exercise, true);
+    if (data?.exercise) paintExercise(data.exercise, true, "hint");
   } else if (t.dataset.move) {
     const li = t.closest("li")!;
     if (t.dataset.move === "up" && li.previousElementSibling) li.parentElement!.insertBefore(li, li.previousElementSibling);
@@ -889,6 +1000,7 @@ const views: Record<string, () => string> = {
 };
 
 let renders = 0;
+let shownSection = "";
 
 async function render() {
   const turn = ++renders;
@@ -900,14 +1012,21 @@ async function render() {
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  document.querySelector("nav a.guide")?.classList.toggle("fresh", doneCount() === 0); // a newcomer's way in
   afterRender = null;
   lesson = null;
   const html = name === "lesson" ? await viewLesson(arg || "") : views[section]();
   if (turn !== renders) return; // a newer navigation started while this lesson was loading
   view.innerHTML = html;
   applyGeometry();
-  if (section === "today") todayEffects(); else { fxStop(); delete view.dataset.cat; }
+  if (name === "lesson") { fxStop(); delete view.dataset.cat; }
+  else {
+    view.dataset.cat = currentCategory(); // every page wears the color of the phase you are in
+    if (section === "today") todayEffects(); else background();
+    const heading = view.querySelector<HTMLElement>("h1");
+    if (heading && shownSection !== section) typeOut(heading);
+    runTickers();
+  }
+  shownSection = name === "lesson" ? "lesson" : section;
   if (afterRender) (afterRender as () => void)();
 }
 
