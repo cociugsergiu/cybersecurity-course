@@ -4,14 +4,17 @@
 // - listens on 127.0.0.1 only, so nothing else on the network can reach it
 // - checks the Host header, which blocks DNS-rebinding attacks from web pages
 // - state-changing requests must be JSON and same-origin, which blocks cross-site form posts
-// - file reads are confined to course/, file writes to my/progress.json
+// - lessons are looked up by session id, never by a path from the browser
+// - file writes are confined to two files in my/, and go through one queue so two requests never interleave
 // - every value written to disk is validated first
+// - exercise answers, rubrics and hints never leave the server unasked (see exercises.ts)
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AI_TYPES, assess, check, cleanAnswer, currentQuestion, emptyState, findClaude, finished, hintsOpen, loadLesson, publicView, status, type Exercise, type ExState } from "./exercises.ts";
 
 const PORT = Number(process.env.PORT) || 4310;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,49 +22,121 @@ const PUBLIC = path.join(ROOT, "app", "public");
 const COURSE_DIR = path.join(ROOT, "course");
 const MY_DIR = path.join(ROOT, "my");
 const PROGRESS_FILE = path.join(MY_DIR, "progress.json");
+const ANSWERS_FILE = path.join(MY_DIR, "answers.json");
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
-type Json = Record<string, unknown>;
+type Json = Record<string, any>;
 
-function today(): string {
+function day(offset = 0): string {
   const d = new Date();
+  d.setDate(d.getDate() + offset); // calendar days, so clock changes do not shift the result
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+const today = () => day(0);
 
-function emptyProgress(): Json {
-  return {
-    version: 1, startDate: today(), plannedPace: 3,
-    sessions: {}, tasks: {}, exercises: {}, gaps: [], portfolio: [], checkpointsPassed: [],
-  };
-}
+// ---------- files ----------
 
-async function loadCourse(): Promise<any> {
-  return JSON.parse(await readFile(path.join(COURSE_DIR, "course.json"), "utf8"));
-}
+const emptyProgress = (): Json => ({ version: 1, startDate: today(), plannedPace: 3, sessions: {}, tasks: {}, exercises: {}, gaps: [], portfolio: [], checkpointsPassed: [] });
+const emptyAnswers = (): Json => ({ version: 1, exercises: {}, notes: {} });
 
-async function loadProgress(): Promise<any> {
+async function loadJson(file: string, empty: () => Json): Promise<Json> {
   try {
-    return { ...emptyProgress(), ...JSON.parse(await readFile(PROGRESS_FILE, "utf8")) };
+    return { ...empty(), ...JSON.parse(await readFile(file, "utf8")) };
   } catch (err: any) {
+    if (err instanceof SyntaxError) throw new HttpError(500, `my/${path.basename(file)} is not valid JSON. Fix it by hand or restore it from a backup.`);
     if (err.code !== "ENOENT") throw err;
-    const fresh = emptyProgress(); // first run for a new learner
-    await saveProgress(fresh);
+    const fresh = empty(); // first run for a new learner
+    await saveJson(file, fresh);
     return fresh;
   }
 }
 
-async function saveProgress(progress: Json): Promise<void> {
+async function saveJson(file: string, data: Json): Promise<void> {
   await mkdir(MY_DIR, { recursive: true });
-  const tmp = PROGRESS_FILE + ".tmp";
-  await writeFile(tmp, JSON.stringify(progress, null, 2) + "\n");
-  await rename(tmp, PROGRESS_FILE); // atomic: a crash never leaves a half-written file
+  const tmp = `${file}.${process.pid}.${++writes}.tmp`;
+  await writeFile(tmp, JSON.stringify(data, null, 2) + "\n");
+  await rename(tmp, file); // atomic: a crash never leaves a half-written file
 }
 
-function validSessionIds(course: any): Set<string> {
+let writes = 0;
+
+// Every read-change-write of the two files runs through this queue, one at a time.
+// Without it, two requests that overlap each load the old file and the second save erases the first.
+let queue: Promise<unknown> = Promise.resolve();
+function locked<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => {});
+  return run;
+}
+
+const loadCourse = async (): Promise<Json> => JSON.parse(await readFile(path.join(COURSE_DIR, "course.json"), "utf8"));
+const loadProgress = () => loadJson(PROGRESS_FILE, emptyProgress);
+const loadAnswers = () => loadJson(ANSWERS_FILE, emptyAnswers);
+
+// ---------- course lookups ----------
+
+function validSessionIds(course: Json): Set<string> {
   const ids = new Set<string>();
   for (const p of course.phases) for (let k = 1; k <= p.sessions; k++) ids.add(`${p.id}-s${k}`);
   return ids;
 }
+
+type LessonInfo = { session: string; title: string; kind: string; checkpoint: boolean; markdown: string; exercises: Exercise[] };
+
+/** Every session that has a lesson file, with its exercises. */
+async function loadLessons(course: Json): Promise<LessonInfo[]> {
+  const out: LessonInfo[] = [];
+  const seen = new Set<string>();
+  for (const p of course.phases) for (const entry of p.plan ?? []) {
+    if (!entry.lesson) continue;
+    try {
+      const lesson = await loadLesson(COURSE_DIR, entry.lesson);
+      const repeat = lesson.exercises.find((e) => seen.has(e.id)); // ids key the saved answers, so they must be unique in the whole course
+      if (repeat) throw new Error(`exercise id ${repeat.id} is already used in another lesson`);
+      lesson.exercises.forEach((e) => seen.add(e.id));
+      out.push({ session: entry.id, title: String(entry.title ?? ""), kind: String(entry.kind ?? ""), checkpoint: entry.id === `${p.id}-s${p.sessions}`, ...lesson });
+    } catch (err: any) { console.error(`Skipping lesson for ${entry.id}: ${err.message}`); }
+  }
+  return out;
+}
+
+const stateOf = (answers: Json, id: string): ExState => ({ ...emptyState(), ...(answers.exercises[id] ?? {}) });
+
+/**
+ * An Understand session is complete once every exercise in its lesson is finished.
+ * Build, Break and checkpoint sessions are closed by the mentor, who reviews work the app cannot see.
+ */
+function completeFinishedSessions(course: Json, lessons: LessonInfo[], progress: Json, answers: Json): boolean {
+  let changed = false;
+  for (const l of lessons) {
+    if (l.kind !== "understand" || l.checkpoint || !l.exercises.length) continue;
+    if (Object.hasOwn(progress.sessions, l.session) || (progress.reopened ?? []).includes(l.session)) continue;
+    if (l.exercises.every((e) => finished(status(e, stateOf(answers, e.id))))) {
+      progress.sessions[l.session] = { date: today(), hours: Number(course.sessionHours) || 2.5, notes: "Completed when every exercise was finished. Adjust the hours if they differ.", auto: true };
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+// Spaced review: a gap comes back after 3 days, then 7, 21 and 60. Four correct reviews in a row close it.
+const REVIEW_STEPS = [3, 7, 21, 60];
+const restartReview = (gap: Json) => Object.assign(gap, { streak: 0, reviewDue: day(REVIEW_STEPS[0]), resolved: null });
+
+function noteGap(progress: Json, ex: Exercise, topic: string, notes: string, confident: boolean) {
+  const id = "g-" + ex.id;
+  const existing = progress.gaps.find((g: Json) => g.id === id);
+  if (existing) {
+    const due = existing.resolved ? "" : existing.reviewDue; // an open gap keeps an earlier due date
+    restartReview(existing);
+    if (due && due < existing.reviewDue) existing.reviewDue = due;
+    Object.assign(existing, { notes: notes || existing.notes, priority: Boolean(existing.priority || confident) });
+    return;
+  }
+  progress.gaps.push(restartReview({ id, topic: ex.topic || topic || ex.title || "Exercise " + ex.id, notes, noted: today(), source: ex.id, priority: confident }));
+}
+
+// ---------- request helpers ----------
 
 class HttpError extends Error {
   status: number;
@@ -75,6 +150,13 @@ function text(v: unknown, max: number, name: string): string {
 function num(v: unknown, min: number, max: number, name: string): number {
   if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max) throw new HttpError(400, `${name} must be a number from ${min} to ${max}`);
   return v;
+}
+
+function realDate(v: unknown): string {
+  const m = typeof v === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null;
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  if (!m || !d || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) throw new HttpError(400, "date must be a real date, written YYYY-MM-DD");
+  return m[0];
 }
 
 async function readBody(req: IncomingMessage): Promise<Json> {
@@ -94,8 +176,9 @@ async function readBody(req: IncomingMessage): Promise<Json> {
   return body as Json;
 }
 
-const actions: Record<string, (body: Json, progress: any, course: any) => void> = {
-  // Tick or untick one task of a session's checklist.
+// ---------- simple actions: change progress.json and return it ----------
+
+const actions: Record<string, (body: Json, progress: Json, course: Json) => void> = {
   task(body, progress, course) {
     const session = text(body.session, 20, "session");
     if (!validSessionIds(course).has(session)) throw new HttpError(400, "Unknown session");
@@ -106,12 +189,11 @@ const actions: Record<string, (body: Json, progress: any, course: any) => void> 
     list[index] = body.done;
     progress.tasks[session] = list;
   },
-  // Mark a session complete and log the time it took.
   session(body, progress, course) {
     const session = text(body.session, 20, "session");
     if (!validSessionIds(course).has(session)) throw new HttpError(400, "Unknown session");
     const entry: Json = {
-      date: /^\d{4}-\d{2}-\d{2}$/.test(String(body.date)) ? body.date : today(),
+      date: body.date == null || body.date === "" ? today() : realDate(body.date),
       hours: num(body.hours, 0.25, 24, "hours"),
       notes: text(body.notes ?? "", 2000, "notes"),
     };
@@ -120,10 +202,21 @@ const actions: Record<string, (body: Json, progress: any, course: any) => void> 
       entry.quiz = { score: num(body.quizScore, 0, total, "quiz score"), total };
     }
     progress.sessions[session] = entry;
+    progress.reopened = (progress.reopened ?? []).filter((id: string) => id !== session);
   },
-  // Undo a completion logged by mistake.
-  reopen(body, progress) {
-    delete progress.sessions[text(body.session, 20, "session")];
+  hours(body, progress) {
+    const session = text(body.session, 20, "session");
+    if (!Object.hasOwn(progress.sessions, session)) throw new HttpError(404, "That session is not logged yet");
+    const entry = progress.sessions[session];
+    entry.hours = num(body.hours, 0.25, 24, "hours");
+    delete entry.auto;
+  },
+  reopen(body, progress, course) {
+    const session = text(body.session, 20, "session");
+    if (!validSessionIds(course).has(session)) throw new HttpError(400, "Unknown session");
+    delete progress.sessions[session];
+    // Remembered so that finished exercises do not log the session again a moment later.
+    progress.reopened = [...new Set([...(progress.reopened ?? []), session])];
   },
   pace(body, progress) {
     progress.plannedPace = num(body.pace, 0.5, 14, "pace");
@@ -131,29 +224,224 @@ const actions: Record<string, (body: Json, progress: any, course: any) => void> 
   gapAdd(body, progress) {
     const topic = text(body.topic, 200, "topic");
     if (!topic) throw new HttpError(400, "Give the gap a topic");
-    progress.gaps.push({
-      id: "g" + Date.now().toString(36), topic, notes: text(body.notes ?? "", 2000, "notes"),
-      noted: today(), source: "self", reviewDue: today(), resolved: null,
-    });
+    progress.gaps.push(restartReview({ id: "g" + Date.now().toString(36) + (++writes).toString(36), topic, notes: text(body.notes ?? "", 2000, "notes"), noted: today(), source: "self" }));
   },
   gapResolve(body, progress) {
-    const gap = progress.gaps.find((g: any) => g.id === body.id);
+    const gap = progress.gaps.find((g: Json) => g.id === body.id);
     if (!gap) throw new HttpError(404, "No such gap");
-    gap.resolved = body.resolved === false ? null : today();
+    if (body.resolved === false) restartReview(gap); else gap.resolved = today();
   },
 };
+
+// ---------- exercise actions: return their own payload ----------
+
+async function findExercise(id: unknown) {
+  const course = await loadCourse();
+  const lessons = await loadLessons(course);
+  for (const lesson of lessons) {
+    const ex = lesson.exercises.find((e) => e.id === id);
+    if (ex) return { course, lessons, lesson, ex };
+  }
+  throw new HttpError(404, "Unknown exercise");
+}
+
+const MAX_WRITTEN_MISSES = 3; // after this many assessed misses the solution is shown, so nobody is stuck arguing with a grader
+
+const exerciseActions: Record<string, (body: Json) => Promise<Json>> = {
+  // Submit an answer (or, for a predict exercise, lock in the prediction first).
+  async answer(body) {
+    const { course, lessons, lesson, ex } = await findExercise(body.exercise);
+    const read = async () => { const answers = await loadAnswers(); return { answers, st: stateOf(answers, ex.id) }; };
+    const mustBeOpen = (st: ExState) => { if (finished(status(ex, st))) throw new HttpError(409, "This exercise is already finished"); };
+
+    if (ex.type === "predict") {
+      const locking = await locked(async () => {
+        const { answers, st } = await read();
+        mustBeOpen(st);
+        if (st.prediction != null) return null;
+        st.prediction = text(body.prediction, 3000, "prediction");
+        if (!st.prediction) throw new HttpError(400, "Write your prediction first");
+        answers.exercises[ex.id] = st;
+        await saveJson(ANSWERS_FILE, answers);
+        return { exercise: publicView(ex, st) };
+      });
+      if (locking) return locking;
+    }
+
+    let answer: any;
+    try { answer = cleanAnswer(ex, body.answer); } catch (err: any) { throw new HttpError(400, err.message); }
+    const needsConfidence = !["flag", "output"].includes(ex.type);
+    const confidence = needsConfidence ? body.confidence : undefined;
+    if (needsConfidence && !["low", "medium", "high"].includes(confidence)) throw new HttpError(400, "Say how sure you are before sending");
+    const sure = confidence === "high";
+    const rubric: string[] = ex.rubric ?? [];
+
+    // The files are loaded fresh inside the queue, after any slow assessment, so nothing saved meanwhile is lost.
+    const record = (seen: number | null, judge: (st: ExState, progress: Json) => Json) => locked(async () => {
+      const [progress, { answers, st }] = await Promise.all([loadProgress(), read()]);
+      mustBeOpen(st);
+      if (seen != null && st.attempts.length !== seen) throw new HttpError(409, "This exercise changed while your answer was being assessed. Send it again.");
+      if (st.attempts.at(-1)?.verdict === "pending") st.attempts.pop(); // a resend replaces an unassessed answer
+      const first = st.attempts.length === 0;
+      const attempt: Json = { at: new Date().toISOString(), question: currentQuestion(ex, st), answer, confidence, ...judge(st, progress) };
+      if (attempt.verdict === "correct" && first && confidence === "low") noteGap(progress, ex, "", "Right first time, but you said you were guessing. One review to make sure it was not luck.", false);
+      st.attempts.push(attempt);
+      st.draft = "";
+      answers.exercises[ex.id] = st;
+      completeFinishedSessions(course, lessons, progress, answers);
+      await saveJson(ANSWERS_FILE, answers);
+      await saveJson(PROGRESS_FILE, progress);
+      return { exercise: publicView(ex, st), progress };
+    });
+
+    if (!AI_TYPES.has(ex.type)) {
+      return record(null, (st, progress) => {
+        const result = check(ex, answer);
+        if (result.verdict === "incorrect") {
+          const secondMiss = st.attempts.length >= 1;
+          const recall = !["output", "flag"].includes(ex.type); // a paste or a flag is found by doing the work, never handed over
+          if (recall && secondMiss) st.revealed = true; // show the solution; the gap brings the topic back later
+          if (recall && (secondMiss || sure)) noteGap(progress, ex, "", secondMiss ? "Missed twice in an exercise." : "You were certain, and it was wrong.", sure);
+        }
+        return result;
+      });
+    }
+
+    // Written answers: assess first (slow, outside the queue), then record.
+    const { st: before } = await read();
+    mustBeOpen(before);
+    const had = new Set(before.covered ?? []);
+    const remaining = rubric.map((_r, i) => i).filter((i) => !had.has(i)); // only what the learner has not shown yet
+    const { result, reason } = await assess({
+      lesson: lesson.title, question: currentQuestion(ex, before), original: ex.type === "predict" ? ex.question : ex.prompt,
+      rubric: remaining.map((i) => rubric[i]),
+      context: [ex.context, ex.type === "predict" ? `The real result shown to the learner after predicting: ${ex.reveal}` : ""].filter(Boolean).join(" "),
+      answer, prediction: ex.type === "predict" ? before.prediction : undefined,
+    });
+    return record(before.attempts.length, (st, progress) => {
+      if (!result) return { verdict: "pending", feedback: `Saved. It could not be assessed here (${reason}). Ask your mentor in chat to check your answers.` };
+      const now = result.covered.map((i) => remaining[i]).filter((i) => i !== undefined);
+      st.covered = [...new Set([...(st.covered ?? []), ...now])].sort((a, b) => a - b);
+      const complete = result.verdict === "correct" || (rubric.length > 0 && st.covered.length === rubric.length);
+      if (complete) return { verdict: "correct", feedback: result.feedback, covered: now };
+      const misses = st.attempts.filter((a) => a.verdict === "partly" || a.verdict === "incorrect").length + 1;
+      if (result.verdict === "incorrect" || sure || misses >= 2) noteGap(progress, ex, result.gapTopic, result.feedback, sure);
+      if (misses >= MAX_WRITTEN_MISSES) {
+        st.revealed = true;
+        noteGap(progress, ex, result.gapTopic, result.feedback, sure);
+        return { ...result, followUp: "", covered: now };
+      }
+      return { ...result, covered: now };
+    });
+  },
+
+  hint(body) {
+    return locked(async () => {
+      const { ex } = await findExercise(body.exercise);
+      const answers = await loadAnswers();
+      const st = stateOf(answers, ex.id);
+      if (!hintsOpen(ex, st)) throw new HttpError(409, "Lock in your prediction first");
+      st.hints = Math.min((ex.hints ?? []).length, st.hints + 1);
+      answers.exercises[ex.id] = st;
+      await saveJson(ANSWERS_FILE, answers);
+      return { exercise: publicView(ex, st) };
+    });
+  },
+
+  draft(body) {
+    return locked(async () => {
+      const { ex } = await findExercise(body.exercise);
+      const answers = await loadAnswers();
+      const st = stateOf(answers, ex.id);
+      st.draft = text(body.text, 6000, "draft");
+      answers.exercises[ex.id] = st;
+      await saveJson(ANSWERS_FILE, answers);
+      return { ok: true };
+    });
+  },
+
+  note(body) {
+    return locked(async () => {
+      const course = await loadCourse();
+      const session = text(body.session, 20, "session");
+      const section = text(body.section, 80, "section");
+      if (!validSessionIds(course).has(session) || !/^[a-z0-9-]+$/.test(section)) throw new HttpError(400, "Unknown section");
+      const answers = await loadAnswers();
+      const key = `${session}#${section}`;
+      const value = text(body.text, 10000, "note");
+      if (value) answers.notes[key] = value; else delete answers.notes[key];
+      await saveJson(ANSWERS_FILE, answers);
+      return { ok: true };
+    });
+  },
+
+  // Review card for a knowledge gap: explain it and be assessed, or compare with the reference and grade yourself.
+  async review(body) {
+    const dueGap = (progress: Json) => {
+      const gap = progress.gaps.find((g: Json) => g.id === body.gap && !g.resolved);
+      if (!gap) throw new HttpError(404, "No such open gap");
+      if (gap.reviewDue && gap.reviewDue > today()) throw new HttpError(409, `This gap is not due for review until ${gap.reviewDue}`);
+      return gap;
+    };
+    const gap = dueGap(await loadProgress());
+    const lessons = await loadLessons(await loadCourse());
+    const ex = lessons.flatMap((l) => l.exercises).find((e) => e.id === gap.source);
+    const exDone = ex ? finished(status(ex, stateOf(await loadAnswers(), ex.id))) : false;
+    const written = ex && AI_TYPES.has(ex.type);
+
+    if (body.reveal === true) {
+      // The reference to grade yourself against. An exercise still in progress keeps its solution to itself.
+      if (ex && !exDone) return { reference: { points: [], explanation: "The exercise this came from is still open in its lesson. Finish it there first; its solution is the reference." } };
+      return { reference: { points: written ? ex!.rubric ?? [] : [], explanation: ex ? ex.explanation ?? "" : gap.notes ?? "" } };
+    }
+
+    let verdict: string, feedback = "";
+    if (body.self === "good" || body.self === "again") {
+      verdict = body.self === "good" ? "correct" : "incorrect";
+    } else {
+      const answer = text(body.answer, 6000, "answer");
+      if (!answer) throw new HttpError(400, "Write your explanation first");
+      const { result, reason } = await assess({
+        lesson: "Review of an earlier knowledge gap",
+        question: ex ? `Explain in your own words: ${gap.topic}` : "Explain in your own words the topic named below.",
+        learnerTopic: ex ? undefined : String(gap.topic), // a gap the learner added is the learner's own text
+        rubric: written && ex!.rubric?.length ? ex!.rubric : ["Shows a correct understanding of the topic, in substance"],
+        context: ex ? [`The gap was found in this exercise: ${ex.type === "predict" ? ex.question : ex.prompt}`, ex.explanation, ex.context].filter(Boolean).join(" ") : "",
+        answer,
+      });
+      if (!result) return { unavailable: true, reason };
+      verdict = result.verdict;
+      feedback = [result.feedback, result.reteach].filter(Boolean).join(" ");
+    }
+    return locked(async () => {
+      const progress = await loadProgress();
+      const fresh = dueGap(progress); // checked again: a double click must not count as two reviews
+      if (verdict === "correct") {
+        fresh.streak = (fresh.streak ?? 0) + 1;
+        if (fresh.streak >= REVIEW_STEPS.length) fresh.resolved = today();
+        else fresh.reviewDue = day(REVIEW_STEPS[fresh.streak]);
+      } else {
+        Object.assign(fresh, { streak: 0, reviewDue: day(1) });
+      }
+      await saveJson(PROGRESS_FILE, progress);
+      return { verdict, feedback, progress, resolved: Boolean(fresh.resolved), nextReview: fresh.reviewDue };
+    });
+  },
+};
+
+// ---------- http ----------
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml",
 };
 
-function send(res: ServerResponse, status: number, body: string | Buffer, type = "application/json; charset=utf-8") {
-  res.writeHead(status, {
+function send(res: ServerResponse, statusCode: number, body: string | Buffer, type = "application/json; charset=utf-8") {
+  res.writeHead(statusCode, {
     "Content-Type": type,
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     "Referrer-Policy": "no-referrer",
   });
   res.end(body);
@@ -165,24 +453,42 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   const route = url.pathname;
 
   if (req.method === "GET" && route === "/api/state") {
-    return send(res, 200, JSON.stringify({ course: await loadCourse(), progress: await loadProgress(), today: today() }));
+    const course = await loadCourse();
+    const lessons = await loadLessons(course);
+    const { progress, answers } = await locked(async () => {
+      const [progress, answers] = await Promise.all([loadProgress(), loadAnswers()]);
+      if (completeFinishedSessions(course, lessons, progress, answers)) await saveJson(PROGRESS_FILE, progress);
+      return { progress, answers };
+    });
+    const lessonExercises = lessons.flatMap((l) => l.exercises.map((e) => {
+      const st = stateOf(answers, e.id);
+      return { session: l.session, id: e.id, title: e.title ?? "Exercise", type: e.type, status: status(e, st), attempts: st.attempts.length, hints: st.hints };
+    }));
+    return send(res, 200, JSON.stringify({ course, progress, today: today(), lessonExercises, assessor: Boolean(await findClaude()) }));
   }
 
   if (req.method === "GET" && route === "/api/lesson") {
-    // Only Markdown files inside course/ can be read, whatever the path says.
-    const wanted = path.resolve(COURSE_DIR, url.searchParams.get("path") ?? "");
-    if (!wanted.startsWith(COURSE_DIR + path.sep) || path.extname(wanted) !== ".md") throw new HttpError(400, "Not a course lesson");
-    try { return send(res, 200, await readFile(wanted, "utf8"), "text/plain; charset=utf-8"); }
-    catch { throw new HttpError(404, "Lesson file not found"); }
+    // The browser names a session; the file path comes from course.json, never from the request.
+    const course = await loadCourse();
+    const lesson = (await loadLessons(course)).find((l) => l.session === url.searchParams.get("session"));
+    if (!lesson) throw new HttpError(404, "This session has no lesson yet");
+    const answers = await loadAnswers();
+    const notes = Object.fromEntries(Object.entries(answers.notes).filter(([k]) => k.startsWith(lesson.session + "#")).map(([k, v]) => [k.split("#")[1], v]));
+    return send(res, 200, JSON.stringify({ session: lesson.session, markdown: lesson.markdown, exercises: lesson.exercises.map((e) => publicView(e, stateOf(answers, e.id))), notes }));
   }
 
   if (req.method === "POST" && route.startsWith("/api/")) {
-    const action = actions[route.slice(5)];
-    if (!action || !Object.hasOwn(actions, route.slice(5))) throw new HttpError(404, "Unknown action");
+    const name = route.slice(5);
     const body = await readBody(req);
-    const [course, progress] = await Promise.all([loadCourse(), loadProgress()]);
-    action(body, progress, course);
-    await saveProgress(progress);
+    if (Object.hasOwn(exerciseActions, name)) return send(res, 200, JSON.stringify(await exerciseActions[name](body)));
+    if (!Object.hasOwn(actions, name)) throw new HttpError(404, "Unknown action");
+    const course = await loadCourse();
+    const progress = await locked(async () => {
+      const progress = await loadProgress();
+      actions[name](body, progress, course);
+      await saveJson(PROGRESS_FILE, progress);
+      return progress;
+    });
     return send(res, 200, JSON.stringify({ progress }));
   }
 
@@ -205,9 +511,9 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
 createServer((req, res) => {
   handle(req, res).catch((err) => {
-    const status = err instanceof HttpError ? err.status : 500;
-    if (status === 500) console.error(err);
-    send(res, status, JSON.stringify({ error: status === 500 ? "Server error; see the terminal" : err.message }));
+    const statusCode = err instanceof HttpError ? err.status : 500;
+    if (statusCode === 500) console.error(err);
+    send(res, statusCode, JSON.stringify({ error: err instanceof HttpError ? err.message : "Server error; see the terminal" }));
   });
 }).listen(PORT, "127.0.0.1", () => {
   console.log(`Course tracker running at http://localhost:${PORT}`);

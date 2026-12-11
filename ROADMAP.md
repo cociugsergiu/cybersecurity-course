@@ -4,7 +4,7 @@ From web developer to job-ready security practitioner. Strong foundations, web s
 
 - **Unit of measure:** the session, a block of about 2.5 hours. The plan is 244 sessions (about 610 hours) in 14 phases.
 - **Pace:** 3 sessions a week by default, which finishes in about 81 weeks (19 months). The end date is a forecast that moves with your real pace; see [How the timeline adjusts](#how-the-timeline-adjusts).
-- **Budget:** free tools first, one paid lab subscription (about 15 to 25 USD a month) only where needed. Certification exams are extra and optional.
+- **Budget:** free tools first, one paid lab subscription (about 14 to 25 USD a month) only where needed. Certification exams are extra and optional. Working with the AI mentor needs your own Claude subscription, which is not counted here.
 - **Proof:** public portfolio, certifications, real findings, interview readiness
 - **Progress:** tracked in the local tracker app (`npm start`, then http://localhost:4310). Your data lives in `my/`, which is never shared.
 - **Revision 3, 10 Dec 2026.** History is in the [review log](#review-log) at the end.
@@ -21,7 +21,7 @@ Three ideas run through every phase:
 2. **Data versus code.** SQL injection, XSS, buffer overflows and prompt injection are the same bug: input meant as data gets interpreted as instructions. One important difference: SQL injection has a complete fix (parameterized queries) and prompt injection has none yet. With AI systems you assume the model will be fooled and limit what it is allowed to do.
 3. **The attacker's economics.** Security is never absolute. It raises the cost of an attack above its value. AI is changing both sides of that sum, which is why it appears throughout this plan.
 
-## How a week works
+## How a topic works
 
 A topic usually takes three sessions, one of each kind:
 
@@ -33,19 +33,19 @@ A topic usually takes three sessions, one of each kind:
 
 Rules of the house:
 
-- **Explain it back.** Each topic ends with you explaining it to me as if I were an interviewer.
+- **Explain it back.** Each topic ends with you explaining it from memory, as if to an interviewer.
 - **Phase gates.** Each phase ends with a checkpoint: a practical challenge, a quiz and a mock interview round.
-- **Spaced review.** Every quiz includes questions from earlier phases.
+- **Spaced review.** Every exercise you miss becomes a knowledge gap that returns as a review card after 3 days, then 7, 21 and 60, until you have it right four times in a row. Checkpoint quizzes also draw on earlier phases.
 - **Legal line.** You attack only your own lab, platforms built for it, or targets with written permission.
 
 ## How the timeline adjusts
 
 Nothing in this plan is tied to a calendar date. Progress is counted in sessions completed, and the finish date is recalculated from your pace.
 
-- **Any block of time counts.** A 10-hour weekend is 4 sessions. A 75-minute evening is half a session. We log hours and convert.
+- **Any block of time counts.** A session is a unit of content planned for about 2.5 hours. A 10-hour weekend covers about 4 of them; a 75-minute evening gets you halfway through one, and it stays open until you finish it. You log the hours each session really took.
 - **Long blocks get a different shape.** In a 10-hour day we chain Understand, Build and Break for one topic and add a fourth session of a longer lab or project work, so the time goes into depth and not into rushing ahead on tired recall.
 - **Phases are gated by checkpoints, not dates.** If a topic needs more sessions than planned, it takes them, and the forecast moves. If you fly through one, we bank the time.
-- **The forecast is always visible.** The tracker app shows the projected finish and both job windows for whatever pace you select, and the tracker app measures your real pace from the sessions you log.
+- **The forecast is always visible.** The tracker app shows the projected finish and both job windows for whatever pace you select, and measures your real pace from the sessions you log.
 
 | Pace | Hours a week | Time to finish |
 |---|---|---|
@@ -61,12 +61,12 @@ Nothing in this plan is tied to a calendar date. Progress is counted in sessions
 | **Publish from the first lab** | Every lab produces a short public write-up, starting in Phase 1. |
 | **Security at your current job** | Volunteer for threat models, dependency triage, security reviews of pull requests. An internal move from developer to security is the most realistic first security job. |
 | **Working with AI** | Attempt every exercise unaided first, then use an AI assistant and verify what it tells you. Phase gates are done without AI, plus one AI-assisted task where you critique the output. |
-| **Standard of the week** | A 20-minute reading of one real standard at its current version, tied to the topic. |
-| **Field review every 36 sessions** | One session on what moved in the field, and the plan is adjusted. Six of these are built into the phase totals below. |
+| **Standard of the topic** | A 20-minute reading of one real standard at its current version, tied to the topic. |
+| **Field review every 36 sessions** | One session on what moved in the field, and the plan is adjusted. Six of these are built into the phase totals below, at sessions 36, 72, 108, 144, 180 and 216. |
 
 ## Your lab
 
-Your Mac is Apple Silicon (arm64) with 48 GB of RAM and Docker installed, which is plenty.
+The lab plan is written for an Apple Silicon Mac (arm64) with 16 GB of RAM or more and Docker installed. On an x86 machine or on Linux, use VirtualBox or virt-manager with x86 images in place of UTM, and ask your mentor to adapt the steps. The terminal exercises need a macOS or Linux shell; on Windows, use WSL.
 
 - **Linux VMs** run through UTM (free), using ARM builds of Kali and Ubuntu.
 - **Windows:** Windows Server 2025 has an ARM64 build that people run in UTM, so a small local Active Directory lab may be possible. We test that in Phase 9 and fall back to a hosted lab if it fights us.
@@ -318,7 +318,7 @@ A paid lab subscription is needed only in Phase 9, and optionally in Phase 10.
 
 **Optional certification:** a practical pentest exam (HTB CPTS, PNPT or eJPT), only if you choose the pentest track.
 
-*Includes two field reviews.*
+*Includes a field review.*
 
 ## Phase 10: Defensive security and detection engineering (23 sessions)
 
@@ -384,7 +384,7 @@ A paid lab subscription is needed only in Phase 9, and optionally in Phase 10.
 
 **Build:** A risk register (including an AI-system risk) and two short policies (security, and acceptable AI use) for a fictional company based on your app.
 
-**Checkpoint:** Present the risk register to me as if I were the board.
+**Checkpoint:** Present the risk register to your mentor as if to the board.
 
 **Optional add-on, about 6 more sessions:** gap review against the exam objectives, practice exams to 85 percent, then CompTIA Security+. The exam changed in November 2026 (SY0-801), so use only material written for that version. This is optional because of its cost, not for lack of room; say the word and it becomes part of the plan.
 
@@ -462,13 +462,13 @@ Checked on 10 Dec 2026. Standards move; we re-check at each field review.
 
 ## Review log
 
-**Revision 3, 10 Dec 2026.** Your instructions: keep the foundations, move web earlier, restore everything cut in revision 2, extend the duration and never cut material to make room, plan for 3 sessions a week with occasional 10-hour weekends, and make the timeline adjust as you go.
+**Revision 3, 10 Dec 2026.** Goals for this revision: keep the foundations, move web earlier, restore everything cut in revision 2, extend the duration and never cut material to make room, plan for 3 sessions a week with occasional 10-hour weekends, and make the timeline adjust to the learner's pace.
 
 - **Measured in sessions, not weeks.** 244 sessions; the calendar is a forecast from your pace.
 - **Web security moved from session 59 to session 23.** Networking was split: the part web needs comes first (Phase 2), the lower layers come later in full (Phase 8).
 - **New order after web:** cryptography, identity and AI, computer internals, binary exploitation (now directly after internals), networking II, offensive security.
 - **Restored:** all Bandit levels, dotfiles, the memory allocator, toy Diffie-Hellman, Cryptopals set 3, all PortSwigger apprentice and practitioner labs, Juice Shop, the intercepting proxy, the custom scanner, mobile security, VLANs and Wi-Fi, the reverse shell handler, 15 to 20 machines, the 24-hour mock exam, defeating mitigations one at a time, disk forensics, hardening.
-- **Phases resized to the time the work needs.** The reviewers showed that web and offensive security did not fit their original hours, so they grew: web to 37 sessions, offensive to 47.
+- **Phases resized to the time the work needs.** Review showed that web and offensive security did not fit their original hours, so they grew: web to 37 sessions, offensive to 47.
 - **Everything added in revision 2 is kept.**
 - **Still optional:** Security+ and the other exams, because of cost.
 

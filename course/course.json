@@ -53,12 +53,11 @@
           "kind": "understand",
           "title": "The security mindset and the three ideas",
           "tasks": [
-            "Read the lesson",
-            "Run the try-it-now exercises",
+            "Read the lesson and answer each exercise as you go",
             "Read the linked primary source",
-            "Explain the three ideas back in your own words"
+            "Explain it back in the last three exercises"
           ],
-          "lesson": null,
+          "lesson": "lessons/00-orientation-and-lab-setup/01-the-security-mindset.md",
           "exercises": []
         },
         {
@@ -80,7 +79,7 @@
           "kind": "understand",
           "title": "Threat modeling, law and ethics, and the map of the industry",
           "tasks": [
-            "Warm-up quiz",
+            "Clear your review cards",
             "Read the lesson",
             "Read the linked primary source",
             "Explain threat, vulnerability, exploit and risk with your own examples"
@@ -157,7 +156,7 @@
         "Capture and dissect your own browser's traffic",
         "Packet-capture challenges on HTTP and DNS"
       ],
-      "checkpoint": "“What happens when you type a URL and press Enter?” answered for 10 minutes, from DNS to rendered page.",
+      "checkpoint": "\u201cWhat happens when you type a URL and press Enter?\u201d answered for 10 minutes, from DNS to rendered page.",
       "plan": []
     },
     {
