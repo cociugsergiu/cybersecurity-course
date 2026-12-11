@@ -244,7 +244,7 @@ function runClaude(bin: string, cwd: string, systemPrompt: string, prompt: strin
 /** Ask Claude Code to judge an answer. Returns null with a reason when it cannot be reached. */
 export async function assess(input: { lesson: string; question: string; original?: string; rubric: string[]; context?: string; answer: string; prediction?: string | null; learnerTopic?: string }): Promise<{ result: Assessment | null; reason?: string }> {
   const bin = await findClaude();
-  if (!bin) return { result: null, reason: "Claude Code is not installed on this computer" };
+  if (!bin) return { result: null, reason: "the claude command was not found on this computer; the Claude desktop app alone does not provide it" };
   const tag = "learner-" + randomBytes(8).toString("hex"); // unguessable, so the learner's text cannot close it
   const wrap = (text: string) => `<${tag}>\n${text}\n</${tag}>`;
   const prompt = [
@@ -260,7 +260,10 @@ export async function assess(input: { lesson: string; question: string; original
   const cwd = await mkdtemp(path.join(os.tmpdir(), "course-assessor-"));
   try {
     const envelope = JSON.parse(await runClaude(bin, cwd, system(tag), prompt));
-    if (envelope.is_error) return { result: null, reason: String(envelope.result ?? "Claude Code returned an error").slice(0, 200) };
+    if (envelope.is_error) {
+      const said = String(envelope.result ?? "Claude Code returned an error").slice(0, 200);
+      return { result: null, reason: /not logged in/i.test(said) ? "Claude Code is installed but not signed in; run claude in a terminal once and type /login" : said };
+    }
     const data = envelope.structured_output ?? JSON.parse(String(envelope.result).replace(/^[^{]*/, "").replace(/[^}]*$/, ""));
     if (!["correct", "partly", "incorrect"].includes(data.verdict) || typeof data.feedback !== "string") throw new Error("Unexpected assessor output");
     const s = (v: unknown) => (typeof v === "string" ? v.slice(0, 3000) : "");

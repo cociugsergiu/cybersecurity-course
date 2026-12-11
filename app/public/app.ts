@@ -379,7 +379,7 @@ async function viewLesson(id: string): Promise<string> {
   afterRender = () => hydrateLesson(data);
   const how = state.assessor
     ? "Written answers are assessed in a few seconds when you send them."
-    : "Written answers are saved when you send them. Claude Code was not found on this computer, so ask your mentor in chat to check them.";
+    : "Written answers are saved when you send them. The claude command was not found on this computer (the Claude desktop app alone does not provide it), so ask your mentor in chat to check them.";
   return `<p><a href="#lessons">All lessons</a> · <span class="muted">Phase ${slot.phase.n}, session ${slot.k}</span></p>
     <p class="muted">Answer the exercises right here. ${how} Your answers and notes are private.</p>
     <div class="prose">${markdown(data.markdown)}</div>`;
@@ -494,7 +494,7 @@ function viewGuide(): string {
     `<div class="kindcard">${icon(ic)}<h3>${name}</h3><p>${what}</p><p class="closes">${closes}</p></div>`;
   const assessor = state.assessor
     ? `${icon("check")}<span>Claude Code was found on this computer, so written answers are assessed right here.</span>`
-    : `${icon("hand")}<span>Claude Code was not found on this computer. Written answers are saved; ask your mentor in chat to check them.</span>`;
+    : `${icon("hand")}<span>The <code>claude</code> command was not found on this computer, so written answers are saved for your mentor to check in chat. The Claude desktop app alone does not provide it: install Claude Code for the terminal and sign in once.</span>`;
 
   return `<h1>How it works</h1>
   <p class="muted">${slots.length} sessions of about ${state.course.sessionHours} hours, with an AI mentor. Every session follows the same three steps.</p>
@@ -1002,8 +1002,28 @@ const views: Record<string, () => string> = {
 let renders = 0;
 let shownSection = "";
 
+// Where you were in each lesson, so that coming back to it lands on the same spot. Kept in this browser only.
+const SCROLL_KEY = "course-tracker-scroll";
+let readingLesson: string | null = null; // the lesson on screen, once it has been scrolled into place
+let scrollSave = 0;
+function lessonScroll(): Record<string, number> {
+  try { const v = JSON.parse(localStorage.getItem(SCROLL_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; }
+}
+window.addEventListener("scroll", () => {
+  if (!readingLesson) return;
+  clearTimeout(scrollSave);
+  const id = readingLesson, y = Math.round(scrollY);
+  scrollSave = setTimeout(() => {
+    if (readingLesson !== id) return; // the page changed meanwhile; that scroll belonged to something else
+    const all = lessonScroll();
+    all[id] = y;
+    try { localStorage.setItem(SCROLL_KEY, JSON.stringify(all)); } catch { /* storage is off: lessons simply open at the top */ }
+  }, 200);
+}, { passive: true });
+
 async function render() {
   const turn = ++renders;
+  readingLesson = null; // from here on, scrolling is the page being rebuilt, not the learner reading
   const hash = location.hash.slice(1) || "today";
   const [name, arg] = hash.split("/");
   const section = name === "lesson" ? "lessons" : Object.hasOwn(views, name) ? name : "today";
@@ -1026,8 +1046,14 @@ async function render() {
     if (heading && shownSection !== section) typeOut(heading);
     runTickers();
   }
+  const cameFrom = shownSection;
   shownSection = name === "lesson" ? "lesson" : section;
   if (afterRender) (afterRender as () => void)();
+  if (name === "lesson" && lesson) {
+    const y = lessonScroll()[arg];
+    if (typeof y === "number" && y > 0) scrollTo(0, y);
+    readingLesson = arg;
+  } else if (cameFrom === "lesson") scrollTo(0, 0); // a page opened from deep inside a lesson starts at its top
 }
 
 view.addEventListener("change", async (ev) => {
