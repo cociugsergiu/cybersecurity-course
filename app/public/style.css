@@ -43,7 +43,7 @@ a{color:var(--accent)}
 .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 .card.focus{border-left:4px solid var(--accent)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
 .tile b{font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
 .tile small{color:var(--muted);font-size:13px}
@@ -178,3 +178,79 @@ button:disabled{opacity:.6;cursor:progress}
 .ex:focus{outline:2px solid var(--accent);outline-offset:2px}
 .reference{display:flex;flex-direction:column;gap:8px}
 .reference:empty{display:none}
+
+/* ---------- effects on the Today screen (drawn by fx.ts) ---------- */
+#fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+.tile.sessions{position:relative;overflow:hidden;isolation:isolate;transition:border-color .6s, box-shadow .6s}
+.tile.sessions > *{position:relative;z-index:1}
+.tile.sessions canvas.rain{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+/* Keeps the numbers readable: the rain is faded out behind the text on the left. */
+.tile.sessions::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,var(--surface) 30%,transparent 85%);opacity:.8;pointer-events:none}
+.tile.sessions[data-level="1"]{border-color:color-mix(in srgb,var(--c-found) 45%,var(--line))}
+.tile.sessions[data-level="2"]{border-color:var(--c-found);box-shadow:0 0 10px color-mix(in srgb,var(--c-found) 25%,transparent)}
+.tile.sessions[data-level="3"]{border-color:var(--c-defend);box-shadow:0 0 14px color-mix(in srgb,var(--c-defend) 35%,transparent)}
+.tile.sessions[data-level="4"]{border-color:var(--c-defend);box-shadow:0 0 20px color-mix(in srgb,var(--c-defend) 50%,transparent)}
+.tile.sessions[data-level="5"]{border-color:var(--warn);box-shadow:0 0 26px color-mix(in srgb,var(--warn) 55%,transparent)}
+
+/* ---------- game layer on the Today screen ---------- */
+/* The page takes the color of the phase you are in. */
+main[data-cat=found],main[data-cat=attack],main[data-cat=defend],main[data-cat=career]{--accent:var(--cat);--accent-soft:color-mix(in srgb,var(--cat) 14%,var(--surface))}
+.rank{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:-14px;font-size:14.5px}
+.rank .badge{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;padding:3px 12px;border-radius:999px;color:var(--accent-ink);background:linear-gradient(100deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--c-career)));background-size:200% 100%;animation:sheen 6s linear infinite}
+.rank .flags{margin-left:auto}
+.rank .flags.found b{color:var(--warn);animation:pop .7s}
+@keyframes sheen{to{background-position:-200% 0}}
+@keyframes pop{30%{transform:scale(1.6)}}
+.rank .flags b{display:inline-block}
+
+.tile.streak,.tile.gaps{position:relative;padding-right:74px}
+.flame{position:absolute;right:26px;bottom:22px;width:22px;height:22px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);transform-origin:center;background:radial-gradient(circle at 70% 70%,#ffe27a 0 22%,#ff9d2e 45%,#e2452b 80%);box-shadow:0 0 14px #ff8a2a88;animation:flicker 1.1s ease-in-out infinite alternate}
+.flame[data-heat="2"]{width:26px;height:26px} .flame[data-heat="3"]{width:30px;height:30px}
+.flame[data-heat="4"]{width:34px;height:34px;box-shadow:0 0 22px #ff8a2aaa} .flame[data-heat="5"]{width:38px;height:38px;box-shadow:0 0 30px #ffb02acc;animation-duration:.7s}
+.flame[data-state=low]{filter:saturate(.45) brightness(.9);opacity:.75;animation-duration:2.2s}
+.flame[data-state=out]{background:var(--line);box-shadow:none;animation:none;opacity:.7}
+@keyframes flicker{0%{transform:rotate(-45deg) scale(.92,1)}50%{transform:rotate(-41deg) scale(1.04,.96)}100%{transform:rotate(-48deg) scale(.97,1.07)}}
+
+.radar{position:absolute;right:10px;top:50%;width:60px;height:60px;margin-top:-30px}
+.radar .ring{fill:none;stroke:var(--line);stroke-width:.8}
+.radar .sweep{fill:var(--ok);opacity:.22;animation:sweep 4s linear infinite}
+.radar .blip{fill:var(--muted);transition:opacity 1.2s, r 1.2s}
+.radar .blip.due{fill:var(--warn);animation:blip 1.4s ease-in-out infinite}
+.radar .blip.gone{opacity:0}
+@keyframes sweep{to{transform:rotate(360deg)}}
+@keyframes blip{50%{opacity:.25}}
+
+[data-typed].typing::after{content:"▍";margin-left:2px;color:var(--accent);animation:caret .8s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.card.unlocked{animation:unlock 1.6s ease-out}
+@keyframes unlock{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}100%{box-shadow:0 0 0 26px transparent}}
+.tile.sessions.leveled{animation:unlock 1.6s ease-out}
+[data-ticker]{font-variant-numeric:tabular-nums}
+
+/* Verdict pulses on exercises */
+.ex.flash-ok{animation:flashok 1.1s ease-out}
+.ex.flash-miss{animation:flashmiss .9s ease-out}
+@keyframes flashok{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 75%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
+@keyframes flashmiss{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--warn) 75%,transparent)}20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}100%{box-shadow:0 0 0 16px transparent;transform:none}}
+
+@media (prefers-reduced-motion: reduce){
+  .rank .badge,.flame,.radar .sweep,.radar .blip.due,.card.unlocked,.tile.sessions.leveled,.ex.flash-ok,.ex.flash-miss,[data-typed].typing::after{animation:none}
+}
+
+/* The "How it works" link: a compass whose needle swings, and a soft pulse until the first session is logged. */
+nav a.guide{display:flex;align-items:center;gap:8px}
+nav a.guide .ico{width:18px;height:18px;flex:none}
+nav a.guide .ring{fill:none;stroke:var(--accent);stroke-width:1.8}
+nav a.guide .needle{fill:var(--accent);transform-origin:12px 12px;animation:needle 5s ease-in-out infinite}
+nav a.guide .hub{fill:var(--surface)}
+nav a.guide:hover .needle{animation-duration:1.2s}
+nav a.guide.fresh{animation:beckon 2.4s ease-in-out infinite}
+nav a.guide.fresh .ring{animation:ringpulse 2.4s ease-in-out infinite}
+@keyframes needle{0%,100%{transform:rotate(-28deg)}18%{transform:rotate(40deg)}34%{transform:rotate(12deg)}50%{transform:rotate(32deg)}72%{transform:rotate(-12deg)}}
+@keyframes beckon{50%{background:var(--accent-soft)}}
+@keyframes ringpulse{50%{stroke-width:3}}
+@media (prefers-reduced-motion: reduce){nav a.guide .needle,nav a.guide.fresh,nav a.guide.fresh .ring{animation:none}}
+.tile.streak b .muted{font-size:14px;font-weight:500}
+.tile.streak,.tile.gaps{padding-right:58px}
+.flame{right:20px}
+.radar{right:6px;width:50px;height:50px;margin-top:-25px}

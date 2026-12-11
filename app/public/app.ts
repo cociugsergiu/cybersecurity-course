@@ -2,6 +2,8 @@
 // Rule for this file: every piece of data goes through esc() before it becomes HTML,
 // and no inline styles are used (the Content-Security-Policy forbids them).
 
+import { fxToday, fxStop, fxBurst, fxRipple } from "./fx.js";
+
 type State = { course: any; progress: any; today: string; lessonExercises: any[]; assessor: boolean };
 type Slot = { id: string; phase: any; k: number; index: number; plan: any | null };
 
@@ -96,6 +98,124 @@ function applyGeometry() {
   view.querySelectorAll<HTMLElement>("[data-w]").forEach((e) => (e.style.width = e.dataset.w + "%"));
 }
 
+// ---------- game layer: rank, streak, radar, small text animations ----------
+// All of it is derived from the same progress data as the rest of the page. Nothing here is stored, except
+// which numbers were on screen last time (in this browser), so that a change can be animated once.
+
+const RANKS = ["Newcomer", "Threat modeler", "Shell native", "Packet reader", "Web breaker", "Cipher smith", "Identity guard", "Machine whisperer",
+  "Binary breaker", "Network cartographer", "Operator", "Detection engineer", "Cloud warden", "Risk translator", "Practitioner"];
+const CAT_HUE: Record<string, number> = { found: 225, attack: 12, defend: 160, career: 270 };
+const motionOK = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// The rank rises each time a whole phase is behind you.
+function rankLine(): string {
+  const phases = state.course.phases;
+  const finished = phases.filter((p: any) => phaseDone(p) >= p.sessions).length;
+  const done = doneCount();
+  let upTo = 0, nextAt = 0;
+  for (const p of phases) { upTo += p.sessions; if (upTo > done) { nextAt = upTo; break; } }
+  const flags = Number(state.progress.flagsFound) || 0;
+  return `<p class="rank"><span class="badge">${esc(RANKS[Math.min(finished, RANKS.length - 1)])}</span>
+    <span class="muted">${nextAt ? `Next rank at session ${nextAt}: ${esc(RANKS[Math.min(finished + 1, RANKS.length - 1)])}` : "Top rank reached"}</span>
+    <span class="muted flags" title="Now and then a flag appears in the background of this page. Click it before it fades.">Flags found: <b data-flags>${flags}</b></span></p>`;
+}
+
+// Weeks in a row with at least one logged session. A week still open keeps the streak alive.
+function streak(): { weeks: number; safe: boolean } {
+  const week = (d: string) => Math.floor((new Date(d + "T00:00:00").getTime() / 86400000 + 3) / 7); // weeks start on Monday
+  const active = new Set(Object.values(state.progress.sessions).map((s: any) => week(String(s.date))));
+  const now = week(state.today);
+  const safe = active.has(now);
+  let w = safe ? now : now - 1, weeks = 0;
+  while (active.has(w)) { weeks++; w--; }
+  return { weeks, safe };
+}
+
+function streakTile(): string {
+  const { weeks, safe } = streak();
+  const note = !weeks ? "log a session to light it" : safe ? "this week is done" : "study this week to keep it";
+  return `<div class="tile streak"><small>Streak</small><b>${weeks} <span class="muted">week${weeks === 1 ? "" : "s"}</span></b><small>${note}</small>
+    <span class="flame" data-heat="${Math.min(5, weeks)}" data-state="${!weeks ? "out" : safe ? "lit" : "low"}" aria-hidden="true"></span></div>`;
+}
+
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+// Open gaps as blips: the closer to the centre, the sooner the review.
+function radar(): string {
+  const blips = openGaps().slice(0, 14).map((g: any) => {
+    const due = !g.reviewDue || g.reviewDue <= state.today;
+    const days = due ? 0 : Math.max(1, daysBetween(state.today, g.reviewDue));
+    const r = due ? 7 + (hash(g.id) % 7) : Math.min(27, 15 + days / 3);
+    const a = ((hash(g.id) % 360) * Math.PI) / 180;
+    return `<circle class="blip ${due ? "due" : ""}" data-blip="${esc(g.id)}" cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="${due ? 2.4 : 1.8}"><title>${esc(g.topic)}${due ? " (due now)" : ""}</title></circle>`;
+  }).join("");
+  return `<svg class="radar" viewBox="-32 -32 64 64" role="img" aria-label="Knowledge gaps: ${openGaps().length} open, ${dueGaps().length} due">
+    <circle class="ring" r="30"/><circle class="ring" r="20"/><circle class="ring" r="10"/><path class="sweep" d="M0 0 L0 -30 A30 30 0 0 1 21.2 -21.2 Z"/>${blips}</svg>`;
+}
+
+// Text that settles into place from random characters, like a split-flap board.
+function scramble(el: HTMLElement, chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&") {
+  const final = el.textContent || "";
+  if (!motionOK() || !final) return;
+  let step = 0;
+  const total = 26;
+  const timer = setInterval(() => {
+    step++;
+    const fixed = Math.floor((step / total) * final.length);
+    el.textContent = [...final].map((c, i) => (i < fixed || c === " " ? c : chars[Math.floor(Math.random() * chars.length)])).join("");
+    if (step >= total) { clearInterval(timer); el.textContent = final; }
+  }, 38);
+}
+
+function typeOut(el: HTMLElement) {
+  const final = el.textContent || "";
+  if (!motionOK() || !final) return;
+  el.setAttribute("aria-label", final);
+  el.classList.add("typing");
+  let n = 0;
+  el.textContent = "";
+  const timer = setInterval(() => {
+    el.textContent = final.slice(0, ++n);
+    if (n >= final.length) { clearInterval(timer); setTimeout(() => el.classList.remove("typing"), 1600); }
+  }, 28);
+}
+
+function countUp(el: HTMLElement, from: number, to: number) {
+  if (!motionOK() || from >= to) return;
+  let n = from;
+  el.textContent = String(n);
+  const timer = setInterval(() => { el.textContent = String(++n); if (n >= to) clearInterval(timer); }, Math.max(60, 700 / (to - from)));
+}
+
+const SEEN_KEY = "course-tracker-seen";
+let typedFor = "";
+
+// Runs after the Today screen is on the page: starts the background and animates whatever changed since last time.
+function todayEffects() {
+  const next = nextSlot(), done = doneCount();
+  const cat = (next ?? slots[slots.length - 1])?.phase.category;
+  view.dataset.cat = cat || "";
+  fxToday(view, done, slots.length, CAT_HUE[cat] ?? 150, async () => {
+    const { error } = await call("flagFound", {});
+    const box = view.querySelector<HTMLElement>("[data-flags]");
+    if (!error && box) { box.textContent = String(state.progress.flagsFound); box.parentElement!.classList.add("found"); }
+  });
+  let seen: any = null;
+  try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "null"); } catch { /* first visit, or storage is off */ }
+  const now = { done, phase: next ? next.phase.n : -1, forecast: forecast(slots.length) };
+  const title = view.querySelector<HTMLElement>("[data-typed]");
+  if (title && next && typedFor !== next.id) { typedFor = next.id; typeOut(title); }
+  if (seen) {
+    const counter = view.querySelector<HTMLElement>("[data-countup]");
+    if (counter && done > seen.done) { countUp(counter, seen.done, done); fxBurst(); view.querySelector(".tile.sessions")?.classList.add("leveled"); }
+    const phase = view.querySelector<HTMLElement>("[data-phase-name]");
+    if (phase && now.phase !== seen.phase && now.phase >= 0) { scramble(phase); phase.closest(".card")?.classList.add("unlocked"); }
+    const ticker = view.querySelector<HTMLElement>("[data-ticker]");
+    if (ticker && now.forecast !== seen.forecast) scramble(ticker);
+  }
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(now)); } catch { /* nothing to remember, nothing lost */ }
+}
+
 // ---------- views ----------
 
 function viewToday(): string {
@@ -103,13 +223,13 @@ function viewToday(): string {
   const rp = realPace();
   const due = dueGaps();
   const tiles = `<div class="tiles">
-    <div class="tile"><small>Sessions</small><b>${done} <span class="muted">/ ${total}</span></b><div class="meter"><span data-w="${(done / total) * 100}"></span></div></div>
-    <div class="tile"><small>Hours logged</small><b>${hoursLogged()}</b><small>of about ${total * state.course.sessionHours}</small></div>
+    <div class="tile sessions"><canvas class="rain" aria-hidden="true"></canvas><small>Sessions</small><b><span data-countup>${done}</span> <span class="muted">/ ${total}</span></b><div class="meter"><span data-w="${(done / total) * 100}"></span></div></div>
     <div class="tile"><small>Pace, sessions a week</small><b>${pace().toFixed(1)}</b><small>${rp ? "measured from your log" : "planned; measured after 3 weeks"}</small></div>
-    <div class="tile"><small>Forecast finish</small><b>${esc(forecast(total).split(" (")[0])}</b><small>${esc((forecast(total).split("(")[1] || "").replace(")", ""))}</small></div>
-    <div class="tile"><small>Knowledge gaps</small><b>${openGaps().length}</b><small>${due.length ? due.length + " due for review" : "none due"}</small></div>
+    ${streakTile()}
+    <div class="tile"><small>Forecast finish</small><b data-ticker>${esc(forecast(total).split(" (")[0])}</b><small>${esc((forecast(total).split("(")[1] || "").replace(")", ""))}</small></div>
+    <div class="tile gaps"><small>Knowledge gaps</small><b>${openGaps().length}</b><small>${due.length ? due.length + " due for review" : "none due"}</small>${radar()}</div>
   </div>`;
-  if (!next) return `<h1>Today</h1>${tiles}<div class="card focus"><h2>Course complete</h2><p>Every session is logged. Congratulations.</p></div>`;
+  if (!next) return `<h1>Today</h1>${rankLine()}${tiles}<div class="card focus"><h2>Course complete</h2><p>Every session is logged. Congratulations.</p></div>`;
 
   const checks: boolean[] = state.progress.tasks[next.id] || [];
   const tasks = next.plan?.tasks?.length
@@ -120,14 +240,11 @@ function viewToday(): string {
     ? `<p><a href="#lesson/${esc(next.id)}">Open the lesson</a></p>`
     : `<p class="muted">The lesson is written when you start this session with your mentor.</p>`;
 
-  const firstRun = done === 0
-    ? `<div class="card"><h2>New here?</h2><p>Start the tracker, open this folder in Claude Code and say <b>start the next session</b>. Your mentor writes the lesson, guides the work and records the result here.</p><p><a href="#guide">See how a session works</a></p></div>`
-    : "";
-  return `<h1>Today</h1>${firstRun}${tiles}${autoCompletedCards()}${reviewCards()}
+  return `<h1>Today</h1>${rankLine()}${tiles}${autoCompletedCards()}${reviewCards()}
   <div class="card focus">
     <p class="label">Next session · ${next.index + 1} of ${total}</p>
-    <h2>${esc(slotTitle(next))}</h2>
-    <div class="row"><span class="kind">${esc(KINDS[next.plan?.kind] || "Session")}</span><span class="muted">Phase ${next.phase.n}: ${esc(next.phase.name)} · session ${next.k} of ${next.phase.sessions}</span></div>
+    <h2 data-typed>${esc(slotTitle(next))}</h2>
+    <div class="row"><span class="kind">${esc(KINDS[next.plan?.kind] || "Session")}</span><span class="muted">Phase ${next.phase.n}: <span data-phase-name>${esc(next.phase.name)}</span> · session ${next.k} of ${next.phase.sessions}</span></div>
     ${lesson}${tasks}
   </div>
   <details class="card">
@@ -566,7 +683,14 @@ function paintExercise(v: any, focus = false) {
   const box = document.getElementById("ex-" + v.id);
   if (!box) return;
   box.innerHTML = renderExercise(v);
-  if (focus) box.focus({ preventScroll: true });
+  if (!focus) return;
+  box.focus({ preventScroll: true });
+  // A short colored pulse says how the answer went before the text is read.
+  const verdict = v.attempts.at(-1)?.verdict;
+  box.classList.remove("flash-ok", "flash-miss");
+  void box.offsetWidth; // lets the same animation play again
+  if (verdict === "correct") box.classList.add("flash-ok");
+  else if (verdict === "partly" || verdict === "incorrect") box.classList.add("flash-miss");
 }
 
 function slug(s: string): string {
@@ -669,6 +793,11 @@ function reviewResult(form: HTMLFormElement, data: any) {
     return;
   }
   const good = data.verdict === "correct";
+  const blip = view.querySelector(`[data-blip="${CSS.escape(form.dataset.review || "")}"]`);
+  blip?.classList.remove("due");
+  if (data.resolved) blip?.classList.add("gone");
+  const at = card.getBoundingClientRect();
+  fxRipple(at.left + at.width / 2, at.top + at.height / 2, good ? 150 : 35);
   card.innerHTML = `<div class="row">${pill(good ? "done" : "warn", good ? "You have it" : "Not yet")}<span class="muted">${data.resolved ? "Right four times in a row. This gap is closed." : "Next review: " + esc(data.nextReview)}</span></div>${data.feedback ? `<p>${esc(data.feedback)}</p>` : ""}`;
 }
 
@@ -771,12 +900,14 @@ async function render() {
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
+  document.querySelector("nav a.guide")?.classList.toggle("fresh", doneCount() === 0); // a newcomer's way in
   afterRender = null;
   lesson = null;
   const html = name === "lesson" ? await viewLesson(arg || "") : views[section]();
   if (turn !== renders) return; // a newer navigation started while this lesson was loading
   view.innerHTML = html;
   applyGeometry();
+  if (section === "today") todayEffects(); else { fxStop(); delete view.dataset.cat; }
   if (afterRender) (afterRender as () => void)();
 }
 

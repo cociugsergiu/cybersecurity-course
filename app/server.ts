@@ -218,6 +218,10 @@ const actions: Record<string, (body: Json, progress: Json, course: Json) => void
     // Remembered so that finished exercises do not log the session again a moment later.
     progress.reopened = [...new Set([...(progress.reopened ?? []), session])];
   },
+  // A hidden flag found on the Today screen. Decoration only; it counts nothing but itself.
+  flagFound(_body, progress) {
+    progress.flagsFound = Math.min(9999, (Number(progress.flagsFound) || 0) + 1);
+  },
   pace(body, progress) {
     progress.plannedPace = num(body.pace, 0.5, 14, "pace");
   },
@@ -495,9 +499,10 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   if (req.method === "GET") {
     const name = route === "/" ? "index.html" : route.slice(1);
     if (!/^[a-z0-9.-]+$/i.test(name)) throw new HttpError(404, "Not found");
-    if (name === "app.js") {
-      // The browser cannot run TypeScript, so the types are stripped on the way out.
-      const source = await readFile(path.join(PUBLIC, "app.ts"), "utf8");
+    if (name.endsWith(".js")) {
+      // The browser cannot run TypeScript, so each script is its .ts file with the types stripped on the way out.
+      let source: string;
+      try { source = await readFile(path.join(PUBLIC, name.slice(0, -3) + ".ts"), "utf8"); } catch { throw new HttpError(404, "Not found"); }
       return send(res, 200, stripTypeScriptTypes(source), TYPES[".js"]);
     }
     const type = TYPES[path.extname(name)];
