@@ -7,14 +7,14 @@ For the AI mentor (Claude Code or similar) working with a learner in this reposi
 | Folder | Contents | Shared? |
 |---|---|---|
 | `course/` | `course.json` (the plan), `lessons/`, exercise specifications, lab setups, this file | Yes. Never put anything about a specific learner here. |
-| `my/` | `progress.json`, the learner's answers, write-ups, code, graded feedback, notes | No. Excluded from Git. |
+| `my/` | `profile.md` (the learner's background, goals and preferences), `progress.json`, the learner's answers, write-ups, code, graded feedback, notes | No. Excluded from Git. |
 | `app/` | The local tracker (`npm start`, http://localhost:4310) | Yes |
 
 `ROADMAP.md` at the root is the long-form description of the plan. `course/course.json` is what the app reads; keep the two in agreement.
 
 ## Starting a session
 
-1. Read `my/progress.json` to find the next session (the first slot id not present in `sessions`), open gaps, and recent notes.
+1. Read `my/profile.md` if it exists, then `my/progress.json` to find the next session (the first slot id not present in `sessions`), open gaps, and recent notes.
 2. Find or create that session's entry in the `plan` array of its phase in `course/course.json`:
    `{ "id": "p1-s3", "kind": "understand" | "build" | "break", "title": "...", "tasks": ["..."], "lesson": "lessons/01-linux-and-the-command-line/03-permissions.md", "exercises": [...] }`
    Slot ids are `p<phase number>-s<1..sessions>`.

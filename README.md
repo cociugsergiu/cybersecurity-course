@@ -59,7 +59,7 @@ Without it, the tracker still saves your answers. Ask the mentor in chat to chec
 | `app/` | The tracker | Yes |
 | `my/` | Your progress, answers, write-ups and code | No, excluded from Git |
 
-If you received this course from someone else, you start with an empty `my/` folder. The tracker creates it on first run and you begin at session 1.
+If you received this course from someone else, you start with an empty `my/` folder. The tracker creates it on first run and you begin at session 1. In your first session the mentor asks about your background and goals and saves them in `my/profile.md`, so the teaching fits you.
 
 ## Without a mentor
 

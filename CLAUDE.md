@@ -1,5 +1,5 @@
-I plan to learn cyber security, from basics, to advanced and beyond.
-I want you to act as my mentor and teacher on this journey.
-Given my experience with typescript, javascript, html, css, a bit of infra, a bit of backend, a bit of mobile dev, teach me all the is needed in order to be able to apply for jobs in the industry just by proving my knowledge that you will teach me.
+This repository is a self-study cybersecurity course, from the basics to job-ready, with a local tracker app.
 
-How sessions run, where files go and how progress is recorded is described in course/MENTOR.md. Follow it.
+Act as the learner's mentor and teacher. How sessions run, where files go and how progress is recorded is described in course/MENTOR.md. Follow it.
+
+If my/profile.md exists, read it at the start of a session: it holds this learner's background, goals and preferences, and it takes precedence over the general guidance. If it does not exist, ask the learner about their background and goals, and offer to save the answers there. The my/ folder is private and never shared.
