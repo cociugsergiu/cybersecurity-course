@@ -71,8 +71,14 @@
             "Create the public portfolio repository",
             "Set up your notes"
           ],
-          "lesson": null,
-          "exercises": []
+          "lesson": "lessons/00-orientation-and-lab-setup/02-build-your-lab.md",
+          "exercises": [
+            {
+              "id": "ex-p0-lab-writeup",
+              "title": "Lab write-up: diagram, decisions and limits",
+              "kind": "build"
+            }
+          ]
         },
         {
           "id": "p0-s3",
@@ -80,11 +86,11 @@
           "title": "Threat modeling, law and ethics, and the map of the industry",
           "tasks": [
             "Clear your review cards",
-            "Read the lesson",
+            "Read the lesson and answer each exercise as you go",
             "Read the linked primary source",
-            "Explain threat, vulnerability, exploit and risk with your own examples"
+            "Explain it back in the last three exercises"
           ],
-          "lesson": null,
+          "lesson": "lessons/00-orientation-and-lab-setup/03-threat-modeling-law-and-the-industry.md",
           "exercises": []
         },
         {
@@ -92,14 +98,21 @@
           "kind": "break",
           "title": "Threat-model your own app; phase checkpoint",
           "tasks": [
+            "Clear your review cards",
             "Pick an app you built",
             "Draw its data flows and mark three trust boundaries",
-            "Write the one-page threat model",
-            "Checkpoint quiz",
-            "Checkpoint explain-back"
+            "Write the one-page threat model and check its top threat against the code",
+            "Checkpoint practical, quiz and explain-back, without AI help",
+            "Mock interview"
           ],
-          "lesson": null,
-          "exercises": []
+          "lesson": "lessons/00-orientation-and-lab-setup/04-threat-model-and-checkpoint.md",
+          "exercises": [
+            {
+              "id": "ex-p0-threat-model",
+              "title": "One-page threat model of your own app",
+              "kind": "break"
+            }
+          ]
         }
       ]
     },
@@ -156,7 +169,7 @@
         "Capture and dissect your own browser's traffic",
         "Packet-capture challenges on HTTP and DNS"
       ],
-      "checkpoint": "\u201cWhat happens when you type a URL and press Enter?\u201d answered for 10 minutes, from DNS to rendered page.",
+      "checkpoint": "“What happens when you type a URL and press Enter?” answered for 10 minutes, from DNS to rendered page.",
       "plan": []
     },
     {

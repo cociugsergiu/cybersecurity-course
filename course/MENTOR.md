@@ -62,6 +62,19 @@ Written answers are assessed in the app through the Claude Code command line. Wh
 
 The app shows the result as soon as the learner returns to it.
 
+## Bonus labs
+
+The learner collects hidden flags in the app (`flagsFound` in `my/progress.json`). Every 20 flags unlock a bonus lab: a 15 to 25 minute mission of 2 to 4 exercises on material already studied, aimed first at open gaps, framed by a playful twist (a heist, a trip to a famous incident, a detective case), and ending with a true, well-documented fun fact from security history that decrypts when every exercise is finished.
+
+The app builds the lab itself through the Claude Code command line when the learner clicks "Build my lab". When that is not available, the learner asks you to write it. Labs are private, because they are built from this learner's gaps: they live in `my/bonus.json`, never in `course/`.
+
+```json
+{ "version": 1, "labs": [ { "id": "bonus-1", "n": 1, "created": "YYYY-MM-DD", "title": "...", "story": "Markdown briefing that sets up the twist",
+  "minutes": 20, "funFactTitle": "...", "funFact": "3 to 5 sentences, with the year", "exercises": [ ... ] } ] }
+```
+
+Lab `n` has id `bonus-<n>` and unlocks at `n × 20` flags. Its exercises use the lesson exercise format above, with ids `bx<n>-1`, `bx<n>-2` and so on. Use instant-check types or `text`, `explain` and `predict`; not `flag`. Any hands-on step is a harmless, read-only command in the learner's own terminal. Misses in a bonus lab open knowledge gaps like any other exercise. Leave existing labs unchanged once the learner has started them.
+
 ## The three kinds of session
 
 - **Understand:** the learner clears any review cards on the Today screen, then reads the lesson and answers its exercises in the app, ending with the explain-back exercises. Answer questions in chat and check any pending answers.
@@ -72,7 +85,7 @@ The last session of a phase is its checkpoint: practical challenge, quiz, mock i
 
 ## Ending a session
 
-Update `my/progress.json`. If it does not exist, ask the learner to run `npm start` once. If the session's entry already exists with `"auto": true`, the app logged it: keep its date, set the real hours, add your quiz score and notes, and delete `auto`. Build, Break and checkpoint sessions are always closed by you. Leave `flagsFound` alone: the app counts the hidden flags the learner clicks.
+Update `my/progress.json`. If it does not exist, ask the learner to run `npm start` once. If the session's entry already exists with `"auto": true`, the app logged it: keep its date, set the real hours, add your quiz score and notes, and delete `auto`. Build, Break and checkpoint sessions are always closed by you. Leave `flagsFound` alone: the app counts the hidden flags the learner clicks, and they unlock bonus labs.
 
 - `sessions["p1-s3"] = { "date": "YYYY-MM-DD", "hours": 2.5, "quiz": { "score": 4, "total": 5 }, "notes": "..." }`
 - `gaps`: add `{ "id": "g-...", "topic": "...", "notes": "...", "noted": "YYYY-MM-DD", "source": "p1-s3 quiz", "reviewDue": "YYYY-MM-DD", "resolved": null }` for anything shaky, with `reviewDue` 3 days out. The app runs the schedule from there: it adds `streak` (correct reviews in a row) and moves `reviewDue` to 7, 21 and 60 days, then sets `resolved` after the fourth correct review. A miss sets `streak` to 0 and brings the gap back the next day. `priority: true` marks a gap the learner was certain about and got wrong. To reopen a gap by hand, set `resolved` to null, `streak` to 0 and a new `reviewDue`.
