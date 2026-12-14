@@ -2,9 +2,9 @@
 // Rule for this file: every piece of data goes through esc() before it becomes HTML,
 // and no inline styles are used (the Content-Security-Policy forbids them).
 
-import { fxToday, fxStop, fxBurst, fxRipple } from "./fx.js";
+import { fxToday, fxStop, fxBurst, fxRipple, fxFadeOut, fxPageRain } from "./fx.js";
 
-type State = { course: any; progress: any; today: string; lessonExercises: any[]; assessor: boolean };
+type State = { course: any; progress: any; today: string; lessonExercises: any[]; bonus: any; assessor: boolean; serverCode?: string; diskCode?: string };
 type Slot = { id: string; phase: any; k: number; index: number; plan: any | null };
 
 let state: State;
@@ -23,6 +23,11 @@ async function load() {
   const res = await fetch("/api/state");
   if (!res.ok) throw new Error("Could not load the course data");
   state = await res.json();
+  // A server started before its code was last changed sends old-shaped data (or no fingerprint at all).
+  // Fill the gaps so nothing breaks, and say once, plainly, that it needs a restart.
+  const flags = Number(state.progress?.flagsFound) || 0;
+  state.bonus ??= { perLab: 20, unlocked: Math.floor(flags / 20), labs: [], generating: false, missing: true };
+  staleServer(!state.serverCode || state.serverCode !== state.diskCode);
   // course.json is shared between learners, so nothing from it is trusted as markup. Numbers are forced to numbers here;
   // every text field goes through esc() where it is used.
   state.course.sessionHours = Number(state.course.sessionHours) || 2.5;
@@ -36,6 +41,18 @@ async function load() {
       slots.push({ id, phase, k, index: slots.length, plan: (phase.plan || []).find((p: any) => p.id === id) || null });
     }
   }
+}
+
+// A small fixed notice at the bottom of the window, so the page layout does not move.
+function staleServer(stale: boolean) {
+  let box = document.getElementById("stale");
+  if (!stale) { box?.remove(); return; }
+  if (box) return;
+  box = document.createElement("div");
+  box.id = "stale";
+  box.setAttribute("role", "alert");
+  box.innerHTML = `<b>Restart the tracker.</b> Its server is still running older code than this page, so some features will not work. In the terminal where it runs, press Ctrl+C, then run <code>npm start</code> again.`;
+  document.body.append(box);
 }
 
 async function post(action: string, body: object): Promise<string | null> {
@@ -118,7 +135,108 @@ function rankLine(): string {
   const flags = Number(state.progress.flagsFound) || 0;
   return `<p class="rank"><span class="badge" data-ticker="rank">${esc(RANKS[Math.min(finished, RANKS.length - 1)])}</span>
     <span class="muted" data-ticker="rank-next">${nextAt ? `Next rank at session ${nextAt}: ${esc(RANKS[Math.min(finished + 1, RANKS.length - 1)])}` : "Top rank reached"}</span>
-    ${motionOK() || flags ? `<span class="muted flags" title="Now and then a flag appears in the page background. Click it before it fades.">Flags found: <b data-flags>${flags}</b></span>` : ""}</p>`;
+    ${motionOK() || flags ? flagsLine(flags) : ""}</p>`;
+}
+
+// ---------- flags and bonus labs ----------
+// Every PER_LAB flags unlock a short bonus lab, built by Claude Code from past lessons and open gaps.
+
+const perLab = () => Number(state.bonus?.perLab) || 20;
+const labsUnlocked = () => Math.floor((Number(state.progress.flagsFound) || 0) / perLab());
+// A lab is waiting when the flags unlocked one that is not built yet, or a built one is not finished.
+const bonusWaiting = () => labsUnlocked() > (state.bonus?.labs.length ?? 0) || (state.bonus?.labs ?? []).some((l: any) => l.done < l.total);
+
+function flagsLine(flags: number): string {
+  const into = flags % perLab(), filled = Math.round((into / perLab()) * 12);
+  return `<span class="flaggroup"><span class="muted flags has-ctip" tabindex="0" aria-describedby="flags-tip">Flags found: <b data-flags>${flags}</b>
+    <span class="ctip" role="tooltip" id="flags-tip">
+      <span class="ctip-head">root@course:~$ man flags</span>
+      <span>Now and then a <code>flag{…}</code> surfaces in the page background. Click it before it fades to capture it.</span>
+      <span>Every ${perLab()} flags unlock a <b>bonus lab</b>: a quick mission built from your past lessons and open gaps, with a twist. Finish it to decrypt a true story from security history.</span>
+      <span class="ctip-bar" aria-label="${into} of ${perLab()} flags toward the next lab">[${"█".repeat(filled)}${"░".repeat(12 - filled)}] ${into}/${perLab()}</span>
+    </span></span>
+    ${bonusWaiting() ? `<a class="bonusbtn" href="#bonus">${icon("flag")}<span>Bonus lab ready</span></a>` : ""}</span>`;
+}
+
+const BUILD_STEPS = ["Scanning your past lessons", "Tracing your open gaps", "Picking a twist", "Digging through security history", "Hiding the answers on the server"];
+
+function viewBonus(): string {
+  const b = state.bonus, flags = Number(state.progress.flagsFound) || 0, n = b.labs.length + 1;
+  const labs = b.labs.map((l: any) => {
+    const st = l.done >= l.total ? "done" : l.done ? "current" : "pending";
+    return `<a class="card excard" href="#bonus/${esc(l.id)}">${icon("flag")}<span class="stack"><h3>Lab ${esc(l.n)}: ${esc(l.title)}</h3>
+      <span class="muted">${esc(l.done)} of ${esc(l.total)} done · about ${esc(l.minutes)} minutes</span></span>${pill(st, st === "done" ? "Complete" : st === "current" ? "In progress" : "New")}</a>`;
+  }).join("");
+  let next: string;
+  if (labsUnlocked() >= n) {
+    next = `<div class="card focus bonusmake"><p class="label">Unlocked with ${n * perLab()} flags</p><h2>Bonus lab ${n} is waiting</h2>
+      <p>It is written for you from your finished lessons and open knowledge gaps: a few quick exercises with a twist, and a fun fact from security history as the prize.</p>
+      ${b.missing ? `<p class="muted">The tracker server needs a restart before it can build labs: press Ctrl+C where it runs, then <code>npm start</code>.</p>`
+        : b.generating ? `<p class="muted">It is being built right now. Come back in a minute.</p>`
+        : state.assessor ? `<div class="row"><button type="button" data-bonus-make>Build my lab</button><span class="error" role="alert"></span></div><p class="gen mono" aria-live="polite"></p>`
+        : `<p class="muted">The <code>claude</code> command was not found on this computer, so the app cannot build it. Ask your mentor in chat: “write bonus lab ${n}”.</p>`}</div>`;
+  } else {
+    next = `<div class="card"><h2>Next lab at ${n * perLab()} flags</h2><p class="muted">You have ${flags}. Flags appear now and then in the page background; click one before it fades.</p>
+      <div class="meter"><span data-w="${((flags % perLab()) / perLab()) * 100}"></span></div></div>`;
+  }
+  return `${pageHead([["bonus"]], "Bonus labs", desc("Rewards for the flags you find. Each is a short mission on what you have already studied, aimed at the topics that were shaky."))}
+    <div class="stack">${next}${labs}</div>`;
+}
+
+async function buildBonus(button: HTMLButtonElement) {
+  const card = button.closest(".card")!, status = card.querySelector<HTMLElement>(".gen")!, errorBox = card.querySelector<HTMLElement>(".error")!;
+  button.disabled = true;
+  errorBox.textContent = "";
+  let step = 0;
+  const show = () => { status.textContent = `> ${BUILD_STEPS[step++ % BUILD_STEPS.length]}…`; scramble(status, "01<>{}#$%&/\\=+"); };
+  show();
+  const timer = setInterval(show, 4000);
+  const { data, error } = await call("bonusCreate", {});
+  clearInterval(timer);
+  if (error) { errorBox.textContent = error; status.textContent = ""; button.disabled = false; return; }
+  location.hash = "#bonus/" + data.id;
+}
+
+function funFact(data: any): string {
+  if (data.funFact) return `<div class="funfact open"><p class="label">${icon("bulb")} Fun fact decrypted</p><h3 data-ff-title>${esc(data.funFact.title)}</h3><p data-ff-text>${inline(data.funFact.text)}</p></div>`;
+  const noise = Array.from({ length: 180 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("").replace(/(.{4})/g, "$1 ");
+  return `<div class="funfact locked"><p class="label">${icon("lock")} Encrypted fun fact</p><p class="cipher mono" aria-hidden="true">${noise}</p><p class="muted">Finish every exercise in this lab to decrypt it.</p></div>`;
+}
+
+async function viewBonusLab(id: string): Promise<string> {
+  bonusComplete = false;
+  const res = await fetch("/api/bonus?id=" + encodeURIComponent(id));
+  if (!res.ok) return pageHead([["bonus", "#bonus"], [id]], "Bonus lab", `<p class="muted">This bonus lab does not exist. <a href="#bonus">All bonus labs</a></p>`);
+  const data = await res.json();
+  bonusComplete = Boolean(data.complete);
+  afterRender = () => {
+    lesson = { session: data.session, exercises: new Map(data.exercises.map((e: any) => [e.id, e])) };
+    for (const v of data.exercises) paintExercise(v);
+  };
+  const sub = `<p class="row"><span class="muted">Bonus lab ${esc(data.n)} · about ${esc(data.minutes)} minutes</span>${data.complete ? pill("done", "Lab complete") : `<span data-lab-state></span>`}</p>`;
+  return `${pageHead([["bonus", "#bonus"], [`lab-${data.n}`]], data.title, sub)}<article class="sheet bonuslab">
+    <p class="label">Mission briefing</p>
+    <div class="prose">${markdown(data.story)}${data.exercises.map((e: any) => `<div class="ex card" id="ex-${esc(e.id)}" tabindex="-1" aria-live="polite"></div>`).join("")}</div>
+    <div data-funfact>${funFact(data)}</div></article>`;
+}
+
+// After an answer: when the last exercise of a bonus lab is finished, the fun fact decrypts in place.
+async function checkBonusFinished() {
+  const current = lesson;
+  if (!current?.session.startsWith("bonus-") || ![...current.exercises.values()].every((e: any) => e.status === "done" || e.status === "shown")) return;
+  const box = view.querySelector<HTMLElement>("[data-funfact]");
+  if (!box || box.querySelector(".open")) return;
+  const res = await fetch("/api/bonus?id=" + encodeURIComponent(current.session));
+  if (!res.ok || lesson !== current) return;
+  box.innerHTML = funFact(await res.json());
+  const title = box.querySelector<HTMLElement>("[data-ff-title]"), text = box.querySelector<HTMLElement>("[data-ff-text]");
+  if (title) scramble(title, "0123456789abcdef");
+  if (text) typeOut(text);
+  const state = view.querySelector<HTMLElement>("[data-lab-state]");
+  if (state) state.outerHTML = pill("done", "Lab complete");
+  bonusBackground(current.session, true, true);
+  const at = box.getBoundingClientRect();
+  fxRipple(at.left + at.width / 2, at.top + at.height / 2, 45);
 }
 
 // Weeks in a row with at least one logged session. A week still open keeps the streak alive.
@@ -208,13 +326,70 @@ function countUp(el: HTMLElement, from: number, to: number) {
 
 const currentCategory = (): string => (nextSlot() ?? slots[slots.length - 1])?.phase.category || "";
 
-// The code background, with its ripples and hidden flags. On every screen except an open lesson, where it would distract from reading.
+// A finished lesson keeps the background, with every character flashing in random colors. It stays for as long as
+// the session is logged as done; an unfinished lesson has no background at all, so nothing distracts from reading.
+// Lessons opened in this browser. Until the first one, a new learner gets the flashing background on every page;
+// each lesson opened for the first time gets it for three seconds, then it fades and leaves the page to the reading.
+const OPENED_KEY = "course-tracker-lessons-opened";
+function openedLessons(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(OPENED_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function markOpened(id: string): boolean {
+  const all = openedLessons();
+  if (all.includes(id)) return false;
+  try { localStorage.setItem(OPENED_KEY, JSON.stringify([...all, id])); } catch { /* storage is off: the welcome simply repeats */ }
+  return true;
+}
+const newcomer = () => doneCount() === 0 && !openedLessons().length;
+
+let partyFor = "";
+function lessonBackground(id: string, justFinished = false) {
+  const slot = slots.find((s) => s.id === id);
+  const first = Boolean(slot?.plan?.lesson) && markOpened(id);
+  if (!slot || !isDone(id)) {
+    partyFor = "";
+    if (first) { fxToday(view, doneCount(), slots.length, CAT_HUE[slot!.phase.category] ?? 150, null, true); fxFadeOut(3000); }
+    else fxStop();
+    return;
+  }
+  fxToday(view, doneCount(), slots.length, CAT_HUE[slot.phase.category] ?? 150, null, true);
+  if (justFinished && partyFor !== id) {
+    fxBurst();
+    const badge = view.querySelector<HTMLElement>("[data-lesson-state]");
+    if (badge) { badge.outerHTML = pill("done", "Lesson complete"); }
+  }
+  partyFor = id;
+}
+// A bonus lab is read like a lesson: no flags and no everyday background. The first visit gets the three-second
+// welcome; once every exercise is finished, the flashing background of a finished lesson stays for good.
+function bonusBackground(id: string, complete: boolean, justFinished = false) {
+  const first = markOpened(id);
+  const hue = CAT_HUE[currentCategory()] ?? 150;
+  if (complete || first) fxToday(view, doneCount(), slots.length, hue, null, true);
+  if (complete) { if (justFinished) fxBurst(); }
+  else if (first) fxFadeOut(3000);
+  else fxStop();
+}
+let bonusComplete = false;
+
+// Called after anything that may have finished the open lesson: an answer, or the mentor assessing one.
+function checkLessonFinished() {
+  if (lesson && isDone(lesson.session) && partyFor !== lesson.session) lessonBackground(lesson.session, true);
+}
+
+// The code background, with its ripples and hidden flags. On every screen except an unfinished lesson.
+// A newcomer, who has not opened a lesson yet, gets the flashing background of a finished lesson instead.
 function background() {
-  fxToday(view, doneCount(), slots.length, CAT_HUE[currentCategory()] ?? 150, async () => {
+  const welcome = newcomer();
+  fxToday(view, doneCount(), slots.length, CAT_HUE[currentCategory()] ?? 150, welcome ? null : async () => {
     const { error } = await call("flagFound", {});
-    const box = view.querySelector<HTMLElement>("[data-flags]");
-    if (!error && box) { box.textContent = String(state.progress.flagsFound); box.parentElement!.classList.add("found"); }
-  });
+    const rank = view.querySelector<HTMLElement>(".rank");
+    if (error || !rank) return;
+    const hadLab = Boolean(rank.querySelector(".bonusbtn"));
+    rank.outerHTML = rankLine();
+    view.querySelector(".rank .flags")?.classList.add("found");
+    if (!hadLab) view.querySelector(".rank .bonusbtn")?.classList.add("fresh"); // a lab was just unlocked
+  }, welcome);
 }
 
 // The ticker: any element marked data-ticker="some-key" rolls like a departure board when its text differs from
@@ -259,6 +434,16 @@ function todayEffects() {
 
 // ---------- views ----------
 
+// Every page opens with the same header, always the same height, so switching pages never moves the content:
+// a path line (its parts link back up), the title on one line, and a description slot two lines tall. aside is an
+// optional item on the right, such as the gaps radar. sub is HTML: callers escape what goes in it.
+function pageHead(path: [string, string?][], title: string, sub: string, aside = ""): string {
+  const crumbs = path.map(([label, href]) => (href ? `<a href="${esc(href)}">${esc(label)}</a>` : `<span>${esc(label)}</span>`)).join("<i>/</i>");
+  return `<header class="pagehead"><div class="ph-main"><p class="ph-path"><span class="ph-root">~</span><i>/</i>${crumbs}</p>
+    <h1 title="${esc(title)}">${esc(title)}</h1><div class="ph-sub">${sub}</div></div>${aside ? `<div class="ph-aside">${aside}</div>` : ""}</header>`;
+}
+const desc = (text: string) => `<p class="muted">${esc(text)}</p>`;
+
 function viewToday(): string {
   const total = slots.length, done = doneCount(), next = nextSlot();
   const rp = realPace();
@@ -270,7 +455,8 @@ function viewToday(): string {
     <div class="tile"><small>Forecast finish</small><b data-ticker="forecast">${esc(forecast(total).split(" (")[0])}</b><small data-ticker="forecast-in">${esc((forecast(total).split("(")[1] || "").replace(")", ""))}</small></div>
     <div class="tile gaps"><small>Knowledge gaps</small><b data-ticker="gaps-open">${openGaps().length}</b><small data-ticker="gaps-due">${due.length ? due.length + " due for review" : "none due"}</small>${radar()}</div>
   </div>`;
-  if (!next) return `<h1>Today</h1>${rankLine()}${tiles}<div class="card focus"><h2>Course complete</h2><p>Every session is logged. Congratulations.</p></div>`;
+  const head = pageHead([["today"]], "Today", rankLine());
+  if (!next) return `${head}${tiles}<div class="card focus"><h2>Course complete</h2><p>Every session is logged. Congratulations.</p></div>`;
 
   const checks: boolean[] = state.progress.tasks[next.id] || [];
   const tasks = next.plan?.tasks?.length
@@ -281,7 +467,7 @@ function viewToday(): string {
     ? `<p><a href="#lesson/${esc(next.id)}">Open the lesson</a></p>`
     : `<p class="muted">The lesson is written when you start this session with your mentor.</p>`;
 
-  return `<h1>Today</h1>${rankLine()}${tiles}${autoCompletedCards()}${reviewCards()}
+  return `${head}${tiles}${autoCompletedCards()}${reviewCards()}
   <div class="card focus">
     <p class="label">Next session · ${next.index + 1} of ${total}</p>
     <h2 data-typed>${esc(slotTitle(next))}</h2>
@@ -336,7 +522,7 @@ function viewRoadmap(): string {
     </article>`;
   }).join("");
   const rp = realPace();
-  return `<h1>Roadmap</h1>
+  return `${pageHead([["roadmap"]], "Roadmap", desc(`All ${c.phases.length} phases on one track, with the milestones and your forecast finish. The rain gets heavier with every phase you scroll past.`))}
   <div class="card">
     <div class="row"><label for="pace">Planned pace</label><select id="pace" class="auto">${paceOptions}</select>
       <span class="muted" data-ticker="pace-note">${rp ? `Your real pace is ${rp.toFixed(1)} a week, and the forecast uses it.` : "The forecast switches to your real pace after about three weeks of logged sessions."}</span></div>
@@ -365,24 +551,34 @@ function viewLessons(): string {
       ${rest ? `<p class="muted">${rest} ${rows ? "more " : ""}session${rest === 1 ? "" : "s"} outlined when you get there.</p>` : ""}
     </div>`;
   }).join("");
-  return `<h1>Lessons</h1><p class="muted">Lessons are written one session ahead. Read them here, not in the course folder: the files there contain the answers.</p><div class="stack">${cards}</div>`;
+  const ex = state.lessonExercises;
+  const exDone = ex.filter((e: any) => e.status === "done" || e.status === "shown").length;
+  const tasks = slots.reduce((n, s) => n + (s.plan?.exercises?.length || 0), 0);
+  const exCard = `<a class="card excard" href="#exercises">${icon("pencil")}
+    <span class="stack"><h3>Exercises</h3><span class="muted" data-ticker="lessons-exercises">${ex.length ? `${exDone} of ${ex.length} lesson exercises finished` : "No lesson exercises yet"} · ${tasks} build and break task${tasks === 1 ? "" : "s"}</span></span>
+    <span class="go">Open ${icon("arrow")}</span></a>`;
+  return `${pageHead([["lessons"]], "Lessons", desc("Lessons are written one session ahead. Read them here, not in the course folder: the files there contain the answers."))}<div class="stack">${exCard}${cards}</div>`;
 }
 
 let afterRender: (() => void) | null = null;
 
 async function viewLesson(id: string): Promise<string> {
   const slot = slots.find((s) => s.id === id);
-  if (!slot?.plan?.lesson) return `<h1>Lesson</h1><p>This lesson has not been written yet. <a href="#lessons">Back to lessons</a></p>`;
+  const missing = (why: string) => `${pageHead([["lessons", "#lessons"], [id]], "Lesson", `<p class="muted">${why} <a href="#lessons">Back to lessons</a></p>`)}`;
+  if (!slot?.plan?.lesson) return missing("This lesson has not been written yet.");
   const res = await fetch("/api/lesson?session=" + encodeURIComponent(id));
-  if (!res.ok) return `<h1>Lesson</h1><p class="error">The lesson file could not be read. <a href="#lessons">Back to lessons</a></p>`;
+  if (!res.ok) return missing("The lesson file could not be read.");
   const data = await res.json();
   afterRender = () => hydrateLesson(data);
   const how = state.assessor
     ? "Written answers are assessed in a few seconds when you send them."
     : "Written answers are saved when you send them. The claude command was not found on this computer (the Claude desktop app alone does not provide it), so ask your mentor in chat to check them.";
-  return `<p><a href="#lessons">All lessons</a> · <span class="muted">Phase ${slot.phase.n}, session ${slot.k}</span></p>
+  // The lesson's own first heading is its title, which the page header already shows.
+  const body = String(data.markdown).replace(/^\s*# [^\n]*\n/, "");
+  const sub = `<p class="row"><span class="muted">Phase ${slot.phase.n}, session ${slot.k} · ${esc(KINDS[slot.plan.kind] || "Session")}</span>${isDone(id) ? pill("done", "Lesson complete") : `<span data-lesson-state></span>`}</p>`;
+  return `${pageHead([["lessons", "#lessons"], [`phase-${slot.phase.n}`], [`session-${slot.k}`]], slot.plan.title, sub)}<article class="sheet">
     <p class="muted">Answer the exercises right here. ${how} Your answers and notes are private.</p>
-    <div class="prose">${markdown(data.markdown)}</div>`;
+    <div class="prose">${markdown(body)}</div></article>`;
 }
 
 function viewExercises(): string {
@@ -405,7 +601,7 @@ function viewExercises(): string {
   const body = rows.length
     ? `<div class="card scroll"><h2>Build and break tasks</h2><table><thead><tr><th>Exercise</th><th>Kind</th><th>Phase</th><th>Status</th><th>Your solution</th><th>Grade</th><th>Feedback</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`
     : `<div class="card"><h2>Build and break tasks</h2><p>None set yet. Each Build and Break session adds its larger tasks here, with your solution and its grade beside it.</p><p class="muted">The <a href="#roadmap">roadmap</a> lists what every phase will ask you to build and break.</p></div>`;
-  return `<h1>Exercises</h1>${lessonTable}${body}`;
+  return `${pageHead([["lessons", "#lessons"], ["exercises"]], "Exercises", desc("Every exercise from your lessons, and the larger build and break tasks with your solutions and grades."))}${lessonTable}${body}`;
 }
 
 function viewGaps(): string {
@@ -415,8 +611,7 @@ function viewGaps(): string {
     <td>${esc(g.source || "")}</td><td class="mono">${esc(g.noted || "")}</td>
     <td>${resolved ? `<span class="mono">${esc(g.resolved)}</span>` : (!g.reviewDue || g.reviewDue <= state.today ? pill("warn", "Due now", `gap-due-${g.id}`) : `<span class="mono" data-ticker="gap-due-${esc(g.id)}">${esc(g.reviewDue)}</span>`)}</td>
     <td><button class="quiet" data-gap-toggle="${esc(g.id)}" data-resolved="${resolved ? "0" : "1"}">${resolved ? "Reopen" : "Mark resolved"}</button></td></tr>`;
-  return `<div class="gapshead"><div class="stack"><h1>Knowledge gaps</h1>
-  <p class="muted">Topics that an exercise or your mentor showed to be shaky. Each comes back as a review card on the Today screen after 3 days, then 7, 21 and 60. Four correct reviews in a row close it.</p></div>${radar()}</div>
+  return `${pageHead([["gaps"]], "Knowledge gaps", desc("Topics that an exercise or your mentor showed to be shaky. Each comes back as a review card on Today after 3 days, then 7, 21 and 60. Four correct reviews in a row close it."), radar())}
   <div class="card"><h2>Open</h2>${open.length
     ? `<div class="scroll"><table><thead><tr><th>Topic</th><th>Found in</th><th>Noted</th><th>Review due</th><th></th></tr></thead><tbody>${open.map((g: any) => row(g, false)).join("")}</tbody></table></div>`
     : `<p>No open gaps. They are recorded here when you miss an exercise, or you can add one yourself.</p>`}</div>
@@ -432,10 +627,11 @@ function viewGaps(): string {
 function viewHistory(): string {
   const done = slots.filter((s) => isDone(s.id)).map((s) => ({ s, e: state.progress.sessions[s.id] }))
     .sort((a, b) => String(b.e.date).localeCompare(String(a.e.date)) || b.s.index - a.s.index);
-  if (!done.length) return `<h1>History</h1><div class="card"><p>No sessions logged yet. Complete your first session on the <a href="#today">Today</a> screen and it appears here.</p></div>`;
+  const head = pageHead([["history"]], "History", desc("Every session you logged, newest first, with its hours, quiz score and notes."));
+  if (!done.length) return `${head}<div class="card"><p>No sessions logged yet. Complete your first session on the <a href="#today">Today</a> screen and it appears here.</p></div>`;
   const quizzes = done.filter((d) => d.e.quiz);
   const avg = quizzes.length ? Math.round((quizzes.reduce((a, d) => a + d.e.quiz.score / d.e.quiz.total, 0) / quizzes.length) * 100) + "%" : "none yet";
-  return `<h1>History</h1>
+  return `${head}
   <div class="tiles">
     <div class="tile"><small>Sessions logged</small><b data-ticker="history-sessions">${done.length}</b></div>
     <div class="tile"><small>Hours</small><b data-ticker="history-hours">${hoursLogged()}</b></div>
@@ -453,8 +649,7 @@ function viewHistory(): string {
 
 function viewPortfolio(): string {
   const items = state.progress.portfolio;
-  return `<h1>Portfolio</h1>
-  <p class="muted">Tools you built and write-ups you wrote. This list is private; only what you publish yourself is public.</p>
+  return `${pageHead([["portfolio"]], "Portfolio", desc("Tools you built and write-ups you wrote. This list is private; only what you publish yourself is public."))}
   ${items.length
     ? `<div class="card scroll"><table><thead><tr><th>Item</th><th>Type</th><th>Phase</th><th>Where</th><th>Published</th></tr></thead><tbody>${items.map((i: any) =>
         `<tr><td>${esc(i.title)}</td><td>${esc(i.type || "")}</td><td>${esc(i.phase ?? "")}</td><td class="mono">${esc(i.location || "")}</td><td>${i.published ? pill("done", "Published") : pill("pending", "Private")}</td></tr>`).join("")}</tbody></table></div>`
@@ -480,6 +675,7 @@ const ICONS: Record<string, string> = {
   shield: `<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2.5 2.5L15 10"/>`,
   hand: `<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7s-5-2-6.5-5L3 13.5c-.5-1 .8-2.2 2-1.3z"/>`,
   solo: `<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>`,
+  arrow: `<path d="M5 12h14M13 6l6 6-6 6"/>`,
   cards: `<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 7V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-3"/>`,
 };
 const icon = (name: string) => `<svg class="gi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -496,8 +692,7 @@ function viewGuide(): string {
     ? `${icon("check")}<span>Claude Code was found on this computer, so written answers are assessed right here.</span>`
     : `${icon("hand")}<span>The <code>claude</code> command was not found on this computer, so written answers are saved for your mentor to check in chat. The Claude desktop app alone does not provide it: install Claude Code for the terminal and sign in once.</span>`;
 
-  return `<h1>How it works</h1>
-  <p class="muted">${slots.length} sessions of about ${state.course.sessionHours} hours, with an AI mentor. Every session follows the same three steps.</p>
+  return `${pageHead([["guide"]], "How it works", desc(`${slots.length} sessions of about ${state.course.sessionHours} hours, with an AI mentor. Every session follows the same three steps.`))}
 
   <ol class="flow">
     ${step(1, "terminal", "Start", [
@@ -561,7 +756,7 @@ function viewGuide(): string {
       ${chip("shield", "<b>Rank.</b> Rises each time you finish a whole phase.")}
       ${chip("bolt", "<b>Streak.</b> Calendar weeks in a row with at least one logged session. A bonus, not a duty.")}
       ${chip("target", "<b>Radar.</b> One dot per open gap. Dots near the centre are due.")}
-      ${chip("flag", "<b>Flags.</b> Now and then one appears in the page background. Click it before it fades. Just for fun.")}
+      ${chip("flag", "<b>Flags.</b> Now and then one appears in the page background. Click it before it fades. Every 20 flags unlock a short <a href=\"#bonus\">bonus lab</a> on your past lessons and open gaps, with a fun fact from security history as the prize.")}
     </ul></div>
 
   <div class="card"><h2>Rules</h2>
@@ -888,6 +1083,8 @@ async function exerciseSubmit(form: HTMLFormElement): Promise<boolean> {
     button.textContent = original;
   } else if (out.data.exercise) {
     paintExercise(out.data.exercise, true);
+    checkLessonFinished();
+    checkBonusFinished();
   }
   return true;
 }
@@ -970,9 +1167,11 @@ view.addEventListener("input", (ev) => {
 });
 
 view.addEventListener("click", async (ev) => {
-  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal]");
+  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make]");
   if (!t) return;
-  if (t.dataset.reveal) {
+  if (t.dataset.bonusMake != null) {
+    await buildBonus(t as HTMLButtonElement);
+  } else if (t.dataset.reveal) {
     await revealReference(t);
   } else if (t.dataset.hint) {
     (t as HTMLButtonElement).disabled = true;
@@ -996,7 +1195,7 @@ view.addEventListener("click", async (ev) => {
 
 const views: Record<string, () => string> = {
   today: viewToday, roadmap: viewRoadmap, lessons: viewLessons, exercises: viewExercises,
-  gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide,
+  gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus,
 };
 
 let renders = 0;
@@ -1027,28 +1226,36 @@ async function render() {
   const hash = location.hash.slice(1) || "today";
   const [name, arg] = hash.split("/");
   const section = name === "lesson" ? "lessons" : Object.hasOwn(views, name) ? name : "today";
+  const navSection = section === "exercises" ? "lessons" : section === "bonus" ? "today" : section; // Exercises lives on Lessons, bonus labs on Today
   document.querySelectorAll("nav a").forEach((a) => {
-    const on = a.getAttribute("href") === "#" + section;
+    const on = a.getAttribute("href") === "#" + navSection;
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   afterRender = null;
   lesson = null;
-  const html = name === "lesson" ? await viewLesson(arg || "") : views[section]();
+  const html = name === "lesson" ? await viewLesson(arg || "") : name === "bonus" && arg ? await viewBonusLab(arg) : views[section]();
   if (turn !== renders) return; // a newer navigation started while this lesson was loading
   view.innerHTML = html;
   applyGeometry();
-  if (name === "lesson") { fxStop(); delete view.dataset.cat; }
+  if (name === "lesson") { delete view.dataset.cat; lessonBackground(arg || ""); }
+  else if (name === "bonus" && arg) { partyFor = ""; fxPageRain(null); bonusBackground(arg, bonusComplete); }
   else {
+    partyFor = "";
     view.dataset.cat = currentCategory(); // every page wears the color of the phase you are in
     if (section === "today") todayEffects(); else background();
+    if (section === "roadmap") roadmapRain(); else fxPageRain(null);
     const heading = view.querySelector<HTMLElement>("h1");
     if (heading && shownSection !== section) typeOut(heading);
     runTickers();
   }
   const cameFrom = shownSection;
-  shownSection = name === "lesson" ? "lesson" : section;
+  shownSection = name === "lesson" || (name === "bonus" && arg) ? "lesson" : section; // a bonus lab reads like a lesson
+  // Opening a lesson tucks the menu away; leaving it brings back whatever the learner chose last.
+  if (shownSection === "lesson" && cameFrom !== "lesson") setNav(true, false);
+  else if (shownSection !== "lesson" && cameFrom === "lesson") setNav(navPref(), false);
   if (afterRender) (afterRender as () => void)();
+  placeNav();
   if (name === "lesson" && lesson) {
     const y = lessonScroll()[arg];
     if (typeof y === "number" && y > 0) scrollTo(0, y);
@@ -1107,6 +1314,47 @@ view.addEventListener("click", async (ev) => {
   await render();
 });
 
+// The menu is a rail of icons beside the page; the chevron folds it away. The learner's choice is kept in this browser.
+const NAV_KEY = "course-tracker-nav-min";
+const nav = document.querySelector<HTMLElement>("nav")!;
+const navToggle = document.querySelector<HTMLButtonElement>(".navtoggle")!;
+const narrow = matchMedia("(max-width: 760px)");
+
+// The rail starts level with the page's content: the first block under the page header.
+// While the page scrolls it stays in view, never closer than 24px to the top of the window.
+function placeNav() {
+  if (narrow.matches) { nav.style.top = ""; return; }
+  const start = view.querySelector(".pagehead")?.nextElementSibling ?? view;
+  nav.style.top = Math.max(24, Math.round(start.getBoundingClientRect().top)) + "px";
+}
+let navFrame = 0;
+const queueNav = () => { cancelAnimationFrame(navFrame); navFrame = requestAnimationFrame(placeNav); };
+window.addEventListener("scroll", queueNav, { passive: true });
+window.addEventListener("resize", queueNav);
+narrow.addEventListener("change", queueNav);
+function navPref(): boolean {
+  try { return localStorage.getItem(NAV_KEY) === "1"; } catch { return false; }
+}
+function setNav(min: boolean, remember: boolean) {
+  document.body.classList.toggle("navmin", min);
+  navToggle.setAttribute("aria-expanded", String(!min));
+  navToggle.setAttribute("aria-label", min ? "Show menu" : "Hide menu");
+  navToggle.querySelector("[data-toggle-tip]")!.textContent = min ? "show menu" : "hide menu";
+  if (remember) try { localStorage.setItem(NAV_KEY, min ? "1" : "0"); } catch { /* storage is off: the menu just starts open */ }
+}
+navToggle.addEventListener("click", () => setNav(!document.body.classList.contains("navmin"), true));
+setNav(navPref(), false);
+
+// On the Roadmap the page rains like the Sessions tile, a little harder for every phase scrolled past:
+// a phase counts once its top has crossed the middle of the window.
+function roadmapRain() {
+  const phases = [...view.querySelectorAll<HTMLElement>("article.phase")];
+  if (!phases.length) return;
+  const passed = phases.filter((p) => p.getBoundingClientRect().top < innerHeight / 2).length;
+  fxPageRain(passed / phases.length);
+}
+window.addEventListener("scroll", () => { if (shownSection === "roadmap") roadmapRain(); }, { passive: true });
+
 // Reload from disk on every navigation, so changes your mentor wrote to the files show up at once.
 window.addEventListener("hashchange", async () => { await load(); await render(); });
 // True while the learner has typed something that a re-render would throw away.
@@ -1126,11 +1374,14 @@ document.addEventListener("visibilitychange", async () => {
   }
   // Inside a lesson, leave what is being typed alone; only refresh answers the mentor has assessed meanwhile.
   await load();
-  const res = await fetch("/api/lesson?session=" + encodeURIComponent(current.session));
+  const bonus = current.session.startsWith("bonus-");
+  const res = await fetch(bonus ? "/api/bonus?id=" + encodeURIComponent(current.session) : "/api/lesson?session=" + encodeURIComponent(current.session));
   if (!res.ok || lesson !== current) return;
   for (const v of (await res.json()).exercises) {
     if (current.exercises.get(v.id)?.status === "pending" && v.status !== "pending") paintExercise(v);
   }
+  checkLessonFinished();
+  checkBonusFinished();
 });
 
 load().then(render).catch((e) => { view.innerHTML = `<p class="error">${esc(e.message)}. Is the server still running?</p>`; });

@@ -1,4 +1,4 @@
-/* Layout idea: a fixed section list on the left, one working view on the right. System fonts so it works offline. */
+/* Layout idea: one centered working view, with the section menu floating to its left. System fonts so it works offline. */
 :root{
   --bg:#f2f4f7; --surface:#ffffff; --ink:#15202c; --muted:#5a6775; --line:#d5dbe3;
   --accent:#2747c9; --accent-ink:#ffffff; --accent-soft:#e4e9fb;
@@ -19,18 +19,38 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.55}
-.shell{display:grid;grid-template-columns:210px 1fr;min-height:100%}
-nav{background:var(--surface);border-right:1px solid var(--line);padding:22px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
-.brand{font-weight:700;font-size:15px;margin:0 10px 14px;letter-spacing:.01em}
-nav a{color:var(--ink);text-decoration:none;padding:8px 10px;border-radius:6px;font-size:15px}
-nav a:hover{background:var(--bg)}
-nav a.on{background:var(--accent-soft);font-weight:600}
-main{padding:32px 36px 72px;max-width:1020px;width:100%;display:flex;flex-direction:column;gap:26px;outline:none}
+/* The page is centered. The menu is a rail of icons floating to its left, level with the top of the page's content
+   (app.ts sets its top). Labels show in the cyber tooltip. Folded (body.navmin), only the chevron is left. */
+body{--navw:54px;--gap:14px;--padx:36px;--side:calc(var(--navw) + var(--gap) + 16px - var(--padx) + 16px); /* the rail sits --gap from the cards' edge */
+  
+  --mainw:min(1020px, 100% - var(--side) - 16px);--mainx:max(var(--side), (100% - var(--mainw)) / 2)}
+.shell{min-height:100%}
+nav{position:fixed;top:24px;left:calc(var(--mainx) + var(--padx) - var(--navw) - var(--gap));width:var(--navw);z-index:5;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(10,20,40,.09)}
+.navtoggle{display:grid;place-items:center;width:40px;height:30px;padding:0;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--muted)}
+.navtoggle:hover{background:var(--bg);color:var(--ink)}
+.navtoggle .ni{transition:transform .22s ease}
+body.navmin .navtoggle .ni{transform:rotate(180deg)}
+.navlinks{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:2px;padding-top:6px;border-top:1px solid var(--line);animation:navin .22s ease}
+body.navmin .navlinks{display:none}
+@keyframes navin{from{opacity:0;transform:translateY(-8px)}}
+nav a{display:grid;place-items:center;width:40px;height:38px;border-radius:8px;color:var(--muted);text-decoration:none}
+nav a:hover{background:var(--bg);color:var(--accent)}
+nav a.on{background:var(--accent-soft);color:var(--accent)}
+nav a .nl{display:none}
+nav a.sep{position:relative;margin-top:9px}
+nav a.sep::before{content:"";position:absolute;top:-6px;left:6px;right:6px;border-top:1px solid var(--line)}
+.ni{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{padding:32px var(--padx) 72px;width:var(--mainw);margin:0 0 0 var(--mainx);display:flex;flex-direction:column;gap:26px;outline:none}
+@media (prefers-reduced-motion: reduce){.navtoggle .ni{transition:none}.navlinks{animation:none}}
 @media (max-width:760px){
-  .shell{grid-template-columns:1fr}
-  nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:10px}
-  .brand{display:none}
-  main{padding:22px 16px 56px}
+  nav{position:sticky;top:0 !important;left:auto;width:auto;border-radius:0;border-width:0 0 1px;box-shadow:none;padding:8px}
+  .navtoggle,nav .ctip{display:none}
+  .navlinks,body.navmin .navlinks{display:flex;flex-direction:row;flex-wrap:wrap;margin:0;padding:0;border:0;animation:none}
+  nav a{display:flex;gap:8px;width:auto;height:auto;padding:7px 9px;font-size:15px;color:var(--ink)}
+  nav a .nl{display:inline}
+  nav a.sep{margin-top:0} nav a.sep::before{display:none}
+  main{width:100%;margin:0;padding:22px 16px 56px}
 }
 h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
 h1{font-size:28px} h2{font-size:20px} h3{font-size:16.5px}
@@ -126,13 +146,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 select.auto{width:auto}
 
-nav a.sep{margin-top:10px;border-top:1px solid var(--line);border-radius:0 0 6px 6px;padding-top:12px}
 details.card > summary{cursor:pointer;font-weight:600;color:var(--muted)}
 details.card[open] > summary{color:var(--ink)}
 .card > ul:not([class]),.card > ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 ol.steps li::marker{font-family:var(--mono);color:var(--muted)}
 .card code{font-family:var(--mono);font-size:.92em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
-@media (max-width:760px){nav a.sep{margin-top:0;border-top:0;padding-top:8px}}
 
 /* ---------- exercises ---------- */
 .ex{margin:6px 0;border-left:4px solid var(--accent)}
@@ -180,7 +198,7 @@ button:disabled{opacity:.6;cursor:progress}
 .reference:empty{display:none}
 
 /* ---------- background effects (drawn by fx.ts) ---------- */
-#fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+#fx,#fxrain{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 .tile.sessions{position:relative;overflow:hidden;isolation:isolate;transition:border-color .6s, box-shadow .6s}
 .tile.sessions > *{position:relative;z-index:1}
 .tile.sessions canvas.rain{position:absolute;inset:0;width:100%;height:100%;z-index:0}
@@ -195,9 +213,9 @@ button:disabled{opacity:.6;cursor:progress}
 /* ---------- game layer ---------- */
 /* The page takes the color of the phase you are in. */
 main[data-cat=found],main[data-cat=attack],main[data-cat=defend],main[data-cat=career]{--accent:var(--cat);--accent-soft:color-mix(in srgb,var(--cat) 14%,var(--surface))}
-.rank{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:-14px;font-size:14.5px}
+.rank{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14.5px}
 .rank .badge{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;padding:3px 12px;border-radius:999px;color:var(--accent-ink);background:linear-gradient(100deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--c-career)));background-size:200% 100%;animation:sheen 6s linear infinite}
-.rank .flags{margin-left:auto}
+.rank .flaggroup{margin-left:auto;display:flex;align-items:center;gap:12px}
 .rank .flags.found b{color:var(--warn);animation:pop .7s}
 @keyframes sheen{to{background-position:-200% 0}}
 @keyframes pop{30%{transform:scale(1.6)}}
@@ -238,8 +256,7 @@ main[data-cat=found],main[data-cat=attack],main[data-cat=defend],main[data-cat=c
 }
 
 /* The "How it works" link: a compass whose needle swings. */
-nav a.guide{display:flex;align-items:center;gap:8px}
-nav a.guide .ico{width:18px;height:18px;flex:none}
+nav a.guide .ico{width:19px;height:19px}
 nav a.guide .ring{fill:none;stroke:var(--accent);stroke-width:1.8}
 nav a.guide .needle{fill:var(--accent);transform-origin:12px 12px;animation:needle 5s ease-in-out infinite}
 nav a.guide .hub{fill:var(--surface)}
@@ -285,8 +302,6 @@ ol.timeline li.closed .gi{stroke:var(--ok)}
 @media (max-width:640px){.split{grid-template-columns:1fr}}
 
 /* ---------- animations shared by the other pages ---------- */
-.gapshead{display:flex;justify-content:space-between;align-items:center;gap:24px}
-.gapshead .radar{position:static;width:104px;height:104px;margin:0;flex:none}
 h1.typing::after{content:"▍";margin-left:2px;color:var(--accent);animation:caret .8s steps(1) infinite}
 .fb.typing::after{content:"▍";color:var(--accent);animation:caret .8s steps(1) infinite}
 [data-ticker]{font-variant-numeric:tabular-nums}
@@ -296,3 +311,96 @@ h1.typing::after{content:"▍";margin-left:2px;color:var(--accent);animation:car
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tile b{overflow-wrap:anywhere}
 .tile b[data-ticker="forecast"]{font-size:20px}
+
+/* Exercises, as a card in the Lessons list */
+a.card.excard{flex-direction:row;align-items:center;gap:16px;color:var(--ink);text-decoration:none;border-left:4px solid var(--accent);transition:border-color .2s, box-shadow .2s}
+a.card.excard:hover{border-color:var(--accent);box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 18%,transparent)}
+.excard > .gi{width:30px;height:30px}
+.excard .stack{gap:2px;flex:1}
+.excard .go{display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;white-space:nowrap}
+.excard .go .gi{width:18px;height:18px;transition:transform .2s}
+.excard:hover .go .gi{transform:translateX(3px)}
+
+/* An open lesson sits on a solid sheet as wide as the cards on every other page, so the background never shows through the text. */
+article.sheet{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 10px 40px rgba(10,20,40,.12);padding:32px 48px 44px;display:flex;flex-direction:column;gap:14px}
+article.sheet > .row{justify-content:space-between}
+.sheet .prose{max-width:none}
+.sheet .prose pre,.sheet .prose code{background:var(--bg)}
+.sheet .prose pre code{background:none}
+.sheet .card{background:var(--bg)}
+.sheet .card input[type=text],.sheet .card input[type=number],.sheet .card textarea,.sheet .card select{background:var(--surface)}
+@media (max-width:760px){article.sheet{padding:20px 16px 28px;border-radius:8px}}
+
+/* ---------- cyber tooltip: put <span class="ctip"> inside any element with class has-ctip (nav links have it built in) ----------
+   Default: a panel below, aligned right. .ctip.side: a one-line label to the right, centered on its element. */
+.has-ctip,nav a,.navtoggle{position:relative}
+.ctip{position:absolute;right:-8px;top:calc(100% + 12px);width:330px;z-index:30;display:flex;flex-direction:column;gap:9px;padding:13px 15px 12px;pointer-events:none;
+  font-family:var(--mono);font-size:12.5px;line-height:1.5;font-weight:400;color:#a6f7cf;text-align:left;white-space:normal;letter-spacing:0;text-transform:none;
+  background:#04080b repeating-linear-gradient(0deg,rgba(120,255,190,.035) 0 1px,transparent 1px 3px);
+  border:1px solid rgba(46,230,150,.55);border-radius:6px;box-shadow:0 0 0 1px #000,0 0 22px rgba(46,230,150,.28),inset 0 0 26px rgba(46,230,150,.08);
+  opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .16s,transform .16s,visibility .16s}
+.ctip::before{content:"";position:absolute;right:26px;top:-6px;width:10px;height:10px;background:#04080b;border-left:1px solid rgba(46,230,150,.55);border-top:1px solid rgba(46,230,150,.55);transform:rotate(45deg)}
+.has-ctip:hover > .ctip,.has-ctip:focus-visible > .ctip,nav a:hover > .ctip,nav a:focus-visible > .ctip,.navtoggle:hover > .ctip,.navtoggle:focus-visible > .ctip{opacity:1;visibility:visible;transform:none}
+.ctip.side{left:calc(100% + 14px);right:auto;top:50%;width:max-content;max-width:280px;flex-direction:row;gap:0;padding:6px 12px;white-space:nowrap;transform:translate(-6px,-50%);transform-origin:left center}
+.has-ctip:hover > .ctip.side,.has-ctip:focus-visible > .ctip.side,nav a:hover > .ctip.side,nav a:focus-visible > .ctip.side,.navtoggle:hover > .ctip.side,.navtoggle:focus-visible > .ctip.side{transform:translate(0,-50%)}
+.ctip.side::before{left:-6px;right:auto;top:50%;margin-top:-5px;border-top:0;border-bottom:1px solid rgba(46,230,150,.55)}
+.ctip.side::after{content:"▍";margin-left:3px;color:#5dffb4;animation:caret .8s steps(1) infinite}
+.ctip i{font-style:normal;color:#5dffb4;text-shadow:0 0 8px rgba(93,255,180,.6);margin-right:6px}
+.ctip-head{color:#5dffb4;text-shadow:0 0 8px rgba(93,255,180,.6);border-bottom:1px solid rgba(46,230,150,.25);padding-bottom:7px}
+.ctip-head::after{content:"▍";margin-left:3px;animation:caret .8s steps(1) infinite}
+.ctip code{color:#ffd35c;background:none;border:0;padding:0;font-family:inherit}
+.ctip b{color:#fff;font-weight:600}
+.ctip-bar{color:#5dffb4;letter-spacing:.5px}
+.rank .flags{cursor:help;border-bottom:1px dashed var(--line);outline-offset:4px}
+.bonusbtn{display:inline-flex;align-items:center;gap:6px;padding:3px 12px 3px 8px;border-radius:999px;font-family:var(--mono);font-size:12.5px;font-weight:600;text-decoration:none;
+  color:#1a1000;background:linear-gradient(100deg,#ffcf4a,#ff8a3d);box-shadow:0 0 0 0 rgba(255,190,60,.7);animation:beacon 1.4s ease-in-out infinite}
+.bonusbtn .gi{width:15px;height:15px;stroke:#1a1000}
+.bonusbtn:hover{filter:brightness(1.08)}
+.bonusbtn.fresh{animation:beacon 1.4s ease-in-out infinite,pop .7s}
+@keyframes beacon{0%,100%{box-shadow:0 0 0 0 rgba(255,190,60,.65);filter:brightness(1)}50%{box-shadow:0 0 0 7px rgba(255,190,60,0),0 0 18px rgba(255,170,50,.7);filter:brightness(1.18)}}
+@media (prefers-reduced-motion: reduce){.bonusbtn,.bonusbtn.fresh,.ctip-head::after,.ctip.side::after{animation:none}.ctip{transition:none}}
+@media (max-width:620px){.ctip:not(.side){right:auto;left:-8px;width:min(330px,86vw)}.ctip:not(.side)::before{right:auto;left:26px}}
+
+/* ---------- bonus labs ---------- */
+.bonusmake .gen{color:var(--accent);min-height:1.5em;font-size:14px}
+.funfact{border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.funfact .label{display:flex;align-items:center;gap:8px}
+.funfact .gi{width:18px;height:18px}
+.funfact.locked{border:1px dashed var(--line);background:var(--bg)}
+.funfact .cipher{color:var(--muted);font-size:12.5px;letter-spacing:.5px;word-break:break-all;opacity:.7;user-select:none}
+.funfact.open{background:color-mix(in srgb,#ffcf4a 13%,var(--surface));border:1px solid color-mix(in srgb,#ffb020 55%,var(--line))}
+.funfact.open .gi{stroke:#e09a00}
+
+/* The background fading out after a lesson's three-second welcome */
+#fx{transition:opacity 1.4s ease}
+#fx.fading{opacity:0}
+
+/* ---------- page header: identical height on every page ----------
+   Rows: path 20px, title 38px (one line), description 44px (two lines, clamped). Only on a phone may it grow. */
+.pagehead{display:flex;align-items:center;gap:24px;height:120px;flex:none}
+.ph-main{flex:1;min-width:0;display:grid;grid-template-rows:20px 38px 44px;row-gap:9px}
+.ph-path{font-family:var(--mono);font-size:12.5px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-path i{font-style:normal;margin:0 5px;opacity:.6}
+.ph-path .ph-root{color:var(--accent)}
+.ph-path a{color:var(--muted);text-decoration:none}
+.ph-path a:hover{color:var(--accent);text-decoration:underline}
+.ph-path span:last-child{color:var(--ink)}
+.pagehead h1{line-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-sub{min-width:0;font-size:15px;line-height:22px}
+.ph-sub > p.muted{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ph-sub > .row{flex-wrap:nowrap}
+.ph-aside{flex:none;display:grid;place-items:center}
+.ph-aside .radar{position:static;width:96px;height:96px;margin:0}
+@media (max-width:760px){
+  .pagehead{height:auto;min-height:120px}
+  .ph-main{grid-template-rows:20px auto auto}
+  .pagehead h1{white-space:normal;line-height:1.2}
+  .ph-aside{display:none}
+}
+
+/* Notice shown when the tracker server runs older code than the page */
+#stale{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;max-width:min(640px,92vw);padding:12px 16px;border-radius:8px;
+  background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn);box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:14.5px}
+#stale b{color:var(--warn)}
+#stale code{font-family:var(--mono);font-size:.92em}

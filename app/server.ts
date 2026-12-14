@@ -5,16 +5,17 @@
 // - checks the Host header, which blocks DNS-rebinding attacks from web pages
 // - state-changing requests must be JSON and same-origin, which blocks cross-site form posts
 // - lessons are looked up by session id, never by a path from the browser
-// - file writes are confined to two files in my/, and go through one queue so two requests never interleave
+// - file writes are confined to three files in my/, and go through one queue so two requests never interleave
 // - every value written to disk is validated first
 // - exercise answers, rubrics and hints never leave the server unasked (see exercises.ts)
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AI_TYPES, assess, check, cleanAnswer, currentQuestion, emptyState, findClaude, finished, hintsOpen, loadLesson, publicView, status, type Exercise, type ExState } from "./exercises.ts";
+import { AI_TYPES, assess, generateBonus, check, cleanAnswer, currentQuestion, emptyState, findClaude, finished, hintsOpen, loadLesson, publicView, status, type Exercise, type ExState } from "./exercises.ts";
 
 const PORT = Number(process.env.PORT) || 4310;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,9 +24,19 @@ const COURSE_DIR = path.join(ROOT, "course");
 const MY_DIR = path.join(ROOT, "my");
 const PROGRESS_FILE = path.join(MY_DIR, "progress.json");
 const ANSWERS_FILE = path.join(MY_DIR, "answers.json");
+const BONUS_FILE = path.join(MY_DIR, "bonus.json"); // bonus labs: built from this learner's gaps, so they are private
+const FLAGS_PER_LAB = 20;
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
 type Json = Record<string, any>;
+
+// The browser always gets the page code from disk, but this server keeps running the code it started with.
+// Both fingerprints go out with the state, so the page can say "restart the tracker" after the server code changed.
+async function codeHash(): Promise<string> {
+  const files = await Promise.all(["server.ts", "exercises.ts"].map((f) => readFile(path.join(ROOT, "app", f), "utf8").catch(() => "")));
+  return createHash("sha256").update(files.join("\0")).digest("hex").slice(0, 12);
+}
+const STARTED_WITH = await codeHash();
 
 function day(offset = 0): string {
   const d = new Date();
@@ -38,6 +49,7 @@ const today = () => day(0);
 
 const emptyProgress = (): Json => ({ version: 1, startDate: today(), plannedPace: 3, sessions: {}, tasks: {}, exercises: {}, gaps: [], portfolio: [], checkpointsPassed: [] });
 const emptyAnswers = (): Json => ({ version: 1, exercises: {}, notes: {} });
+const emptyBonus = (): Json => ({ version: 1, labs: [] });
 
 async function loadJson(file: string, empty: () => Json): Promise<Json> {
   try {
@@ -72,6 +84,11 @@ function locked<T>(fn: () => Promise<T>): Promise<T> {
 const loadCourse = async (): Promise<Json> => JSON.parse(await readFile(path.join(COURSE_DIR, "course.json"), "utf8"));
 const loadProgress = () => loadJson(PROGRESS_FILE, emptyProgress);
 const loadAnswers = () => loadJson(ANSWERS_FILE, emptyAnswers);
+const loadBonus = async (): Promise<Json> => {
+  const b = await loadJson(BONUS_FILE, emptyBonus);
+  if (!Array.isArray(b.labs)) b.labs = [];
+  return b;
+};
 
 // ---------- course lookups ----------
 
@@ -99,6 +116,26 @@ async function loadLessons(course: Json): Promise<LessonInfo[]> {
   }
   return out;
 }
+
+/** Bonus labs, shaped like lessons so the exercise actions treat both the same way. */
+async function bonusLessons(): Promise<LessonInfo[]> {
+  return (await loadBonus()).labs.filter((l: Json) => Array.isArray(l.exercises)).map((l: Json) => ({
+    session: String(l.id), title: `Bonus lab: ${l.title}`, kind: "bonus", checkpoint: false, markdown: "", exercises: l.exercises,
+  }));
+}
+
+/** Where the learner stands with bonus labs: how many the flags have unlocked, and each lab's progress. */
+function bonusSummary(bonus: Json, progress: Json, answers: Json) {
+  const flags = Number(progress.flagsFound) || 0;
+  return {
+    perLab: FLAGS_PER_LAB, unlocked: Math.floor(flags / FLAGS_PER_LAB), generating,
+    labs: bonus.labs.map((l: Json) => {
+      const done = l.exercises.filter((e: Exercise) => finished(status(e, stateOf(answers, e.id)))).length;
+      return { id: l.id, n: l.n, title: l.title, minutes: l.minutes, total: l.exercises.length, done };
+    }),
+  };
+}
+let generating = false;
 
 const stateOf = (answers: Json, id: string): ExState => ({ ...emptyState(), ...(answers.exercises[id] ?? {}) });
 
@@ -242,7 +279,7 @@ const actions: Record<string, (body: Json, progress: Json, course: Json) => void
 async function findExercise(id: unknown) {
   const course = await loadCourse();
   const lessons = await loadLessons(course);
-  for (const lesson of lessons) {
+  for (const lesson of [...lessons, ...(await bonusLessons())]) {
     const ex = lesson.exercises.find((e) => e.id === id);
     if (ex) return { course, lessons, lesson, ex };
   }
@@ -379,6 +416,36 @@ const exerciseActions: Record<string, (body: Json) => Promise<Json>> = {
     });
   },
 
+  // Build the next bonus lab, once the flags have unlocked it. Takes a minute or two: Claude Code writes it.
+  async bonusCreate() {
+    if (generating) throw new HttpError(409, "A bonus lab is already being built. Give it a moment.");
+    const [progress, answers, bonus] = await Promise.all([loadProgress(), loadAnswers(), loadBonus()]);
+    const n = bonus.labs.length + 1;
+    if (Math.floor((Number(progress.flagsFound) || 0) / FLAGS_PER_LAB) < n) throw new HttpError(409, `Bonus lab ${n} unlocks at ${n * FLAGS_PER_LAB} flags`);
+    const course = await loadCourse();
+    const lessons = await loadLessons(course);
+    // What has been studied: finished sessions, with the topics their exercises tested.
+    const studied = lessons.filter((l) => Object.hasOwn(progress.sessions, l.session) || l.exercises.some((e) => stateOf(answers, e.id).attempts.length))
+      .map((l) => ({ title: l.title, topics: l.exercises.map((e) => String(e.topic ?? e.title ?? "")).filter(Boolean).slice(0, 12) }));
+    if (!studied.length) throw new HttpError(409, "Finish your first lesson, then the bonus lab has something to build on.");
+    const gaps = progress.gaps.filter((g: Json) => !g.resolved)
+      .sort((a: Json, b: Json) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)) || String(a.reviewDue).localeCompare(String(b.reviewDue)))
+      .slice(0, 8).map((g: Json) => ({ topic: String(g.topic).slice(0, 200), learner: g.source === "self" }));
+    generating = true;
+    try {
+      const { lab, reason } = await generateBonus({ n, studied, gaps, previous: bonus.labs.map((l: Json) => String(l.title)) });
+      if (!lab) throw new HttpError(503, `The lab could not be built (${reason}). Try again, or ask your mentor in chat to write it.`);
+      return await locked(async () => {
+        const fresh = await loadBonus();
+        if (fresh.labs.length + 1 !== n) throw new HttpError(409, "Another bonus lab was added meanwhile");
+        const id = `bonus-${n}`;
+        fresh.labs.push({ id, n, created: today(), ...lab });
+        await saveJson(BONUS_FILE, fresh);
+        return { id };
+      });
+    } finally { generating = false; }
+  },
+
   // Review card for a knowledge gap: explain it and be assessed, or compare with the reference and grade yourself.
   async review(body) {
     const dueGap = (progress: Json) => {
@@ -388,7 +455,7 @@ const exerciseActions: Record<string, (body: Json) => Promise<Json>> = {
       return gap;
     };
     const gap = dueGap(await loadProgress());
-    const lessons = await loadLessons(await loadCourse());
+    const lessons = [...(await loadLessons(await loadCourse())), ...(await bonusLessons())];
     const ex = lessons.flatMap((l) => l.exercises).find((e) => e.id === gap.source);
     const exDone = ex ? finished(status(ex, stateOf(await loadAnswers(), ex.id))) : false;
     const written = ex && AI_TYPES.has(ex.type);
@@ -459,16 +526,16 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   if (req.method === "GET" && route === "/api/state") {
     const course = await loadCourse();
     const lessons = await loadLessons(course);
-    const { progress, answers } = await locked(async () => {
-      const [progress, answers] = await Promise.all([loadProgress(), loadAnswers()]);
+    const { progress, answers, bonus } = await locked(async () => {
+      const [progress, answers, bonus] = await Promise.all([loadProgress(), loadAnswers(), loadBonus()]);
       if (completeFinishedSessions(course, lessons, progress, answers)) await saveJson(PROGRESS_FILE, progress);
-      return { progress, answers };
+      return { progress, answers, bonus };
     });
     const lessonExercises = lessons.flatMap((l) => l.exercises.map((e) => {
       const st = stateOf(answers, e.id);
       return { session: l.session, id: e.id, title: e.title ?? "Exercise", type: e.type, status: status(e, st), attempts: st.attempts.length, hints: st.hints };
     }));
-    return send(res, 200, JSON.stringify({ course, progress, today: today(), lessonExercises, assessor: Boolean(await findClaude()) }));
+    return send(res, 200, JSON.stringify({ course, progress, today: today(), lessonExercises, bonus: bonusSummary(bonus, progress, answers), assessor: Boolean(await findClaude()), serverCode: STARTED_WITH, diskCode: await codeHash() }));
   }
 
   if (req.method === "GET" && route === "/api/lesson") {
@@ -479,6 +546,17 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     const answers = await loadAnswers();
     const notes = Object.fromEntries(Object.entries(answers.notes).filter(([k]) => k.startsWith(lesson.session + "#")).map(([k, v]) => [k.split("#")[1], v]));
     return send(res, 200, JSON.stringify({ session: lesson.session, markdown: lesson.markdown, exercises: lesson.exercises.map((e) => publicView(e, stateOf(answers, e.id))), notes }));
+  }
+
+  if (req.method === "GET" && route === "/api/bonus") {
+    const lab = (await loadBonus()).labs.find((l: Json) => l.id === url.searchParams.get("id"));
+    if (!lab) throw new HttpError(404, "No such bonus lab");
+    const answers = await loadAnswers();
+    const exercises = lab.exercises.map((e: Exercise) => publicView(e, stateOf(answers, e.id)));
+    const complete = exercises.every((e: Json) => finished(e.status));
+    // The fun fact is the prize at the end: it stays on the server until every exercise is finished.
+    return send(res, 200, JSON.stringify({ session: lab.id, n: lab.n, title: lab.title, story: lab.story, minutes: lab.minutes, exercises, complete,
+      funFact: complete ? { title: lab.funFactTitle, text: lab.funFact } : null }));
   }
 
   if (req.method === "POST" && route.startsWith("/api/")) {
