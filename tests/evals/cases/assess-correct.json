@@ -1,0 +1,6 @@
+{"kind":"assess","about":"Grade a written answer against its rubric.",
+ "input":{"course":{"title":"From web developer to security practitioner","subject":"cybersecurity","audience":"a web developer moving into security","examplesFrom":"web development and everyday IT","technical":true},"lesson":"The security mindset","question":"Why is security relative to a threat model and never absolute? Give an example.",
+  "rubric":["Security depends on who the attacker is and what they can do","What counts as secure differs between assets or contexts, with an example"],
+  "answer":"Because whether something is secure depends on who you are defending against and what they can do. A home router password is fine against a neighbour, but not against a state agency that can intercept traffic. You decide what to protect, from whom, and how much effort is reasonable."},
+ "checks":[{"path":"verdict","equals":"correct"}],
+ "rubric":["The feedback names something specific the learner got right","The feedback does not invent missing points that the rubric does not ask for"]}

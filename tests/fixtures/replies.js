@@ -23,6 +23,7 @@ export function reply(schema, prompt, system) {
       : { kind: "understand", title: "Greetings", tasks: ["t1", "t2"], criteria: [], hints: [], sections: [{ heading: "One", body: "Text", exercises: [ex("choice", { options: ["a", "b"], choiceAnswer: [1] }), ex("number", { numberAnswer: 5 }), ex("order", { orderItems: ["1", "2", "3"] }), ex("explain", { rubric: ["SECRET-rubric"] })] }] };
   }
   if (has("issues", "reading")) return { issues: [], reading: { title: "Page", url: "https://example.org/read", why: "Look" } };
+  if (has("points")) return { points: [1, 2, 3, 4, 5, 6].map((number) => ({ number, met: true, note: "ok" })) };
   if (has("verdict", "reason")) return prompt.includes("CLAIM-RIGHT")
     ? { verdict: "learner_right", reason: "You are right.", fixed: { type: "number", title: "T number fixed", prompt: "Do it again", hints: ["h1", "h2"], explanation: "SECRET-fixed", numberAnswer: 50, unit: "" } }
     : { verdict: "key_stands", reason: "The key is right." };
