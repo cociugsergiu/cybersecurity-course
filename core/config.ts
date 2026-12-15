@@ -46,6 +46,17 @@ export const config = {
     /** How much of the open lesson's text goes along as context. */
     lessonChars: 14_000,
   },
+  /** Boss fights: a branching scenario over a finished phase, faced before or after its checkpoint. */
+  boss: {
+    enabled: true,
+    lives: 3,
+    /** Steps the writer is asked for; a run needs only the hits along one path. */
+    minSteps: 5, maxSteps: 8,
+    /** Share of the phase's sessions done before the boss can be faced. */
+    unlockShare: 0.6,
+    /** When true, a phase's checkpoint counts as passed only once its boss is beaten too. */
+    requiredForCheckpoint: false,
+  },
   /** The daily warm-up on Today: earlier auto-checked exercises asked again. No AI, so it costs nothing. */
   warmup: {
     enabled: true,

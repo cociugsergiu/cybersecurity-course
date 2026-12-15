@@ -1,6 +1,6 @@
 /* Warm-up, skill map and collection book. */
 .warmcard .go{font-weight:600;color:var(--accent)}
-.warmstate{justify-content:space-between}
+.warmstate{flex-direction:row;justify-content:space-between;align-items:center}
 .warmup .ex{margin:0}
 
 /* Skill map: five steps from shaky (warn) to solid (ok), mixed in the course's own colors. */
@@ -29,3 +29,21 @@ a.sk.tile:hover,a.sk.tile:focus-visible{border-color:var(--accent)}
 .factcard.sealed:hover{border-color:var(--accent)}
 .factcard .label{display:flex;align-items:center;gap:6px}
 .factcard .label svg{width:16px;height:16px}
+
+/* Boss fights */
+.bossbar{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:18px;flex-wrap:wrap}
+.lives{display:inline-flex;gap:6px}
+.lives i{width:16px;height:16px;border-radius:4px;border:2px solid var(--warn);transform:rotate(45deg) scale(.8)}
+.lives i.on{background:var(--warn)}
+.bosshp{flex:1;min-width:220px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.bosshp .meter{height:10px;border-radius:5px;overflow:hidden;background:var(--line);display:block}
+.bosshp .meter > span{display:block;height:100%;background:linear-gradient(90deg,var(--warn),color-mix(in srgb,var(--warn) 60%,var(--accent)));transition:width .6s ease}
+.bossstep .story{font-size:1.05rem;margin:0}
+.bosslog{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.bosslog li{padding:10px 14px;border-left:3px solid var(--ok);background:var(--surface);border-radius:0 8px 8px 0}
+.bosslog li.miss{border-left-color:var(--warn)}
+.bosslog p{margin:2px 0}
+.bossend.won h2{color:var(--ok)}
+.bossend.lost h2{color:var(--warn)}
+@media (prefers-reduced-motion:reduce){.bosshp .meter > span{transition:none}}
+@media (max-width:520px){.bosshp{grid-template-columns:1fr}}

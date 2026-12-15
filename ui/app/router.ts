@@ -20,6 +20,7 @@ import { viewPortfolio } from "../views/portfolio.js";
 import { viewSettings } from "../views/settings.js";
 import { roadmapRain, viewRoadmap } from "../views/roadmap.js";
 import { viewSkills } from "../views/skills.js";
+import { viewBoss } from "../views/boss.js";
 import { viewWarmup } from "../views/warmup.js";
 import { todayEffects, viewToday } from "../views/today.js";
 import { get } from "./api.js";
@@ -68,15 +69,15 @@ export async function render() {
   const asked = (location.hash.slice(1) || "today").split("/"), hasCourse = Boolean(state.course);
   document.body.classList.toggle("nocourse", !hasCourse);
   const [name, arg] = hasCourse || ANYTIME.includes(asked[0]) ? asked : ["create"];
-  const section = name === "lesson" ? "lessons" : Object.hasOwn(views, name) ? name : "today";
-  const navSection = section === "exercises" ? "lessons" : section === "bonus" || section === "warmup" ? "today" : section === "collection" ? "skills" : section === "create" ? "courses" : section; // Exercises lives on Lessons, bonus labs on Today
+  const section = name === "lesson" ? "lessons" : name === "boss" && arg ? "boss" : Object.hasOwn(views, name) ? name : "today";
+  const navSection = name === "boss" ? "roadmap" : section === "exercises" ? "lessons" : section === "bonus" || section === "warmup" ? "today" : section === "collection" ? "skills" : section === "create" ? "courses" : section; // Exercises lives on Lessons, bonus labs on Today
   document.querySelectorAll("nav a").forEach((a) => {
     const on = a.getAttribute("href") === "#" + navSection;
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   closeLesson();
-  const screen: Screen = name === "lesson" ? await viewLesson(arg || "") : name === "bonus" && arg ? await viewBonusLab(arg) : name === "create" && arg ? await viewDraft(arg) : await views[section]();
+  const screen: Screen = name === "lesson" ? await viewLesson(arg || "") : name === "bonus" && arg ? await viewBonusLab(arg) : name === "boss" && arg ? await viewBoss(arg) : name === "create" && arg ? await viewDraft(arg) : await views[section]();
   if (turn !== renders) return; // a newer navigation started while this lesson was loading
   const { html, mounted } = typeof screen === "string" ? { html: screen, mounted: undefined } : screen;
   view.innerHTML = html;

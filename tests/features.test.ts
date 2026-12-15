@@ -163,3 +163,39 @@ test("a spoken answer is assessed as a transcript, and its model sentences show 
   assert.equal(done.status, "done");
   assert.deepEqual(done.solution.answer, ["SAY-hello there"]);
 });
+
+test("a boss fight shows one step at a time, never its map or answers, and a win is recorded", async () => {
+  const { toMap, distances } = await import("../core/lessons/boss.ts");
+  const ex = (n: number) => ({ type: "number", title: "T", prompt: "P", numberAnswer: n });
+  const step = (onHit: number, onMiss: number) => ({ story: "s", hitText: "h", missText: "m", onHit, onMiss, exercise: ex(1) });
+  const shell = { boss: "B", intro: "i", victory: "v", defeat: "d" };
+  assert.ok(toMap({ ...shell, steps: [step(2, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 4)] }, false).map);
+  assert.match(toMap({ ...shell, steps: [step(2, 2), step(3, 3), step(0, 1), step(5, 5), step(4, 4)] }, false).problem!, /can still be reached/); // 4 and 5 loop forever
+  assert.match(toMap({ ...shell, steps: [step(1, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 4)] }, false).problem!, /onHit/); // a step pointing at itself
+  assert.match(toMap({ ...shell, steps: [step(0, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 4)] }, false).problem!, /3 hits/);
+  assert.deepEqual(distances({ a: { hit: "b" }, b: { hit: "win" } }), { a: 2, b: 1 });
+
+  assert.equal((await app.post("bossBuild", { phase: "p0" })).status, 409); // too little of the phase done
+  await app.post("session", { session: "p0-s1", date: "2026-03-01", hours: 2 });
+  await app.post("session", { session: "p0-s2", date: "2026-03-02", hours: 2 });
+  const built = (await app.post("bossBuild", { phase: "p0" })).data;
+  assert.equal(built.state, "ready");
+  const started = (await app.post("bossStart", { phase: "p0" })).data;
+  assert.equal(started.health, 5);
+  assert.equal(started.livesLeft, 3);
+  const raw = JSON.stringify(started);
+  assert.doesNotMatch(raw, /BOSS-2|BOSS-KEY|nodes|numberAnswer|"hit"|"miss"/); // nothing ahead, no keys, no map
+  const hit = async (n: number, a: number) => (await app.post("bossAnswer", { phase: "p0", step: `s${n}`, answer: a })).data;
+  let v = await hit(1, 10);
+  assert.equal(v.health, 4);
+  assert.equal((await app.post("bossAnswer", { phase: "p0", step: "s1", answer: 10 })).status, 409); // that step is over
+  v = await hit(2, 20); v = await hit(3, 30); v = await hit(4, 40);
+  v = await hit(5, 1); // a miss: a life lost, back to step 4
+  assert.equal(v.livesLeft, 2);
+  assert.match(v.step.exercise.prompt, /BOSS-4/);
+  v = await hit(4, 40); v = await hit(5, 50);
+  assert.equal(v.state, "won");
+  assert.equal(v.health, 0);
+  assert.equal(v.won.livesLeft, 2);
+  assert.equal((await app.file("my/progress.json").catch(() => null))?.bosses?.p0?.wins ?? (await app.get("/api/state")).data.progress.bosses.p0.wins, 1);
+});

@@ -18,7 +18,7 @@ export async function appInfo(app: App): Promise<Json> {
     ai: { ...ai, hasKey: app.hasKey() }, usage,
     limits: config.planner.text,
     /** Optional parts of the app, each switched in core/config.ts. The page hides what is off. */
-    features: { chat: config.chat.enabled, warmup: config.warmup.enabled, skills: config.skills.enabled, collection: config.collection.enabled, disputes: config.disputes.enabled, transfer: config.transfer.enabled }, drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
+    features: { boss: config.boss.enabled, chat: config.chat.enabled, warmup: config.warmup.enabled, skills: config.skills.enabled, collection: config.collection.enabled, disputes: config.disputes.enabled, transfer: config.transfer.enabled }, drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
   };
 }
 

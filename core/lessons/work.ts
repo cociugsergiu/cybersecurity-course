@@ -8,6 +8,7 @@ import { B, I, list, obj, S } from "../ai/schema.ts";
 import { loadCourse } from "../domain/course.ts";
 import { today } from "../domain/dates.ts";
 import { restartReview } from "../domain/progress.ts";
+import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
 import { locked, readJson, saveJson, uniqueId } from "../storage/files.ts";
 import { loadProgress, loadWritten, saveProgress, writtenDir, type Space } from "../storage/space.ts";
@@ -93,7 +94,8 @@ export async function workSubmit(s: Space, body: Json, ai: Ai): Promise<Json> {
       if (accepted) {
         p.sessions[id] ??= { date: today(), hours: course.sessionHours, notes: attempt.summary.slice(0, 600), auto: true };
         p.reopened = (p.reopened ?? []).filter((x: string) => x !== id);
-        if (checkpoint && !p.checkpointsPassed.includes(phase.n)) p.checkpointsPassed.push(phase.n);
+        const bossOk = !config.boss.enabled || !config.boss.requiredForCheckpoint || Boolean(p.bosses?.[phase.id]);
+        if (checkpoint && bossOk && !p.checkpointsPassed.includes(phase.n)) p.checkpointsPassed.push(phase.n);
         if (!p.portfolio.some((x: Json) => x.session === id)) p.portfolio.push({ title: entry.title, type: course.kinds[entry.kind].name, phase: phase.n, location: "Handed in here", published: false, session: id });
       } else for (const g of data.gaps.slice(0, 3)) {
         const topic = str(g, 200);
