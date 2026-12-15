@@ -12,7 +12,7 @@ export type Brief = { course: Json; phase: Json; k: number; session: string; che
 
 const schema = (b: Brief) => obj({
   kind: b.checkpoint ? oneOf("break") : oneOf("understand", "build", "break"), title: S, tasks: list(S),
-  sections: list(obj({ heading: S, body: S, exercises: list(exerciseSchema(b.course.technical)) })), criteria: list(S), hints: list(S),
+  sections: list(obj({ heading: S, body: S, exercises: list(exerciseSchema(b.course.technical, Boolean(b.course.speech))) })), criteria: list(S), hints: list(S),
 });
 
 /** Exercises that hold together, with their ids. The same order always gives the same ids. */
@@ -56,7 +56,7 @@ Lengths, in characters, at most: title 80, a task 140, a criterion 220, a hint 3
 Use the learner's background to choose examples and level, but do not mention personal details in the text.
 Write in the language of the course plan.
 
-${exerciseGuide(b.course.technical)}
+${exerciseGuide(b.course.technical, Boolean(b.course.speech))}
 ${rule}`;
 
 const request = (b: Brief, wrap: (s: string) => string) => [

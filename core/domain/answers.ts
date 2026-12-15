@@ -93,7 +93,8 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
       course,
       lesson: lesson.title, question: currentQuestion(ex, before), original: ex.type === "predict" ? ex.question : ex.prompt,
       rubric: remaining.map((i) => rubric[i]),
-      context: [ex.context, ex.type === "predict" ? `The real result shown to the learner after predicting: ${ex.reveal}` : ""].filter(Boolean).join(" "),
+      context: [ex.context, ex.type === "predict" ? `The real result shown to the learner after predicting: ${ex.reveal}` : "",
+        ex.type === "speak" ? "The answer was spoken aloud and turned into text by speech recognition. Ignore spelling, punctuation and misheard words that come from the transcription; judge the words and content, never the accent." : ""].filter(Boolean).join(" "),
       answer, prediction: ex.type === "predict" ? before.prediction : undefined,
     });
     return record(before.attempts.length, (st, progress) => {

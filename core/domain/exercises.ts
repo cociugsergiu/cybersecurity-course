@@ -17,8 +17,8 @@ export type Status = "todo" | "doing" | "pending" | "done" | "shown";
 /** Finished means nothing more to do here: solved, or the solution was shown after repeated misses. */
 export const finished = (s: Status) => s === "done" || s === "shown";
 
-export const AI_TYPES = new Set(["text", "explain", "predict"]);
-const TYPES = new Set(["text", "explain", "predict", "choice", "number", "classify", "order", "output", "bug", "flag"]);
+export const AI_TYPES = new Set(["text", "explain", "predict", "speak"]);
+const TYPES = new Set(["text", "explain", "predict", "speak", "choice", "number", "classify", "order", "output", "bug", "flag"]);
 const NO_CONFIDENCE = new Set(["flag", "output"]);
 const BLOCK = /^```exercise\n([\s\S]*?)\n```$/gm;
 
@@ -45,7 +45,7 @@ export async function loadLesson(courseDir: string, relPath: string): Promise<{ 
 }
 
 /** Types a checker can correct: a flag's answer is only a hash, so there is nothing to show it. */
-export const DISPUTABLE = new Set(["text", "explain", "predict", "choice", "number", "classify", "order", "output", "bug"]);
+export const DISPUTABLE = new Set(["text", "explain", "predict", "speak", "choice", "number", "classify", "order", "output", "bug"]);
 export const canDispute = (ex: Exercise, st: ExState) => config.disputes.enabled && DISPUTABLE.has(ex.type)
   && st.attempts.filter((a) => a.verdict !== "pending").length >= config.disputes.afterAttempts && (st.disputes ?? []).length < config.disputes.perExercise;
 
@@ -102,6 +102,7 @@ function answerText(ex: Exercise): string | string[] | undefined {
   if (ex.type === "classify") return ex.items.map((i: any) => `${i.text}: ${i.answer}`);
   if (ex.type === "order") return ex.items;
   if (ex.type === "bug") return `Line ${[ex.answer].flat().join(" or ")}`;
+  if (ex.type === "speak" && ex.say?.length) return ex.say; // model sentences, once it is done
   return undefined;
 }
 
@@ -109,7 +110,7 @@ function answerText(ex: Exercise): string | string[] | undefined {
 export function cleanAnswer(ex: Exercise, raw: unknown): unknown {
   const fail = (m: string) => { throw new Error(m); };
   switch (ex.type) {
-    case "text": case "explain": case "predict": case "output": case "flag": {
+    case "text": case "explain": case "speak": case "predict": case "output": case "flag": {
       if (typeof raw !== "string" || !raw.trim()) fail("Write an answer first");
       if ((raw as string).length > 6000) fail("Keep the answer under 6000 characters");
       return (raw as string).trim();

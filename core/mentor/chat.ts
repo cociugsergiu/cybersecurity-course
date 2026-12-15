@@ -45,8 +45,8 @@ export async function context(s: Space, session: string | null): Promise<string>
     const l = lessons.find((x) => x.session === session);
     if (l) {
       // Exercises as the learner's page shows them: no key until finished or shown.
-      const exercises = l.exercises.map((ex) => { const v = publicView(ex, stateOf(answers, ex.id)); return { id: v.id, type: v.type, title: v.title, prompt: v.prompt, status: v.status, ...(v.answer !== undefined ? { answer: v.answer } : {}) }; });
-      parts.push(`The lesson on screen: ${l.title}\n${l.markdown.slice(0, C.lessonChars)}`, `Its exercises (no answer means unfinished: do not give it away):\n${JSON.stringify(exercises).slice(0, 8000)}`);
+      const exercises = l.exercises.map((ex) => { const v = publicView(ex, stateOf(answers, ex.id)); return { id: v.id, type: v.type, title: v.title, prompt: v.prompt, status: v.status, ...(v.solution ? { solution: v.solution } : {}) }; });
+      parts.push(`The lesson on screen: ${l.title}\n${l.markdown.slice(0, C.lessonChars)}`, `Its exercises (no solution means unfinished: do not give it away):\n${JSON.stringify(exercises).slice(0, 8000)}`);
     }
   }
   return parts.filter(Boolean).join("\n\n");

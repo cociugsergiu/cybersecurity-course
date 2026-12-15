@@ -5,6 +5,7 @@ import { lesson } from "../app/open-lesson.js";
 import { aiReady, state } from "../app/state.js";
 import { esc } from "./html.js";
 import { markdown } from "./markdown.js";
+import { micButton } from "./speech.js";
 
 let panel: HTMLElement, toggle: HTMLButtonElement, log: HTMLElement, form: HTMLFormElement;
 
@@ -56,7 +57,7 @@ export function mountChat() {
       <header><h2>Mentor</h2><button type="button" class="quiet" data-chat-clear>Clear</button><button type="button" class="quiet close" data-chat-close aria-label="Close the chat">×</button></header>
       <div class="chatlog" role="log" aria-live="polite"></div>
       <form class="stack"><textarea rows="3" maxlength="4000" placeholder="Ask a question. Enter sends, Shift+Enter adds a line." aria-label="Your message"></textarea>
-        <div class="row"><button type="submit">Send</button><span class="error" role="alert"></span></div></form>
+        <div class="row"><button type="submit">Send</button>${micButton()}<span class="error" role="alert"></span></div></form>
     </aside>`);
   panel = document.querySelector<HTMLElement>(".chat")!;
   toggle = document.querySelector<HTMLButtonElement>(".chattoggle")!;

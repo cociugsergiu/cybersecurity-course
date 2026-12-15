@@ -12,8 +12,8 @@ export const PLAN = obj({
   categories: list(S),
   phases: list(obj({ name: S, category: S, sessions: I, why: S, understand: list(S), build: list(S), break: list(S), checkpoint: S })),
   milestones: list(obj({ afterPhase: I, text: S })),
-  rules: list(S), portfolioNote: S,
-});
+  rules: list(S), portfolioNote: S, speechLang: S,
+}, ["speechLang"]);
 
 // Longest allowed texts. The model is told shorter ones (LIMITS), because it cannot count exactly and a rejected plan
 // costs minutes: a text a little over what was asked for is fine.
@@ -57,6 +57,7 @@ export function toCourse(p: Json, look: Json): Json {
     title: p.title, revision: 1, subject: p.subject, audience: p.audience, examplesFrom: p.examplesFrom, technical: p.technical,
     theme: { style: look.style, hue: look.hue, texture: look.texture }, labels: { find: look.find, finds: look.finds }, ranks: look.ranks,
     kinds: p.kinds, rules: p.rules, portfolioNote: p.portfolioNote,
+    ...(typeof p.speechLang === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/.test(p.speechLang) ? { speech: { lang: p.speechLang } } : {}),
     sessionHours: p.sessionHours, defaultPace: p.sessionsPerWeek, categories,
     milestones: [...p.milestones].sort((a: Json, b: Json) => a.afterPhase - b.afterPhase).map((m: Json, i: number) => ({ afterSession: ends[m.afterPhase - 1], id: "ABCDE"[i], text: m.text })),
     phases: p.phases.map((f: Json, i: number) => ({

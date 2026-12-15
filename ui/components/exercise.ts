@@ -1,9 +1,10 @@
 // How an exercise looks in every state: open, answered, hinted, solved.
 import { esc, pill } from "./html.js";
+import { canSpeak, micButton } from "./speech.js";
 import { markdown } from "./markdown.js";
 
 export const TYPE_LABEL: Record<string, string> = {
-  text: "Written answer", explain: "Explain it back", predict: "Predict, then check", choice: "Choose", number: "Calculate",
+  text: "Written answer", explain: "Explain it back", speak: "Say it aloud", predict: "Predict, then check", choice: "Choose", number: "Calculate",
   classify: "Classify", order: "Put in order", output: "Paste your output", bug: "Find the bug", flag: "Capture the flag",
 };
 const VERDICT: Record<string, [string, string]> = {
@@ -12,7 +13,7 @@ const VERDICT: Record<string, [string, string]> = {
 export const EX_STATUS: Record<string, [string, string]> = {
   todo: ["pending", "To do"], doing: ["current", "In progress"], pending: ["warn", "Not assessed yet"], done: ["done", "Done"], shown: ["warn", "Solution shown"],
 };
-export const AI_KINDS = ["text", "explain", "predict"];
+export const AI_KINDS = ["text", "explain", "predict", "speak"];
 const CONFIDENCE: [string, string][] = [["low", "Guessing"], ["medium", "Fairly sure"], ["high", "Certain"]];
 
 function confidenceField(v: any): string {
@@ -50,7 +51,11 @@ function exerciseBody(v: any): string {
   let fields = "";
   switch (v.type) {
     case "text": case "explain":
-      fields = `${followUp}<textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>`;
+      fields = `${followUp}<textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>${micButton()}`;
+      break;
+    case "speak":
+      fields = `${followUp}<p class="muted">${canSpeak() ? "Press Speak and answer aloud. You can correct the text before you send it." : "This browser cannot turn speech into text here, so type what you would say. Chrome, Edge and Safari can."}</p>
+        <textarea name="answer" data-draft="${esc(v.id)}" rows="4" placeholder="Your spoken answer appears here" required>${esc(v.draft)}</textarea>${micButton("Speak")}`;
       break;
     case "predict":
       if (v.prediction == null) {
@@ -62,7 +67,7 @@ function exerciseBody(v: any): string {
       fields = `<div class="locked"><p class="label">Your prediction, locked</p><p class="pre">${esc(v.prediction)}</p></div>
         <div class="reveal"><p class="label">What actually happens</p><pre><code>${esc(v.reveal)}</code></pre></div>
         ${v.isFollowUp ? followUp : `<p><b>${esc(v.question)}</b></p>`}
-        <textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>`;
+        <textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>${micButton()}`;
       break;
     case "choice":
       fields = `<div class="options">${v.options.map((o: string, i: number) =>

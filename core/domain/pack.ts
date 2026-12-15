@@ -28,6 +28,8 @@ export function withDefaults(course: Json): Json {
     examplesFrom: line(course.examplesFrom, MAX.examplesFrom, "everyday life"),
     /** Whether exercises may use code and a terminal. */
     technical: course.technical === true,
+    /** The language spoken answers are in, as a BCP 47 tag (es-ES, de). Set for courses where speaking is practised. */
+    speech: typeof course.speech?.lang === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/.test(course.speech.lang) ? { lang: course.speech.lang } : null,
     ranks: strs(course.ranks, 2, 30, 40) ?? RANKS,
     kinds: Object.fromEntries(KIND_IDS.map((k) => [k, {
       name: line(course.kinds?.[k]?.name, MAX.kindName, KINDS[k].name), short: line(course.kinds?.[k]?.short, MAX.kindShort, KINDS[k].short), what: line(course.kinds?.[k]?.what, MAX.kindWhat, KINDS[k].what),
