@@ -74,6 +74,7 @@ ${FORMAT}
 What makes a good plan here:
 - It starts where this learner is and uses what they already know. It ends at their goal, and each phase is needed for it.
 - It covers everything the goal needs. Never leave out needed content to fit the available time: give the course more sessions instead, and let the milestones show what is reachable along the way.
+- How far the learner wants to get decides the size. A short first taste is a small course, about 8 to 25 sessions in 3 or 4 phases, light and fun. Solid basics is about 25 to 80. Confident practice or a professional level takes what it takes. Do not make a hobby into a profession.
 - Prerequisites come first. Early phases already give the learner something they can use.
 - Every list item is concrete enough to write a lesson from. "build" and "break" items are things a person can really do alone, with ordinary means.
 - The checkpoint says what the learner can do that proves the phase.
