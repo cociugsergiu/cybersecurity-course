@@ -3,10 +3,11 @@ import { call, get } from "../app/api.js";
 import { aiHelp, chatMentor, finds } from "../app/labels.js";
 import { lesson, openLesson } from "../app/open-lesson.js";
 import type { Screen } from "../app/screen.js";
-import { aiReady, state } from "../app/state.js";
+import { aiReady, isDone, openGaps, slots, slotTitle, state } from "../app/state.js";
 import { style } from "../app/theme.js";
 import { view } from "../app/view.js";
 import { cancellable, elapsed } from "../app/wait.js";
+import { buildConsole } from "../components/build-console.js";
 import { desc, esc, pill } from "../components/html.js";
 import { icon } from "../components/icons.js";
 import { exerciseSlot, inline, markdown } from "../components/markdown.js";
@@ -28,7 +29,7 @@ export function viewBonus(): string {
       <p>It is written for you from your finished lessons and open knowledge gaps: a few quick exercises with a twist, and a true story from the history of ${esc(state.course.subject)} as the prize.</p>
       ${b.missing ? `<p class="muted">The tracker server needs a restart before it can build labs: press Ctrl+C where it runs, then <code>npm start</code>.</p>`
         : b.generating ? `<p class="muted">It is being built right now. Come back in a minute.</p>`
-        : aiReady() ? `<div class="row"><button type="button" data-bonus-make>Build my lab</button><span class="error" role="alert"></span></div>${busyLine("p", "gen mono")}`
+        : aiReady() ? `<div class="row"><button type="button" data-bonus-make>Build my lab</button><span class="error" role="alert"></span></div><div class="buildconsole" aria-hidden="true" data-console hidden></div>${busyLine("p", "gen mono")}`
         : `<p class="muted">${aiHelp()}${chatMentor() ? ` Or ask your mentor in chat: “write bonus lab ${n}”.` : ""}</p>`}</div>`;
   } else {
     next = `<div class="card"><h2>Next lab at ${n * perLab()} ${esc(finds())}</h2><p class="muted">You have ${flags}. They appear now and then in the page background; click one before it fades.</p>
@@ -57,14 +58,22 @@ export function waitClock(el: HTMLElement, text: string): () => void {
   return () => { clearInterval(timer); showBusy(el, ""); };
 }
 
+// What a lab is written from (core/ai/bonus.ts): the open gaps and the finished lessons. A few of each are enough to show.
+export const labSources = () => [
+  ...openGaps().slice(0, 4).map((g: any) => ({ kind: "gap", name: String(g.topic) })),
+  ...slots.filter((s) => isDone(s.id)).slice(-4).map((s) => ({ kind: "lesson", name: slotTitle(s) })),
+];
+
 export async function buildBonus(button: HTMLButtonElement) {
   const card = button.closest(".card")!, status = card.querySelector<HTMLElement>(".gen")!, errorBox = card.querySelector<HTMLElement>(".error")!;
   button.disabled = true;
   errorBox.textContent = "";
   const stop = waitClock(status, "Building your lab… this usually takes a minute or two.");
+  const stopConsole = buildConsole(card.querySelector<HTMLElement>("[data-console]")!, `bonus lab ${state.bonus.labs.length + 1}`, labSources());
   const wait = cancellable(button);
   const { data, error } = await call("bonusCreate", {}, wait.signal);
   stop();
+  stopConsole();
   button.disabled = false;
   wait.done();
   if (error) { errorBox.textContent = error; return; }

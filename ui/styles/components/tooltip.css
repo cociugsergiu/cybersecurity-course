@@ -8,10 +8,13 @@
   font-family:var(--tip-font);font-size:12.5px;line-height:1.5;font-weight:400;color:var(--tip-ink);text-align:left;white-space:normal;letter-spacing:0;text-transform:none;
   background:var(--tip-bg) repeating-linear-gradient(0deg,var(--tip-scan) 0 1px,transparent 1px 3px);
   border:1px solid rgb(var(--tip-glow) / .55);border-radius:var(--r-s);box-shadow:0 0 0 1px var(--tip-edge),0 0 22px rgb(var(--tip-glow) / .28),inset 0 0 26px rgb(var(--tip-glow) / .08);
-  opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .16s .3s,transform .16s .3s,visibility 0s .46s}
+  opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .1s .12s,transform .1s .12s,visibility 0s .22s}
 .ctip::before{content:"";position:absolute;right:26px;top:-6px;width:10px;height:10px;background:var(--tip-bg);border-left:1px solid rgb(var(--tip-glow) / .55);border-top:1px solid rgb(var(--tip-glow) / .55);transform:rotate(45deg)}
 .has-ctip:hover > .ctip,.has-ctip:focus-visible > .ctip,nav a:hover > .ctip,nav a:focus-visible > .ctip,.navtoggle:hover > .ctip,.navtoggle:focus-visible > .ctip{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 .has-ctip.tip-off > .ctip,nav a.tip-off > .ctip,.navtoggle.tip-off > .ctip{opacity:0;visibility:hidden;transition-delay:0s}
+/* One at a time: the short wait above is only for a pointer on its way to the tooltip. Once it is on another element
+   with a tooltip, the last one goes at once, so two never overlap. */
+body:has(:is(.has-ctip,nav a,.navtoggle):hover) :is(.has-ctip,nav a,.navtoggle):not(:hover) > .ctip{opacity:0;visibility:hidden;transition:none}
 .ctip.start{left:-8px;right:auto;transform-origin:top left}
 .ctip.start::before{left:26px;right:auto}
 .ctip.side{left:calc(100% + 14px);right:auto;top:50%;width:max-content;max-width:280px;flex-direction:row;gap:0;padding:6px 12px;white-space:nowrap;transform:translate(-6px,-50%);transform-origin:left center}
@@ -26,6 +29,11 @@
 .ctip b{color:var(--tip-strong);font-weight:600}
 .ctip-bar{color:var(--tip-bright);letter-spacing:.5px}
 
+/* In a narrow page header the finds may start at the left edge, where a panel hanging to the left would leave the screen.
+   Both panels of the rank line then span the line itself. */
+.ph-main{container:pagehead / inline-size}
+@container pagehead (max-width:620px){.rank{position:relative}.rank .flaggroup,.rank .has-ctip{position:static}.rank .ctip{left:0;right:auto;width:min(330px,100%)}.rank .flags .ctip::before{display:none}}
+
 /* Without motion the tooltip still waits a moment before it hides, so the pointer can reach it; it just does not slide. */
-@media (prefers-reduced-motion: reduce){.bonusbtn.fresh,.ctip-head::after,.ctip.side::after{animation:none}.ctip{transition:opacity 0s .3s,visibility 0s .3s}}
+@media (prefers-reduced-motion: reduce){.bonusbtn.fresh,.ctip-head::after,.ctip.side::after{animation:none}.ctip{transition:opacity 0s .12s,visibility 0s .12s}}
 @media (max-width:620px){.has-ctip:not(nav *){position:static}:has(> .has-ctip):not(nav *){position:relative}.ctip:not(.side){left:0;right:0;width:auto}.ctip:not(.side)::before{right:auto;left:26px}}

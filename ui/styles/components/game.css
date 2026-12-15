@@ -1,9 +1,11 @@
 /* ---------- game layer ---------- */
 /* The page takes the color of the phase you are in. */
 main[data-cat]{--accent:var(--cat);--accent-soft:color-mix(in srgb,var(--cat) 14%,var(--surface))}
-.rank{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px}
+/* The rank on the left, finds and the bonus lab on the right. When they do not fit on one line the second group starts
+   at the left again (a lone item on a line does, with space-between), so the lines never step sideways. */
+.rank{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 14px;align-items:center;font-size:14.5px}
 .rank .badge{font-family:var(--label-font);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;padding:3px 12px;border-radius:var(--r-pill);color:var(--accent-ink);background:linear-gradient(100deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--c-4)));background-size:200% 100%;animation:sheen 6s linear infinite}
-.rank .flaggroup{display:contents} /* one flow from the left, so whatever wraps starts under the rank badge */
+.rank .flaggroup{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .rank .flags.found b{color:var(--warn);animation:pop .7s}
 @keyframes sheen{to{background-position:-200% 0}}
 @keyframes pop{30%{transform:scale(1.6)}}

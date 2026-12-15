@@ -102,3 +102,18 @@ test("the button for finds is opt-in, and without it a missed find makes room fo
   assert.match(await readFile(path.join(ui, "components", "rank.ts"), "utf8"), /findWaiting\(\) && findButtons\(\)/);
   assert.match(await readFile(path.join(ui, "effects", "stage.ts"), "utf8"), /findTimer = setTimeout\(missed, FIND_MS\)/);
 });
+
+test("the console behind a lab being built is a show: hidden from screen readers, still without motion, no fake progress", async () => {
+  const text = await readFile(path.join(ui, "components", "build-console.ts"), "utf8");
+  assert.match(text, /if \(!motionOK\(\)\) return/);
+  assert.match(text, /!box\.isConnected \|\| !motionOK\(\)/); // stops when the page changes or motion is switched off
+  assert.doesNotMatch(text, /innerHTML|\d%/); // lesson and gap names go in as text
+  const bonus = await readFile(path.join(ui, "views", "bonus.ts"), "utf8");
+  assert.match(bonus, /class="buildconsole" aria-hidden="true"/);
+  assert.match(bonus, /waitClock\(status/); // the honest line stays
+});
+
+test("only one tooltip shows at a time", async () => {
+  const tip = await readFile(path.join(ui, "styles", "components", "tooltip.css"), "utf8");
+  assert.match(tip, /body:has\(:is\(\.has-ctip,nav a,\.navtoggle\):hover\)[^{]*:not\(:hover\) > \.ctip\{opacity:0;visibility:hidden;transition:none\}/);
+});

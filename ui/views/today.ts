@@ -12,7 +12,7 @@ import { mountWarmupCard, warmupSlot } from "./warmup.js";
 import { streakTile } from "../components/streak-tile.js";
 import { kindName } from "../app/labels.js";
 import { background } from "../effects/page-background.js";
-import { fxBurst, fxRipple } from "../effects/stage.js";
+import { fxBurst } from "../effects/stage.js";
 
 export function viewToday(): string {
   const total = slots.length, done = doneCount(), next = nextSlot();
@@ -71,23 +71,11 @@ function autoCompletedCards(): string {
 
 let typedFor = "";
 
-// A welcome when the app is opened or refreshed on this page: one pulse spreads through the background letters. Only once per page load, not when coming back from another page. fxRipple skips it when the
-// system asks for reduced motion.
-let welcomed = false;
-function welcome() {
-  if (welcomed) return;
-  welcomed = true;
-  if (performance.now() > 6000) return; // the app was opened on another page and the learner came here later
-  const x = innerWidth / 2, y = Math.min(innerHeight * 0.42, 420);
-  setTimeout(() => fxRipple(x, y, 140), 300);
-}
-
 // Runs after the Today screen is on the page: starts the background and animates whatever changed since last time.
 export function todayEffects() {
   const next = nextSlot(), done = doneCount();
   view.dataset.cat = String(currentCategory());
   background();
-  welcome();
   mountWriter();
   mountWarmupCard();
   const last = stored("seen", { done: -1, phase: -1 });

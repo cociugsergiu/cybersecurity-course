@@ -20,6 +20,8 @@ type Style = {
   icon: string;
   /** Head of the tooltips about the hidden finds and the ranks. */
   tip: (about: string) => string;
+  /** The command line over something being built (components/build-console.ts). */
+  run: (what: string) => string;
   findLooks: string;
   sealed: string; opened: string; open: string;
   glyphs: string;
@@ -38,9 +40,9 @@ function terminalRank(r: RankInfo) {
     + `<span class="t-priv">${"▰".repeat(filled)}<span class="t-off">${"▱".repeat(cells - filled)}</span></span></span></span>`;
 }
 
-const PLAIN = { sealed: "Sealed fun fact", opened: "Fun fact unsealed", open: "unseal" };
+const PLAIN = { run: (what: string) => `Building: ${what}`, sealed: "Sealed fun fact", opened: "Fun fact unsealed", open: "unseal" };
 const STYLES: Record<string, Style> = {
-  terminal: { scene: terminal, hues: [225, 12, 160, 270, 45, 320], root: "~", icon: "flag", tip: (f) => `root@course:~$ man ${f}`, findLooks: "a <code>flag{…}</code>",
+  terminal: { scene: terminal, hues: [225, 12, 160, 270, 45, 320], root: "~", icon: "flag", tip: (f) => `root@course:~$ man ${f}`, run: (what) => `root@course:~$ ./build ${what.replaceAll(" ", "-")}`, findLooks: "a <code>flag{…}</code>",
     sealed: "Encrypted fun fact", opened: "Fun fact decrypted", open: "decrypt", glyphs: "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&", rank: terminalRank },
   manuscript: { scene: manuscript, hues: [6, 215, 120, 290, 35, 180], root: "❧", icon: "feather", tip: (f) => `On ${f}`, findLooks: "a golden letter", ...PLAIN, glyphs: "abcdefghijklmnopqrstuvwxyz" },
   studio: { scene: studio, hues: [330, 200, 28, 265, 150, 0], root: "◐", icon: "leaf", tip: (f) => `About ${f}`, findLooks: "a small golden star", ...PLAIN, glyphs: "abcdefghijklmnopqrstuvwxyz●○◐" },
