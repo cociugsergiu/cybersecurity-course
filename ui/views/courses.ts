@@ -1,5 +1,6 @@
 // The library: every course on this computer, plans still being made, and the way to a new one.
 import { call, get, post } from "../app/api.js";
+import { passwordField, strongEnough } from "../components/password.js";
 import { view } from "../app/view.js";
 import { decryptJson, ENCRYPTED, encryptJson } from "../app/crypto.js";
 import { state } from "../app/state.js";
@@ -40,11 +41,10 @@ function transferCard(): string {
       <button type="button" class="quiet" data-export="course">Download the course to share</button></div>
     <p class="muted">A backup holds the plan and lessons with everything you did: progress, answers, notes, corrections, chat, boss fights and handed-in work. Keep it private. The course to share holds only the plan and the shared lessons, nothing about you.</p>
     <details class="lockbackup"><summary>Protect the backup with a password</summary>
-      <div class="row fields"><label class="field">Password<input type="password" data-backup-pass autocomplete="new-password" minlength="8"></label>
-      <label class="field">Repeat it<input type="password" data-backup-pass2 autocomplete="new-password"></label></div>
-      <p class="muted">The backup is locked in this browser before it is saved (AES-GCM). Without the password nobody can open it, and neither can you: a forgotten password cannot be recovered.</p></details>` : ""}
+      <div class="pwpair">${passwordField("Password", `data-backup-pass autocomplete="new-password"`, true)}${passwordField("Repeat it", `data-backup-pass2 autocomplete="new-password"`)}</div>
+      <p class="muted note">The backup is locked in this browser before it is saved (AES-GCM). Without the password nobody can open it, and neither can you: a forgotten password cannot be recovered.</p></details>` : ""}
     <label class="field">Bring in a course or a backup<input type="file" accept="application/json,.json" data-import></label>
-    <div class="row fields" data-unlock hidden><label class="field">This backup is locked. Password<input type="password" data-unlock-pass autocomplete="current-password"></label><button type="button" data-unlock-open>Open it</button></div>
+    <div class="row fields" data-unlock hidden>${passwordField("This backup is locked. Password", `data-unlock-pass autocomplete="current-password"`)}<button type="button" data-unlock-open>Open it</button></div>
     <p class="muted">It always becomes a new course next to the others. Nothing you have is replaced.</p>
     <p class="error" role="alert"></p></div>`;
 }
@@ -54,7 +54,7 @@ export async function exportCourse(kind: string): Promise<string | null> {
   const card = view.querySelector(".transfer");
   const pass = kind === "backup" ? card?.querySelector<HTMLInputElement>("[data-backup-pass]")?.value ?? "" : "";
   if (pass) {
-    if (pass.length < 8) return "Use a password of at least 8 characters, or leave it empty";
+    if (!strongEnough(pass)) return "The password does not meet every requirement yet. Leave it empty for a backup without one";
     if (pass !== card?.querySelector<HTMLInputElement>("[data-backup-pass2]")?.value) return "The two passwords differ";
   }
   let data = await get("export?kind=" + encodeURIComponent(kind));
