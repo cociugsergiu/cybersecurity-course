@@ -2,11 +2,25 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Space } from "../storage/space.ts";
-import { loadBonus } from "../storage/space.ts";
+import { loadBonus, loadWritten, writtenDir } from "../storage/space.ts";
 import type { Json } from "../types.ts";
+import { withDefaults } from "./pack.ts";
 import { emptyState, loadLesson, type Exercise, type ExState } from "./exercises.ts";
 
-export const loadCourse = async (s: Space): Promise<Json> => JSON.parse(await readFile(path.join(s.packDir, "course.json"), "utf8"));
+/**
+ * The plan, with defaults filled in. Sessions the app prepared itself (core/lessons/) are private to the learner and kept
+ * beside their progress in written.json; they are laid over the shared plan here, without changing it.
+ */
+export async function loadCourse(s: Space): Promise<Json> {
+  const course = withDefaults(JSON.parse(await readFile(path.join(s.packDir, "course.json"), "utf8")));
+  const written = (await loadWritten(s)).sessions;
+  for (const p of course.phases) {
+    const own = Object.entries(written).filter(([id]) => id.startsWith(p.id + "-s")).map(([id, entry]) => ({ ...(entry as Json), id, own: true }));
+    const shared = (p.plan ?? []).filter((e: Json) => e.lesson || !own.some((o) => o.id === e.id)); // a shared lesson always wins
+    p.plan = [...shared, ...own.filter((o) => !shared.some((e: Json) => e.id === o.id))];
+  }
+  return course;
+}
 
 export function validSessionIds(course: Json): Set<string> {
   const ids = new Set<string>();
@@ -23,7 +37,7 @@ export async function loadLessons(s: Space, course: Json): Promise<LessonInfo[]>
   for (const p of course.phases) for (const entry of p.plan ?? []) {
     if (!entry.lesson) continue;
     try {
-      const lesson = await loadLesson(s.packDir, entry.lesson);
+      const lesson = await loadLesson(entry.own ? writtenDir(s) : s.packDir, entry.lesson);
       const repeat = lesson.exercises.find((e) => seen.has(e.id)); // ids key the saved answers, so they must be unique in the whole course
       if (repeat) throw new Error(`exercise id ${repeat.id} is already used in another lesson`);
       lesson.exercises.forEach((e) => seen.add(e.id));

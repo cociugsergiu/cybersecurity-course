@@ -1,8 +1,10 @@
 // Bonus labs: the list, building a new one, and an open lab.
 import { call, get } from "../app/api.js";
+import { aiHelp, chatMentor, finds } from "../app/labels.js";
 import { lesson, openLesson } from "../app/open-lesson.js";
 import type { Screen } from "../app/screen.js";
 import { aiReady, state } from "../app/state.js";
+import { style } from "../app/theme.js";
 import { view } from "../app/view.js";
 import { desc, esc, pill } from "../components/html.js";
 import { icon } from "../components/icons.js";
@@ -10,31 +12,31 @@ import { inline, markdown } from "../components/markdown.js";
 import { scramble, typeOut } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
 import { labsUnlocked, perLab } from "../components/rank.js";
-import { fxRipple } from "../effects/index.js";
+import { fxRipple } from "../effects/stage.js";
 import { bonusBackground } from "../effects/page-background.js";
 
-const BUILD_STEPS = ["Scanning your past lessons", "Tracing your open gaps", "Picking a twist", "Digging through security history", "Hiding the answers on the server"];
+const buildSteps = () => ["Looking through your past lessons", "Tracing your open gaps", "Picking a twist", `Digging through the history of ${state.course.subject}`, "Hiding the answers"];
 
 export function viewBonus(): string {
   const b = state.bonus, flags = Number(state.progress.flagsFound) || 0, n = b.labs.length + 1;
   const labs = b.labs.map((l: any) => {
     const st = l.done >= l.total ? "done" : l.done ? "current" : "pending";
-    return `<a class="card excard" href="#bonus/${esc(l.id)}">${icon("flag")}<span class="stack"><h3>Lab ${esc(l.n)}: ${esc(l.title)}</h3>
+    return `<a class="card excard" href="#bonus/${esc(l.id)}">${icon(style.icon)}<span class="stack"><h3>Lab ${esc(l.n)}: ${esc(l.title)}</h3>
       <span class="muted">${esc(l.done)} of ${esc(l.total)} done · about ${esc(l.minutes)} minutes</span></span>${pill(st, st === "done" ? "Complete" : st === "current" ? "In progress" : "New")}</a>`;
   }).join("");
   let next: string;
   if (labsUnlocked() >= n) {
-    next = `<div class="card focus bonusmake"><p class="label">Unlocked with ${n * perLab()} flags</p><h2>Bonus lab ${n} is waiting</h2>
-      <p>It is written for you from your finished lessons and open knowledge gaps: a few quick exercises with a twist, and a fun fact from security history as the prize.</p>
+    next = `<div class="card focus bonusmake"><p class="label">Unlocked with ${n * perLab()} ${esc(finds())}</p><h2>Bonus lab ${n} is waiting</h2>
+      <p>It is written for you from your finished lessons and open knowledge gaps: a few quick exercises with a twist, and a true story from the history of ${esc(state.course.subject)} as the prize.</p>
       ${b.missing ? `<p class="muted">The tracker server needs a restart before it can build labs: press Ctrl+C where it runs, then <code>npm start</code>.</p>`
         : b.generating ? `<p class="muted">It is being built right now. Come back in a minute.</p>`
         : aiReady() ? `<div class="row"><button type="button" data-bonus-make>Build my lab</button><span class="error" role="alert"></span></div><p class="gen mono" aria-live="polite"></p>`
-        : `<p class="muted">The <code>claude</code> command was not found on this computer, so the app cannot build it. Ask your mentor in chat: “write bonus lab ${n}”.</p>`}</div>`;
+        : `<p class="muted">${aiHelp()}${chatMentor() ? ` Or ask your mentor in chat: “write bonus lab ${n}”.` : ""}</p>`}</div>`;
   } else {
-    next = `<div class="card"><h2>Next lab at ${n * perLab()} flags</h2><p class="muted">You have ${flags}. Flags appear now and then in the page background; click one before it fades.</p>
+    next = `<div class="card"><h2>Next lab at ${n * perLab()} ${esc(finds())}</h2><p class="muted">You have ${flags}. They appear now and then in the page background; click one before it fades.</p>
       <div class="meter"><span data-w="${((flags % perLab()) / perLab()) * 100}"></span></div></div>`;
   }
-  return `${pageHead([["bonus"]], "Bonus labs", desc("Rewards for the flags you find. Each is a short mission on what you have already studied, aimed at the topics that were shaky."))}
+  return `${pageHead([["bonus"]], "Bonus labs", desc(`Rewards for the ${finds()} you find. Each is a short mission on what you have already studied, aimed at the topics that were shaky.`))}
     <div class="stack">${next}${labs}</div>`;
 }
 
@@ -42,8 +44,9 @@ export async function buildBonus(button: HTMLButtonElement) {
   const card = button.closest(".card")!, status = card.querySelector<HTMLElement>(".gen")!, errorBox = card.querySelector<HTMLElement>(".error")!;
   button.disabled = true;
   errorBox.textContent = "";
+  const steps = buildSteps();
   let step = 0;
-  const show = () => { status.textContent = `> ${BUILD_STEPS[step++ % BUILD_STEPS.length]}…`; scramble(status, "01<>{}#$%&/\\=+"); };
+  const show = () => { status.textContent = `> ${steps[step++ % steps.length]}…`; scramble(status); };
   show();
   const timer = setInterval(show, 4000);
   const { data, error } = await call("bonusCreate", {});
@@ -53,9 +56,9 @@ export async function buildBonus(button: HTMLButtonElement) {
 }
 
 function funFact(data: any): string {
-  if (data.funFact) return `<div class="funfact open"><p class="label">${icon("bulb")} Fun fact decrypted</p><h3 data-ff-title>${esc(data.funFact.title)}</h3><p data-ff-text>${inline(data.funFact.text)}</p></div>`;
+  if (data.funFact) return `<div class="funfact open"><p class="label">${icon("bulb")} ${style.opened}</p><h3 data-ff-title>${esc(data.funFact.title)}</h3><p data-ff-text>${inline(data.funFact.text)}</p></div>`;
   const noise = Array.from({ length: 180 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("").replace(/(.{4})/g, "$1 ");
-  return `<div class="funfact locked"><p class="label">${icon("lock")} Encrypted fun fact</p><p class="cipher mono" aria-hidden="true">${noise}</p><p class="muted">Finish every exercise in this lab to decrypt it.</p></div>`;
+  return `<div class="funfact locked"><p class="label">${icon("lock")} ${style.sealed}</p><p class="cipher mono" aria-hidden="true">${noise}</p><p class="muted">Finish every exercise in this lab to ${style.open} it.</p></div>`;
 }
 
 export async function viewBonusLab(id: string): Promise<Screen> {
@@ -69,7 +72,7 @@ export async function viewBonusLab(id: string): Promise<Screen> {
   return { html, mounted: () => { openLesson(data); bonusBackground(id, Boolean(data.complete)); } };
 }
 
-// After an answer: when the last exercise of a bonus lab is finished, the fun fact decrypts in place.
+// After an answer: when the last exercise of a bonus lab is finished, the fun fact opens in place.
 export async function checkBonusFinished() {
   const current = lesson;
   if (!current?.session.startsWith("bonus-") || ![...current.exercises.values()].every((e: any) => e.status === "done" || e.status === "shown")) return;

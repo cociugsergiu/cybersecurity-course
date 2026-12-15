@@ -1,0 +1,8 @@
+/* A course with a hue of its own. Only the hue varies: lightness and chroma are fixed here, so text stays readable. */
+:root[data-tuned]{
+  --c-l:.485; --c-c:.095;
+  --c-1:oklch(var(--c-l) var(--c-c) var(--hue-1)); --c-2:oklch(var(--c-l) var(--c-c) var(--hue-2)); --c-3:oklch(var(--c-l) var(--c-c) var(--hue-3));
+  --c-4:oklch(var(--c-l) var(--c-c) var(--hue-4)); --c-5:oklch(var(--c-l) var(--c-c) var(--hue-5)); --c-6:oklch(var(--c-l) var(--c-c) var(--hue-6));
+  --accent:var(--c-1); --accent-ink:#ffffff; --seg-ink:#ffffff;
+}
+@media (prefers-color-scheme: dark){ :root[data-tuned]{--c-l:.78; --c-c:.095; --accent-ink:#0f1216; --seg-ink:#0f1216} }

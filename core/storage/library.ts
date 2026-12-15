@@ -5,6 +5,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { withDefaults } from "../domain/pack.ts";
 import { AppError } from "../errors.ts";
 import type { Json } from "../types.ts";
 import type { Space } from "./space.ts";
@@ -40,10 +41,10 @@ export async function newSpace(lib: Library, title: string): Promise<Space> {
 /** A short entry for the Courses page. A broken course is skipped, so one bad file cannot hide the rest. */
 export async function describe(s: Space): Promise<Json | null> {
   try {
-    const course = JSON.parse(await readFile(path.join(s.packDir, "course.json"), "utf8"));
+    const course = withDefaults(JSON.parse(await readFile(path.join(s.packDir, "course.json"), "utf8")));
     const progress = await readFile(path.join(s.dataDir, "progress.json"), "utf8").then(JSON.parse, () => ({}));
     return {
-      id: s.id, title: course.title, subject: course.subject ?? "", theme: course.theme ?? null,
+      id: s.id, title: course.title, subject: course.subject, style: course.theme.style, hue: course.theme.hue,
       sessions: course.phases.reduce((n: number, p: Json) => n + p.sessions, 0), done: Object.keys(progress.sessions ?? {}).length,
     };
   } catch (err: any) { console.error(`Skipping course ${s.id}: ${err.message}`); return null; }

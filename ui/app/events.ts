@@ -1,6 +1,7 @@
 // Clicks, typing and forms, caught once for the whole page and handed to the part they belong to.
 import { revealReference, reviewResult } from "../components/review.js";
 import { buildBonus } from "../views/bonus.js";
+import { openCourse } from "../views/courses.js";
 import { call, post } from "./api.js";
 import { debounce, exerciseSubmit, lesson, paintExercise } from "./open-lesson.js";
 import { refresh } from "./refresh.js";
@@ -20,10 +21,13 @@ view.addEventListener("input", (ev) => {
 });
 
 view.addEventListener("click", async (ev) => {
-  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make]");
+  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make],[data-open-course]");
   if (!t) return;
   if (t.dataset.bonusMake != null) {
     await buildBonus(t as HTMLButtonElement);
+  } else if (t.dataset.openCourse) {
+    const error = await openCourse(t.dataset.openCourse);
+    if (error) alert(error);
   } else if (t.dataset.reveal) {
     await revealReference(t);
   } else if (t.dataset.hint) {

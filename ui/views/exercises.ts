@@ -1,4 +1,4 @@
-import { KINDS } from "../app/labels.js";
+import { capital, kindShort, workKinds, kindName } from "../app/labels.js";
 import { slots, slotTitle, state } from "../app/state.js";
 import { EX_STATUS, TYPE_LABEL } from "../components/exercise.js";
 import { desc, esc, pill, statusText } from "../components/html.js";
@@ -18,11 +18,11 @@ export function viewExercises(): string {
     const mine = state.progress.exercises[ex.id] || {};
     const st = mine.status === "done" ? "done" : mine.status === "doing" ? "current" : "pending";
     rows.push(`<tr><td>${ex.url ? `<a href="${esc(ex.url)}" target="_blank" rel="noopener noreferrer">${esc(ex.title)}</a>` : esc(ex.title)}</td>
-      <td>${esc(KINDS[ex.kind] || ex.kind || "")}</td><td>Phase ${s.phase.n}</td><td>${pill(st, st === "current" ? "In progress" : statusText[st])}</td>
+      <td>${esc(kindName(ex.kind) || ex.kind || "")}</td><td>Phase ${s.phase.n}</td><td>${pill(st, st === "current" ? "In progress" : statusText[st])}</td>
       <td class="mono">${esc(mine.solution || "")}</td><td>${esc(mine.grade || "")}</td><td>${esc(mine.feedback || "")}</td></tr>`);
   }
   const body = rows.length
-    ? `<div class="card scroll"><h2>Build and break tasks</h2><table><thead><tr><th>Exercise</th><th>Kind</th><th>Phase</th><th>Status</th><th>Your solution</th><th>Grade</th><th>Feedback</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`
-    : `<div class="card"><h2>Build and break tasks</h2><p>None set yet. Each Build and Break session adds its larger tasks here, with your solution and its grade beside it.</p><p class="muted">The <a href="#roadmap">roadmap</a> lists what every phase will ask you to build and break.</p></div>`;
-  return `${pageHead([["lessons", "#lessons"], ["exercises"]], "Exercises", desc("Every exercise from your lessons, and the larger build and break tasks with your solutions and grades."))}${lessonTable}${body}`;
+    ? `<div class="card scroll"><h2>${esc(capital(workKinds()))} tasks</h2><table><thead><tr><th>Exercise</th><th>Kind</th><th>Phase</th><th>Status</th><th>Your solution</th><th>Grade</th><th>Feedback</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`
+    : `<div class="card"><h2>${esc(capital(workKinds()))} tasks</h2><p>None set yet. Each ${esc(kindShort("build"))} and ${esc(kindShort("break"))} session adds its larger tasks here, with your solution and its grade beside it.</p><p class="muted">The <a href="#roadmap">roadmap</a> lists what every phase will ask of you.</p></div>`;
+  return `${pageHead([["lessons", "#lessons"], ["exercises"]], "Exercises", desc(`Every exercise from your lessons, and the larger ${workKinds()} tasks with your solutions and grades.`))}${lessonTable}${body}`;
 }

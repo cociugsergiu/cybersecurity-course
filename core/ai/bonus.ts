@@ -8,7 +8,7 @@ import { bonusExercise, exerciseGuide, exerciseSchema } from "./exercise-shape.t
 import { fence } from "./fence.ts";
 import { I, list, obj, S } from "./schema.ts";
 
-const bonusSystem = (tag: string, course: Json, technical: boolean) => `You design one short bonus lab for a self-study ${course.subject ?? ""} course for ${course.audience ?? "self-learners"}.
+const bonusSystem = (tag: string, course: Json, technical: boolean) => `You design one short bonus lab for a self-study ${course.subject} course for ${course.audience}.
 The learner earned this lab by collecting hidden finds in the course app, so it should feel like a reward: quick, playful, and useful.
 
 What to make:
@@ -16,7 +16,7 @@ What to make:
 - A fun twist that frames the whole lab: a mission, a heist, a time-travel trip to a famous incident, an escape room, a detective case, a strange client. The story field sets the scene in 2 to 4 short paragraphs of Markdown, written to the learner as "you". Every exercise prompt continues the story.
 - Every exercise must be answerable from the listed material, with the story only as decoration. Be exact: one right answer for checked types, and rubric points that the prompt actually asks for.
 ${technical ? `- At most one hands-on step, where the learner runs a harmless, read-only command in their own terminal on macOS or Linux (use type output with expect patterns, or predict). Never anything destructive, never anything aimed at another system, never anything that needs sudo or installs software.
-` : ""}- funFact: one true, well-documented fact from the history of ${course.subject ?? "the subject"} connected to this lab's topic: a real incident, person, discovery or law, with its year. 3 to 5 sentences, ending with why it matters for this topic. Use only facts you are certain of. Invent nothing, quote no one. funFactTitle is a short headline for it.
+` : ""}- funFact: one true, well-documented fact from the history of ${course.subject} connected to this lab's topic: a real incident, person, discovery or law, with its year. 3 to 5 sentences, ending with why it matters for this topic. Use only facts you are certain of. Invent nothing, quote no one. funFactTitle is a short headline for it.
 - title: a short, catchy lab name.
 
 ${exerciseGuide(technical)}
@@ -28,7 +28,7 @@ export type BonusInput = { course: Json; n: number; studied: { title: string; to
 
 export async function writeBonus(ai: Ai, input: BonusInput): Promise<BonusLab> {
   const { tag } = fence();
-  const technical = input.course.technical !== false;
+  const technical = input.course.technical;
   const prompt = [
     `This is bonus lab number ${input.n}.`,
     `Material the learner has studied so far (lesson, then the topics its exercises tested):\n${input.studied.map((l) => `- ${l.title}${l.topics.length ? ": " + l.topics.join("; ") : ""}`).join("\n")}`,

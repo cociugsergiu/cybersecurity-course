@@ -8,7 +8,7 @@ For the AI mentor (Claude Code or similar) working with a learner in this reposi
 |---|---|---|
 | `course/` | `course.json` (the plan), `lessons/`, exercise specifications, lab setups, this file | Yes. Never put anything about a specific learner here. |
 | `my/` | `profile.md` (the learner's background, goals and preferences), `progress.json`, the learner's answers, write-ups, code, graded feedback, notes | No. Excluded from Git. |
-| `app/` | The local tracker (`npm start`, http://localhost:4310) | Yes |
+| `core/`, `server/`, `ui/` | The tracker app (`npm start`, http://localhost:4310) | Yes |
 
 `ROADMAP.md` at the root is the long-form description of the plan. `course/course.json` is what the app reads; keep the two in agreement.
 

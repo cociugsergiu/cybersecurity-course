@@ -1,18 +1,18 @@
 /* Cards, tiles, pills and meters. */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 .card.focus{border-left:4px solid var(--accent)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
 .tile b{font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
 .tile small{color:var(--muted);font-size:13px}
-.meter{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.meter{height:8px;border-radius:var(--r-pill);background:var(--line);overflow:hidden}
 .meter span{display:block;height:100%;background:var(--accent)}
 
-.pill{font-family:var(--mono);font-size:12px;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill{font-family:var(--label-font);font-size:12px;border-radius:var(--r-pill);padding:2px 10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .pill.current{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .pill.done{background:var(--ok-soft);border-color:var(--ok-soft);color:var(--ok)}
 .pill.warn{background:var(--warn-soft);border-color:var(--warn-soft);color:var(--warn)}
-.kind{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.kind{font-family:var(--label-font);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 
 ul.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 ul.tasks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
@@ -22,15 +22,15 @@ ul.tasks input:checked + span{color:var(--muted);text-decoration:line-through}
 details.card > summary{cursor:pointer;font-weight:600;color:var(--muted)}
 details.card[open] > summary{color:var(--ink)}
 .card > ul:not([class]),.card > ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
-ol.steps li::marker{font-family:var(--mono);color:var(--muted)}
-.card code{font-family:var(--mono);font-size:.92em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+ol.steps li::marker{font-family:var(--label-font);color:var(--muted)}
+.card code{font-family:var(--mono);font-size:.92em;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-xs);padding:0 4px}
 
 .card.unlocked{animation:unlock 1.6s ease-out}
 @keyframes unlock{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}100%{box-shadow:0 0 0 26px transparent}}
 
 /* Exercises, as a card in the Lessons list */
-a.card.excard{flex-direction:row;align-items:center;gap:16px;color:var(--ink);text-decoration:none;border-left:4px solid var(--accent);transition:border-color .2s, box-shadow .2s}
-a.card.excard:hover{border-color:var(--accent);box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 18%,transparent)}
+.card.excard{width:100%;text-align:left;font-weight:400;background:var(--surface);flex-direction:row;align-items:center;gap:16px;color:var(--ink);text-decoration:none;border-left:4px solid var(--accent);transition:border-color .2s, box-shadow .2s}
+.card.excard:hover{border-color:var(--accent);box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 18%,transparent)}
 .excard > .gi{width:30px;height:30px}
 .excard .stack{gap:2px;flex:1}
 .excard .go{display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;white-space:nowrap}
@@ -40,5 +40,4 @@ a.card.excard:hover{border-color:var(--accent);box-shadow:0 4px 18px color-mix(i
 .tile b{overflow-wrap:anywhere}
 .tile b[data-ticker="forecast"]{font-size:20px}
 
-[data-cat=found]{--cat:var(--c-found)} [data-cat=attack]{--cat:var(--c-attack)}
-[data-cat=defend]{--cat:var(--c-defend)} [data-cat=career]{--cat:var(--c-career)}
+[data-cat="1"]{--cat:var(--c-1)} [data-cat="2"]{--cat:var(--c-2)} [data-cat="3"]{--cat:var(--c-3)} [data-cat="4"]{--cat:var(--c-4)} [data-cat="5"]{--cat:var(--c-5)} [data-cat="6"]{--cat:var(--c-6)}

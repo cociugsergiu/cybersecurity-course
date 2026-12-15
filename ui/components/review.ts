@@ -2,7 +2,7 @@
 import { call } from "../app/api.js";
 import { dueGaps } from "../app/state.js";
 import { view } from "../app/view.js";
-import { fxRipple } from "../effects/index.js";
+import { fxRipple } from "../effects/stage.js";
 import { esc, pill } from "./html.js";
 import { scramble, typeOut } from "./motion.js";
 

@@ -3,7 +3,7 @@ import path from "node:path";
 import { config } from "../config.ts";
 import { today } from "../domain/dates.ts";
 import type { Json } from "../types.ts";
-import { loadJson, saveJson } from "./files.ts";
+import { loadJson, readJson, saveJson } from "./files.ts";
 
 export type Space = { id: string; packDir: string; dataDir: string };
 
@@ -22,3 +22,8 @@ export async function loadBonus(s: Space): Promise<Json> {
   if (!Array.isArray(b.labs)) b.labs = [];
   return b;
 }
+
+/** Sessions and lessons the app prepared for this learner: { sessions: { "p1-s3": { kind, title, tasks, lesson } } }. */
+export const writtenDir = (s: Space) => at(s, "written");
+export const loadWritten = async (s: Space): Promise<Json> => ({ version: 1, sessions: {}, ...(await readJson(at(s, "written/written.json"))) });
+export const saveWritten = (s: Space, d: Json) => saveJson(at(s, "written/written.json"), d);
