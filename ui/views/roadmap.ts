@@ -39,7 +39,7 @@ export function viewRoadmap(): string {
     </article>`;
   }).join("");
   const rp = realPace();
-  return `${pageHead([["roadmap"]], "Roadmap", desc(`All ${c.phases.length} phases on one track, with the milestones and your forecast finish. The background gets busier with every phase you scroll past.`), portfolioLink())}
+  return `${pageHead([["roadmap"]], "Roadmap", desc(`All ${c.phases.length} phases on one track, with the milestones and your forecast finish.`), portfolioLink())}
   <div class="card">
     <div class="row"><label for="pace">Planned pace</label><select id="pace" class="auto">${paceOptions}</select>
       <span class="muted" data-ticker="pace-note">${rp ? `Your real pace is ${rp.toFixed(1)} a week, and the forecast uses it.` : "The forecast switches to your real pace after about three weeks of logged sessions."}</span></div>

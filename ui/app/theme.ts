@@ -28,14 +28,15 @@ type Style = {
 };
 /** level counts finished phases; progress is how far the current phase is, 0 to 1. */
 export type RankInfo = { name: string; nextName: string | null; nextAt: number; level: number; top: number; progress: number };
-// Terminal: the rank is a user id on the course's machine. Every finished phase escalates it; the last one is root.
-const handle = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Terminal: a calm badge with a little of the console in it. It says plainly that this is a rank and which one, and its
+// bar fills as the current phase is done; every finished phase brings the next rank, the last one is Root.
 function terminalRank(r: RankInfo) {
-  const root = r.level >= r.top, uid = root ? 0 : 1000 + r.level, cells = 8, filled = root ? cells : Math.round(r.progress * cells);
-  const badge = `<span class="badge term${root ? " root" : ""}" data-pulse aria-label="Rank ${r.level + 1} of ${r.top + 1}: ${esc(r.name)}">`
-    + `<span aria-hidden="true"><span class="t-key">uid=</span>${uid}<span class="t-key">(</span><b data-ticker="rank">${esc(handle(r.name))}</b><span class="t-key">)</span>`
-    + `<span class="t-priv">${"▰".repeat(filled)}<span class="t-off">${"▱".repeat(cells - filled)}</span></span><i class="t-cur">${root ? "#" : "$"}</i></span></span>`;
-  const next = r.nextName ? `escalates at session ${r.nextAt} → <code>${esc(handle(r.nextName))}</code>` : "root shell obtained. Nothing left to escalate.";
+  const top = r.level >= r.top, cells = 8, filled = top ? cells : Math.round(r.progress * cells);
+  const toNext = top ? "" : `, ${Math.round(r.progress * 100)}% of the way to the next`;
+  const badge = `<span class="badge term${top ? " root" : ""}" data-pulse aria-label="Rank ${r.level + 1} of ${r.top + 1}: ${esc(r.name)}${toNext}">`
+    + `<span aria-hidden="true"><span class="t-key">Rank ${r.level + 1}</span><b data-ticker="rank">${esc(r.name)}</b>`
+    + `<span class="t-priv">${"▰".repeat(filled)}<span class="t-off">${"▱".repeat(cells - filled)}</span></span></span></span>`;
+  const next = r.nextName ? `Next rank, <b>${esc(r.nextName)}</b>, at session ${r.nextAt}` : "Top rank reached. Well done.";
   return { badge, next };
 }
 
