@@ -41,3 +41,4 @@ ol.steps li::marker{font-family:var(--label-font);color:var(--muted)}
 .tile b[data-ticker="forecast"]{font-size:20px}
 
 [data-cat="1"]{--cat:var(--c-1)} [data-cat="2"]{--cat:var(--c-2)} [data-cat="3"]{--cat:var(--c-3)} [data-cat="4"]{--cat:var(--c-4)} [data-cat="5"]{--cat:var(--c-5)} [data-cat="6"]{--cat:var(--c-6)}
+.transfer .row.wrap{flex-wrap:wrap}

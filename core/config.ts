@@ -37,6 +37,13 @@ export const config = {
   bonus: {
     findsPerLab: 20,
   },
+  /** Backups and shared courses: one JSON file per course (core/storage/transfer.ts). */
+  transfer: {
+    enabled: true,
+    maxBytes: 20 * 1024 * 1024,
+    maxFileBytes: 2 * 1024 * 1024,
+    maxFiles: 3000,
+  },
   /** "This is wrong" on an exercise: a checker reads the objection and corrects the exercise when the learner is right. */
   disputes: {
     enabled: true,

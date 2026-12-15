@@ -2,6 +2,7 @@
 import { APP_NAME, config } from "../../core/config.ts";
 import { planEstimates } from "../../core/ai/estimate.ts";
 import { describe, listSpaces, spaceFor } from "../../core/storage/library.ts";
+import { importCourse } from "../../core/storage/transfer.ts";
 import type { App } from "../../core/app.ts";
 import type { Json } from "../../core/types.ts";
 import type { AppContext, AppRoutes } from "../routes.ts";
@@ -36,6 +37,7 @@ export const appPost: AppRoutes = {
     return { id: s.id };
   },
   draftCreate: ({ app, body }) => app.planner.create(body),
+  importCourse: ({ app, body }) => importCourse(app.lib, body.file),
   async draftAccept({ app, body }) {
     const made = await app.planner.accept(body);
     await app.settings.change({ activeCourse: made.id });
