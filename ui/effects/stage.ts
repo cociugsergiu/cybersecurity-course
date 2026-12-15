@@ -85,10 +85,11 @@ function drawTile(dt: number) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const tRows = Math.ceil(h / ch);
   const tail = 0.9 - level * 0.4; // seconds a letter stays visible: shorter tails in a fast downpour
-  const rainHue = level < 0.5 ? 220 - level * 2 * 70 : 150 - (level - 0.5) * 2 * 105; // blue, then green, then gold
+  // Matrix green at every level; progress turns up its color, brightness and glow.
+  const rainHue = 138, sat = 40 + level * 60, glow = level * 9;
   const speed = 3 + level * 24; // rows per second
-  const alpha = (0.3 + level * 0.6);
-  const light = darkScheme.matches ? 64 : 40;
+  const alpha = 0.3 + level * 0.65;
+  const light = darkScheme.matches ? 42 + level * 22 : 30 + level * 8;
   for (let c = 0; c < heads.length; c++) {
     if (heads[c] < 0) {
       // An idle column starts a drop now and then; far more often at a high level.
@@ -98,16 +99,20 @@ function drawTile(dt: number) {
     const before = Math.floor(heads[c]);
     heads[c] += speed * dt * (0.6 + ((c * 7) % 5) / 6);
     const row = Math.floor(heads[c]);
-    if (row !== before) tile.glyphs.push({ x: c * cw, y: row * ch, text: scene.tile.glyphs[rnd(scene.tile.glyphs.length)], hue: rainHue + ((c * 13) % 30) - 15, age: 0 });
+    if (row !== before) tile.glyphs.push({ x: c * cw, y: row * ch, text: scene.tile.glyphs[rnd(scene.tile.glyphs.length)], hue: rainHue + ((c * 7) % 10) - 5, age: 0 });
     if (row > tRows) heads[c] = -1;
   }
   // A clean frame, then every letter still alive, the newest brightest.
   ctx.clearRect(0, 0, w, h);
   tile.glyphs = tile.glyphs.filter((g) => (g.age += dt) < tail);
+  ctx.shadowColor = `hsla(${rainHue}, 100%, 55%, ${0.35 + level * 0.5})`;
+  ctx.shadowBlur = glow;
   for (const g of tile.glyphs) {
-    ctx.fillStyle = `hsla(${g.hue}, 85%, ${light}%, ${alpha * (1 - g.age / tail)})`;
+    const head = g.age < 0.07; // the newest letter of a drop is the brightest, almost white
+    ctx.fillStyle = `hsla(${g.hue}, ${head ? sat * 0.6 : sat}%, ${head ? Math.min(92, light + 28) : light}%, ${alpha * (1 - g.age / tail)})`;
     ctx.fillText(g.text, g.x, g.y);
   }
+  ctx.shadowBlur = 0;
 }
 
 function tick(now: number) {
