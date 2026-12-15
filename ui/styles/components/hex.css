@@ -1,0 +1,62 @@
+/* Hex, the mentor (components/hex.ts). His own palette, on a dark disc, so he reads the same in every theme. */
+.hex{--hx-ink:#0f1226;--hx-coat:#1d2147;--hx-neon:#3df5ff;--hx-pink:#ff3ea5;--hx-skin:#efc7a2;--hx-shade:#d9a983;
+  display:inline-block;flex:none;width:36px;height:36px;line-height:0}
+.hex svg{width:100%;height:100%;overflow:visible}
+.hex-s{width:24px;height:24px} .hex-l{width:44px;height:44px}
+.hx-disc{fill:var(--hx-ink)}
+.hx-coat{fill:var(--hx-coat)}
+.hx-trim{fill:none;stroke:var(--hx-neon);stroke-width:1.4;stroke-linejoin:round}
+.hx-neck,.hx-skin{fill:var(--hx-skin)}
+.hx-neck{fill:var(--hx-shade)}
+.hx-shade{fill:var(--hx-shade);opacity:.8}
+.hx-shave{stroke:#7a5a48;stroke-width:.8;stroke-linecap:round;opacity:.7}
+.hx-hair{fill:var(--hx-pink);stroke:#c71f7c;stroke-width:.8;stroke-linejoin:round}
+.hx-visor{fill:#090b18;stroke:#2a2f5a;stroke-width:1}
+.hx-g0{stop-color:#3df5ff;stop-opacity:.25} .hx-g1{stop-color:#ff3ea5;stop-opacity:.22}
+.hx-eye{fill:var(--hx-neon);transform-box:fill-box;transform-origin:center}
+.hx-scan{fill:#ffffff;opacity:.55}
+.hx-circuit{fill:none;stroke:var(--hx-neon);stroke-width:1;stroke-linecap:round;opacity:.85}
+.hx-node{fill:var(--hx-neon)}
+.hx-mouth{fill:none;stroke:#6b3a2c;stroke-width:1.5;stroke-linecap:round}
+.hx-jaw{fill:#6b3a2c;opacity:0;transform-box:fill-box;transform-origin:center}
+.hx-antenna{fill:none;stroke:#8a90c0;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.hx-led{fill:var(--hx-pink)}
+.hx-collar{fill:#272c5e}
+.hx-hairlight{fill:none;stroke:#ff9fd2;stroke-width:1;stroke-linecap:round;opacity:.8}
+.hx-ear{fill:var(--hx-shade)}
+.hx-ring{fill:none;stroke:var(--hx-neon);stroke-width:1}
+.hx-brow{fill:none;stroke:#3a2420;stroke-width:1.6;stroke-linecap:round}
+.hx-tattoo{fill:none;stroke:var(--hx-pink);stroke-width:.9;stroke-linejoin:round;opacity:.9}
+.hx-dimple{stroke:#6b3a2c;stroke-width:1;stroke-linecap:round;opacity:.6}
+
+/* Alive: a slow bob, a visor scan, a blink every few seconds, a blinking light, and a short glitch now and then. */
+.hx-head{animation:hxbob 3.2s ease-in-out infinite}
+.hx-scan{animation:hxscan 2.6s cubic-bezier(.5,0,.5,1) infinite}
+.hx-eye{animation:hxblink 4.6s infinite}
+.hx-eye-r{animation-delay:.04s}
+.hx-led{animation:hxled 1.4s steps(1) infinite}
+.hx-brow{animation:hxbrow 5.3s ease-in-out infinite}
+.hex svg{animation:hxglitch 7s infinite}
+@keyframes hxbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px)}}
+@keyframes hxscan{0%{transform:translateX(0)}55%,100%{transform:translateX(46px)}}
+@keyframes hxblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes hxbrow{0%,80%,100%{transform:none}84%,90%{transform:translateY(-1.2px)}}
+@keyframes hxled{0%{opacity:1}50%{opacity:.25}}
+@keyframes hxglitch{
+  0%,93%,100%{transform:none;filter:none}
+  94%{transform:translate(-1.5px,.5px) skewX(-6deg);filter:drop-shadow(2px 0 0 #ff3ea5) drop-shadow(-2px 0 0 #3df5ff)}
+  95.5%{transform:translate(1.5px,-.5px) skewX(5deg);filter:drop-shadow(-2px 0 0 #ff3ea5) drop-shadow(2px 0 0 #3df5ff)}
+  97%{transform:none;filter:none}}
+
+/* Writing a reply: he talks, his eyes glow brighter and the scan runs faster. */
+.hex.talking :is(.hx-mouth,.hx-dimple){opacity:0}
+.hex.talking .hx-jaw{opacity:1;animation:hxtalk .32s ease-in-out infinite alternate}
+.hex.talking .hx-scan{animation-duration:1.1s}
+.hex.talking .hx-eye{filter:drop-shadow(0 0 2px var(--hx-neon))}
+@keyframes hxtalk{from{transform:scaleY(.35)}to{transform:scaleY(1.25)}}
+
+/* Pointing at the chat button: he looks up and his light stays on. */
+.chattoggle:hover .hx-head{animation-duration:1.2s}
+.chattoggle:hover .hx-led{animation:none;opacity:1}
+
+@media (prefers-reduced-motion: reduce){.hex *,.hex svg{animation:none !important}}
