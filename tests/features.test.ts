@@ -150,6 +150,9 @@ test("the mentor chat knows the open lesson but no unfinished answer, keeps its 
   assert.ok(added.progress.gaps.some((g: any) => g.topic === "Hash lengths" && g.source === "chat"));
   assert.equal((await app.post("chatGap", { message: reply.id })).status, 409);
   assert.equal((await app.get("/api/chat")).data.messages.length, 4);
+  // A reply that points at the flawed line of an unfinished exercise is turned down.
+  assert.equal((await app.post("chatSend", { text: "LEAK-BUG which line is it?", session: "p0-s1" })).status, 503);
+  assert.equal((await app.get("/api/chat")).data.messages.length, 4); // nothing saved
   assert.deepEqual((await app.post("chatClear", {})).data.messages, []);
 });
 
