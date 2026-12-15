@@ -56,23 +56,7 @@
       "what": "Attack a lab target, write up the flaw and the fix, take a closing quiz."
     }
   },
-  "ranks": [
-    "Newcomer",
-    "Threat modeler",
-    "Shell native",
-    "Packet reader",
-    "Web breaker",
-    "Cipher smith",
-    "Identity guard",
-    "Machine whisperer",
-    "Binary breaker",
-    "Network cartographer",
-    "Operator",
-    "Detection engineer",
-    "Cloud warden",
-    "Risk translator",
-    "Practitioner"
-  ],
+  "ranks": ["Guest", "Recon rookie", "Shell jockey", "Packet sniffer", "Web breaker", "Cipher cracker", "Token forger", "Bit wrangler", "Exploit dev", "Man in the middle", "Red teamer", "Threat hunter", "Cloud breaker", "Risk whisperer", "Root"],
   "rules": [
     "Attack only your own lab, practice platforms, or targets that gave written permission."
   ],

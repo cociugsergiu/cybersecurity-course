@@ -1,21 +1,27 @@
 // The game layer: rank, finds and the way to the bonus labs. All of it is derived from the progress data.
 import { capital, finds, ranks } from "../app/labels.js";
 import { phaseDone, state } from "../app/state.js";
-import { style } from "../app/theme.js";
+import { style, type RankInfo } from "../app/theme.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
 import { motionOK } from "./motion.js";
 
-// The rank rises each time a whole phase is behind you.
+// The rank rises each time a whole phase is behind you. The style draws the badge (app/theme.ts); this is the plain one.
 export function rankLine(): string {
   const phases = state.course.phases, names = ranks();
   const finished = phases.filter((p: any) => phaseDone(p) >= p.sessions).length;
   // The next rank arrives with the last session of the first phase that is still unfinished.
-  let upTo = 0, nextAt = 0;
-  for (const p of phases) { upTo += p.sessions; if (phaseDone(p) < p.sessions) { nextAt = upTo; break; } }
+  let upTo = 0, nextAt = 0, progress = 1;
+  for (const p of phases) { upTo += p.sessions; if (phaseDone(p) < p.sessions) { nextAt = upTo; progress = phaseDone(p) / p.sessions; break; } }
+  const top = names.length - 1, level = Math.min(finished, top);
+  const info: RankInfo = { name: names[level], nextName: nextAt && level < top ? names[level + 1] : null, nextAt, level, top, progress };
+  const drawn = style.rank?.(info) ?? {
+    badge: `<span class="badge" data-ticker="rank">${esc(info.name)}</span>`,
+    next: info.nextName ? `Next rank at session ${nextAt}: ${esc(info.nextName)}` : "Top rank reached",
+  };
   const flags = Number(state.progress.flagsFound) || 0;
-  return `<p class="rank"><span class="badge" data-ticker="rank">${esc(names[Math.min(finished, names.length - 1)])}</span>
-    <span class="muted" data-ticker="rank-next">${nextAt ? `Next rank at session ${nextAt}: ${esc(names[Math.min(finished + 1, names.length - 1)])}` : "Top rank reached"}</span>
+  return `<p class="rank">${drawn.badge}
+    <span class="muted" data-ticker="rank-next">${drawn.next}</span>
     ${motionOK() || flags ? flagsLine(flags) : ""}</p>`;
 }
 
