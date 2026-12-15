@@ -1,0 +1,8 @@
+#!/usr/bin/env node
+// Stands in for the claude command: returns whatever FAKE_CLAUDE_REPLY holds, or a "correct" assessment.
+let input = "";
+process.stdin.on("data", (c) => (input += c)).on("end", () => {
+  const reply = process.env.FAKE_CLAUDE_REPLY ? JSON.parse(process.env.FAKE_CLAUDE_REPLY)
+    : { verdict: input.includes("WRONG") ? "incorrect" : "correct", feedback: "f", reteach: "r", followUp: "follow?", gapTopic: "gap topic", covered: input.includes("WRONG") ? [] : [0, 1] };
+  console.log(JSON.stringify({ is_error: false, structured_output: reply, usage: { input_tokens: 10, output_tokens: 5 }, total_cost_usd: 0.01 }));
+});
