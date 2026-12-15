@@ -1,0 +1,17 @@
+.rank .flags{cursor:help;border-bottom:1px dashed var(--line);outline-offset:4px}
+.bonusbtn{display:inline-flex;align-items:center;gap:6px;padding:3px 12px 3px 8px;border-radius:var(--r-pill);font-family:var(--label-font);font-size:12.5px;font-weight:600;text-decoration:none;
+  color:var(--prize-ink);background:linear-gradient(100deg,var(--prize),var(--prize-2));box-shadow:0 0 0 0 rgb(var(--prize-glow) / .7);animation:beacon 1.4s ease-in-out infinite}
+.bonusbtn .gi{width:15px;height:15px;stroke:var(--prize-ink)}
+.bonusbtn:hover{filter:brightness(1.08)}
+.bonusbtn.fresh{animation:beacon 1.4s ease-in-out infinite,pop .7s}
+@keyframes beacon{0%,100%{box-shadow:0 0 0 0 rgb(var(--prize-glow) / .65);filter:brightness(1)}50%{box-shadow:0 0 0 7px rgb(var(--prize-glow) / 0),0 0 18px rgb(var(--prize-glow-2) / .7);filter:brightness(1.18)}}
+
+/* ---------- bonus labs ---------- */
+.bonusmake .gen{color:var(--accent);min-height:1.5em;font-size:14px}
+.funfact{border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.funfact .label{display:flex;align-items:center;gap:8px}
+.funfact .gi{width:18px;height:18px}
+.funfact.locked{border:1px dashed var(--line);background:var(--bg)}
+.funfact .cipher{color:var(--muted);font-size:12.5px;letter-spacing:.5px;word-break:break-all;opacity:.7;user-select:none}
+.funfact.open{background:color-mix(in srgb,var(--prize) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--prize-line) 55%,var(--line))}
+.funfact.open .gi{stroke:var(--prize-icon)}

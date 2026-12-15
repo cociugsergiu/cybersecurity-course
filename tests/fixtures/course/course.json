@@ -1,0 +1,4 @@
+{"title":"Fixture course","revision":1,"sessionHours":2,"defaultPace":3,"categories":{"found":"Foundations"},"milestones":[],
+"phases":[{"n":0,"id":"p0","slug":"00-basics","category":"found","name":"Basics","sessions":3,"why":"w","understand":["u"],"build":["b"],"break":["k"],"checkpoint":"c",
+"plan":[{"id":"p0-s1","kind":"understand","title":"First lesson","tasks":["Read"],"lesson":"lessons/00-basics/01-first.md","exercises":[]},
+{"id":"p0-s2","kind":"understand","title":"Second lesson","tasks":["Read"],"lesson":"lessons/00-basics/02-second.md","exercises":[]}]}]}

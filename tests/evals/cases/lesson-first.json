@@ -1,0 +1,5 @@
+{"kind":"lesson","about":"Write the first study session of a phase, with exercises.",
+ "input":{"course":{"title":"From web developer to security practitioner","subject":"cybersecurity","audience":"a web developer moving into security","examplesFrom":"web development and everyday IT","technical":true},"phase":{"name":"Orientation","why":"Start thinking like a defender and an attacker.","understand":["the security mindset","threat models"],"build":["a threat model of your own project"],"break":["spot the flaws in a login form"],"checkpoint":"a threat model of a small web shop"},
+  "k":1,"profile":"Five years of web development with JavaScript and PostgreSQL."},
+ "checks":[{"path":"kind","equals":"understand"},{"path":"sections","minItems":3}],
+ "rubric":["The text teaches with complete explanations, not an outline","Examples come from web development","Every exercise can be answered from the lesson text","Every checked exercise has exactly one defensible right answer","There are at least six exercises of more than one type"]}
