@@ -22,7 +22,13 @@ export function createApp(options: { packDir: string; dataDir: string; key?: str
   const lib = { packDir: options.packDir, dataDir: options.dataDir };
   const settings = settingsStore(options.dataDir, { claudeCommand: true });
   let key = options.key || null;
-  const ai = createAi({ key: () => key, settings: settings.read, onUsage: settings.count });
+  const ai = createAi({
+    key: () => key, settings: settings.read, onUsage: settings.count,
+    allowed: async () => {
+      const b = await settings.budget();
+      return b.over ? `this month's AI budget of $${b.limit.toFixed(2)} is used up ($${b.spent.toFixed(2)} so far). Raise it in Settings, or allow AI for the rest of today there` : null;
+    },
+  });
   return {
     lib, ai, settings, planner: createPlanner(lib, ai), lessons: createLessonDesk(ai, async () => (await settings.read()).prepareAhead),
     hasKey: () => Boolean(key),

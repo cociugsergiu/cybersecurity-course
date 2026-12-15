@@ -38,7 +38,7 @@ export type Ai = { ask(a: Ask): Promise<Reply>; status(): Promise<AiStatus> };
 
 /** A failure worth explaining. kind lets the app tell "fix your key" from "try again". */
 export class AiError extends Error {
-  kind: "setup" | "busy" | "network" | "reply" | "declined" | "stopped";
+  kind: "setup" | "busy" | "network" | "reply" | "declined" | "stopped" | "budget";
   constructor(kind: AiError["kind"], message: string) { super(message); this.kind = kind; }
 }
 

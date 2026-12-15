@@ -28,7 +28,7 @@ view.addEventListener("input", (ev) => {
 });
 
 view.addEventListener("click", async (ev) => {
-  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make],[data-open-course],[data-draft-accept],[data-draft-stop],[data-draft-resume],[data-draft-remove],[data-write-session],[data-stop-session],[data-work-hint],[data-export],[data-unlock-open]");
+  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make],[data-open-course],[data-draft-accept],[data-draft-stop],[data-draft-resume],[data-draft-remove],[data-write-session],[data-stop-session],[data-work-hint],[data-export],[data-unlock-open],[data-allow-today]");
   if (!t) return;
   if (t.dataset.bonusMake != null) {
     await buildBonus(t as HTMLButtonElement);
@@ -42,6 +42,11 @@ view.addEventListener("click", async (ev) => {
     (t as HTMLButtonElement).disabled = false;
     const box = t.closest(".row")?.querySelector<HTMLElement>(".error");
     if (error && box) box.textContent = error;
+  } else if (t.matches("[data-allow-today]")) {
+    const err = await post("settings", { allowToday: true });
+    const box = t.closest("form")?.querySelector<HTMLElement>(".error");
+    if (err && box) box.textContent = err;
+    else { await load(); await refresh(); }
   } else if (t.matches("[data-unlock-open]")) {
     (t as HTMLButtonElement).disabled = true;
     const box = t.closest(".transfer")?.querySelector<HTMLElement>(".error");
@@ -134,6 +139,9 @@ view.addEventListener("submit", async (ev) => {
     return;
   } else if (form.dataset.form === "settings") {
     err = await post("settings", { engine: data.engine, model: data.model, claudeCommand: data.claudeCommand != null, economy: data.economy != null, prepareAhead: data.prepareAhead != null });
+    if (!err) await load();
+  } else if (form.dataset.form === "budget") {
+    err = await post("settings", { monthlyBudget: Number(data.monthlyBudget || 0) });
     if (!err) await load();
   }
   if (button) button.disabled = false;

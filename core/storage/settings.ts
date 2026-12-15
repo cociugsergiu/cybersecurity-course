@@ -7,11 +7,14 @@ import { AppError } from "../errors.ts";
 import type { Json } from "../types.ts";
 import { locked, readJson, saveJson } from "./files.ts";
 
-export type Settings = AiSettings & { activeCourse: string; prepareAhead: boolean };
+export type Settings = AiSettings & { activeCourse: string; prepareAhead: boolean; monthlyBudget: number; budgetAllowedUntil: string };
+
+/** The month a cost is counted in, by this computer's calendar. */
+export const monthOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
 export function settingsStore(dataDir: string, defaults: { claudeCommand: boolean }) {
   const file = path.join(dataDir, "settings.json"), usageFile = path.join(dataDir, "usage.json");
-  const read = async (): Promise<Settings> => ({ engine: "auto", model: "", activeCourse: "", claudeCommand: defaults.claudeCommand, economy: true, prepareAhead: true, ...(await readJson(file)) });
+  const read = async (): Promise<Settings> => ({ engine: "auto", model: "", activeCourse: "", claudeCommand: defaults.claudeCommand, economy: true, prepareAhead: true, monthlyBudget: 0, budgetAllowedUntil: "", ...(await readJson(file)) });
   return {
     read,
     /** Applies the known fields of a change, each one checked. */
@@ -33,16 +36,29 @@ export function settingsStore(dataDir: string, defaults: { claudeCommand: boolea
         if (typeof body[flag] !== "boolean") throw new AppError(400, `${flag} must be true or false`);
         next[flag] = body[flag];
       }
+      if (body.monthlyBudget !== undefined) {
+        const n = Number(body.monthlyBudget);
+        if (!Number.isFinite(n) || n < 0 || n > 100_000) throw new AppError(400, "The budget must be a number of dollars, or 0 for none");
+        next.monthlyBudget = Math.round(n * 100) / 100;
+      }
+      if (body.allowToday === true) { const end = new Date(); end.setHours(23, 59, 59, 999); next.budgetAllowedUntil = end.toISOString(); }
       if (body.activeCourse !== undefined) next.activeCourse = String(body.activeCourse);
       await saveJson(file, next);
       return next;
     }),
     usage: async (): Promise<Usage> => ({ ...noUsage(), ...((await readJson(usageFile))?.total ?? {}) }),
+    /** This month's spending against the budget. over: no new requests may start (unless allowed for today). */
+    budget: async () => {
+      const s = await read(), spent = Number((await readJson(usageFile))?.months?.[monthOf()]) || 0, limit = s.monthlyBudget;
+      const allowed = Boolean(s.budgetAllowedUntil) && Date.parse(s.budgetAllowedUntil) > Date.now();
+      return { limit, spent, share: limit > 0 ? spent / limit : 0, warn: limit > 0 && spent >= limit * config.budget.warnAt, over: limit > 0 && spent >= limit && !allowed, allowedToday: allowed };
+    },
     /** Use per kind of request, with how many requests there were. */
     byPurpose: async (): Promise<Record<string, Usage & { calls?: number }>> => (await readJson(usageFile))?.byPurpose ?? {},
     count: (purpose: string, u: Usage) => locked(async () => {
-      const all = { total: noUsage(), byPurpose: {} as Record<string, Usage & { calls?: number }>, ...(await readJson(usageFile)) };
+      const all: Json = { total: noUsage(), byPurpose: {} as Record<string, Usage & { calls?: number }>, ...(await readJson(usageFile)) };
       all.total = addUsage(all.total, u);
+      all.months = { ...all.months, [monthOf()]: (Number(all.months?.[monthOf()]) || 0) + (Number(u.cost) || 0) };
       const before = all.byPurpose[purpose] ?? noUsage();
       all.byPurpose[purpose] = { ...addUsage(before, u), calls: (Number(before.calls) || 0) + 1 }; // calls: for averages in estimates
       await saveJson(usageFile, all);

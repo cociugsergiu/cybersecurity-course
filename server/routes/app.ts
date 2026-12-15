@@ -9,13 +9,13 @@ import type { AppContext, AppRoutes } from "../routes.ts";
 
 /** Never includes the key, only whether there is one. */
 export async function appInfo(app: App): Promise<Json> {
-  const [settings, ai, usage, spaces, drafts, seen] = await Promise.all([app.settings.read(), app.ai.status(), app.settings.usage(), listSpaces(app.lib), app.planner.list(), app.settings.byPurpose()]);
+  const [settings, ai, usage, spaces, drafts, seen, budget] = await Promise.all([app.settings.read(), app.ai.status(), app.settings.usage(), listSpaces(app.lib), app.planner.list(), app.settings.byPurpose(), app.settings.budget()]);
   const strong = settings.model || config.ai.model;
   return {
     name: APP_NAME,
     settings: { engine: settings.engine, model: settings.model, claudeCommand: settings.claudeCommand, economy: settings.economy, prepareAhead: settings.prepareAhead }, models: config.ai.models,
     fastModel: config.ai.fastModel, planCost: planEstimates(seen, { strong, fast: config.ai.fastModel, economy: settings.economy }),
-    ai: { ...ai, hasKey: app.hasKey() }, usage,
+    ai: { ...ai, hasKey: app.hasKey() }, usage, budget,
     limits: config.planner.text,
     /** Optional parts of the app, each switched in core/config.ts. The page hides what is off. */
     features: { boss: config.boss.enabled, chat: config.chat.enabled, warmup: config.warmup.enabled, skills: config.skills.enabled, collection: config.collection.enabled, disputes: config.disputes.enabled, transfer: config.transfer.enabled }, drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
@@ -29,8 +29,8 @@ export const appGet: AppRoutes = {
 
 export const appPost: AppRoutes = {
   async settings({ app, body }) {
-    const { engine, model, claudeCommand, economy, prepareAhead } = body;
-    await app.settings.change({ engine, model, claudeCommand, economy, prepareAhead });
+    const { engine, model, claudeCommand, economy, prepareAhead, monthlyBudget, allowToday } = body;
+    await app.settings.change({ engine, model, claudeCommand, economy, prepareAhead, monthlyBudget, allowToday });
     return appInfo(app);
   },
   async openCourse({ app, body }) {
