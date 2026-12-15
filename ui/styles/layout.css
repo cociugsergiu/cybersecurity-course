@@ -1,17 +1,20 @@
 /* The frame of every page: menu, main column and page header. */
 /* The page is centered. The menu is a rail of icons floating to its left, level with the top of the page's content
-   (nav.ts sets its top). Labels show in the tooltip. Folded (body.navmin), only the chevron is left. */
-body{--navw:54px;--gap:14px;--padx:36px;--side:calc(var(--navw) + var(--gap) + 16px - var(--padx) + 16px); /* the rail sits --gap from the cards' edge */
+   (nav.ts follows it while scrolling; --navtop is the same place before any script runs, so nothing moves on load).
+   Labels show in the tooltip. Folded (html.navmin, set by boot.ts before the first paint), only the chevron is left. */
+html{scrollbar-gutter:stable} /* the page is as wide with or without a scroll bar, so it does not shift once content arrives */
+body{--navw:54px;--gap:14px;--padx:36px;--padtop:32px;--headh:152px;--rowgap:26px;--navtop:calc(var(--padtop) + var(--headh) + var(--rowgap));--side:calc(var(--navw) + var(--gap) + 16px - var(--padx) + 16px); /* the rail sits --gap from the cards' edge */
   --mainw:min(1020px, 100% - var(--side) - 16px);--mainx:max(var(--side), (100% - var(--mainw)) / 2)}
 .shell{min-height:100%}
-nav{position:fixed;top:24px;left:calc(var(--mainx) + var(--padx) - var(--navw) - var(--gap));width:var(--navw);z-index:5;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;
+nav{position:fixed;top:var(--navtop);left:calc(var(--mainx) + var(--padx) - var(--navw) - var(--gap));width:var(--navw);z-index:5;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:0 8px 28px rgb(var(--shadow) / .09)}
 .navtoggle{display:grid;place-items:center;width:40px;height:30px;padding:0;border-radius:var(--r);background:transparent;border:1px solid transparent;color:var(--muted)}
 .navtoggle:hover{background:var(--bg);color:var(--ink)}
 .navtoggle .ni{transition:transform .22s ease}
-body.navmin .navtoggle .ni{transform:rotate(180deg)}
-.navlinks{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:2px;padding-top:6px;border-top:1px solid var(--line);animation:navin .22s ease}
-body.navmin .navlinks{display:none}
+html.navmin .navtoggle .ni{transform:rotate(180deg)}
+.navlinks{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:2px;padding-top:6px;border-top:1px solid var(--line)}
+html.navopened .navlinks{animation:navin .22s ease} /* only when opened by hand, never on load */
+html.navmin .navlinks{display:none}
 @keyframes navin{from{opacity:0;transform:translateY(-8px)}}
 nav a{display:grid;place-items:center;width:40px;height:38px;border-radius:var(--r);color:var(--muted);text-decoration:none}
 nav a:hover{background:var(--bg);color:var(--accent)}
@@ -20,12 +23,12 @@ nav a .nl{display:none}
 nav a.sep{position:relative;margin-top:9px}
 nav a.sep::before{content:"";position:absolute;top:-6px;left:6px;right:6px;border-top:1px solid var(--line)}
 .ni{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-main{padding:32px var(--padx) 72px;width:var(--mainw);margin:0 0 0 var(--mainx);display:flex;flex-direction:column;gap:26px;outline:none}
+main{padding:var(--padtop) var(--padx) 72px;width:var(--mainw);margin:0 0 0 var(--mainx);display:flex;flex-direction:column;gap:var(--rowgap);outline:none}
 @media (prefers-reduced-motion: reduce){.navtoggle .ni{transition:none}.navlinks{animation:none}}
 @media (max-width:760px){
   nav{position:sticky;top:0 !important;left:auto;width:auto;border-radius:0;border-width:0 0 1px;box-shadow:none;padding:8px}
   .navtoggle,nav .ctip{display:none}
-  .navlinks,body.navmin .navlinks{display:flex;flex-direction:row;flex-wrap:wrap;margin:0;padding:0;border:0;animation:none}
+  .navlinks,html.navmin .navlinks{display:flex;flex-direction:row;flex-wrap:wrap;margin:0;padding:0;border:0;animation:none}
   nav a{display:flex;gap:8px;width:auto;height:auto;padding:7px 9px;font-size:15px;color:var(--ink)}
   nav a .nl{display:inline}
   nav a.sep{margin-top:0} nav a.sep::before{display:none}
@@ -44,7 +47,7 @@ nav a.guide:hover .needle{animation-duration:1.2s}
 /* ---------- page header: identical height on every page ----------
    Rows: path 20px, title 38px (one line), description 44px (two lines, clamped). Only on a phone may it grow. */
 /* Frosted glass, so the header stays readable while the background moves behind it and still shows through. */
-.pagehead{display:flex;align-items:center;gap:24px;height:152px;flex:none;padding:15px 22px;border-radius:var(--r-l);
+.pagehead{display:flex;align-items:center;gap:24px;height:var(--headh);flex:none;padding:15px 22px;border-radius:var(--r-l);
   background:color-mix(in srgb,var(--surface) 60%,transparent);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
   -webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25)}
 @media (prefers-reduced-transparency: reduce){.pagehead{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
