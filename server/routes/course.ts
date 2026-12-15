@@ -6,6 +6,7 @@ import { today } from "../../core/domain/dates.ts";
 import { publicView, status } from "../../core/domain/exercises.ts";
 import { actions, completeFinishedSessions } from "../../core/domain/progress.ts";
 import { workDraft, workHint, workSubmit, workView } from "../../core/lessons/work.ts";
+import { dispute } from "../../core/lessons/dispute.ts";
 import { AppError } from "../../core/errors.ts";
 import { locked } from "../../core/storage/files.ts";
 import { loadAnswers, loadBonus, loadProgress, saveProgress, type Space } from "../../core/storage/space.ts";
@@ -61,4 +62,5 @@ export const coursePost: Routes = {
   workHint: ({ space, body }) => workHint(space, body),
   workDraft: ({ space, body }) => workDraft(space, body),
   bonusCreate: ({ space, app }) => createBonus(space, app.ai),
+  dispute: ({ space, body, app }) => dispute(space, body, app.ai),
 };

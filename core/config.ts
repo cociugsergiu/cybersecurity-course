@@ -37,6 +37,14 @@ export const config = {
   bonus: {
     findsPerLab: 20,
   },
+  /** "This is wrong" on an exercise: a checker reads the objection and corrects the exercise when the learner is right. */
+  disputes: {
+    enabled: true,
+    /** The learner must have answered at least this often first. */
+    afterAttempts: 1,
+    perExercise: 2,
+    maxChars: 1500,
+  },
   ai: {
     /** The strong model: planning, reviews, lessons, checking. Used with an API key unless Settings names another one.
         With the claude command, empty means its own default. */

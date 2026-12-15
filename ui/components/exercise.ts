@@ -101,6 +101,18 @@ function exerciseBody(v: any): string {
     <div class="row"><button type="submit">${sendLabel}</button><span class="error" role="alert"></span></div></form>`;
 }
 
+/** "This is wrong": earlier checks of the exercise, and a small form while more are allowed. */
+function disputeBlock(v: any): string {
+  const past = (v.disputes ?? []).map((d: any) => `<div class="dispute ${d.verdict === "learner_right" ? "won" : ""}">
+    <p class="label">${d.verdict === "learner_right" ? "You were right: the exercise was corrected" : "Checked: the answer key stands"}</p><p>${esc(d.reason)}</p></div>`).join("");
+  const form = v.canDispute ? `<details class="disputeform"><summary>Something wrong with this exercise?</summary>
+    <form data-form="dispute" data-ex="${esc(v.id)}" class="stack">
+      <label class="field">What is wrong, and why<textarea name="objection" rows="3" minlength="10" maxlength="1500" required placeholder="For example: options B and D are both correct, because…"></textarea></label>
+      <p class="muted">A second AI checks the exercise, its answer key and your reasoning. If you are right, the exercise is corrected for you and your misses on it no longer count.</p>
+      <div class="row"><button type="submit">Ask for a check</button><span class="error" role="alert"></span></div></form></details>` : "";
+  return past || form ? `<div class="disputes">${past}${form}</div>` : "";
+}
+
 export function renderExercise(v: any): string {
   const [cls, label] = EX_STATUS[v.status] || EX_STATUS.todo;
   const closed = v.status === "done" || v.status === "shown";
@@ -117,11 +129,12 @@ export function renderExercise(v: any): string {
       ${s.rubric?.length ? `<p class="label">A complete answer covers</p><ul>${s.rubric.map((r: string) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
       ${s.explanation ? `<p class="label">Why</p><p>${esc(s.explanation)}</p>` : ""}</div>`;
   }
-  return `<div class="exhead"><span class="label">Exercise · ${esc(TYPE_LABEL[v.type] || v.type)}</span>${pill(cls, label)}</div>
+  return `<div class="exhead"><span class="label">Exercise · ${esc(TYPE_LABEL[v.type] || v.type)}${v.fixed ? " · corrected" : ""}</span>${pill(cls, label)}</div>
     <h3>${esc(v.title)}</h3>
     <div class="exprompt">${markdown(v.prompt || "")}</div>
     ${attemptsBlock(v)}
     ${v.status === "shown" ? `<p class="muted">The solution is shown below. This topic comes back as a review card in a few days.</p>` : ""}
     ${closed ? solution : exerciseBody(v)}
-    ${hints}`;
+    ${hints}
+    ${disputeBlock(v)}`;
 }

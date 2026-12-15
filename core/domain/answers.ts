@@ -12,7 +12,7 @@ import { day, today } from "./dates.ts";
 import { AI_TYPES, check, cleanAnswer, currentQuestion, finished, hintsOpen, publicView, status, type ExState } from "./exercises.ts";
 import { completeFinishedSessions, noteGap, REVIEW_STEPS } from "./progress.ts";
 
-async function findExercise(s: Space, id: unknown) {
+export async function findExercise(s: Space, id: unknown) {
   const course = await loadCourse(s);
   const lessons = await loadLessons(s, course);
   for (const lesson of [...lessons, ...(await bonusLessons(s))]) {

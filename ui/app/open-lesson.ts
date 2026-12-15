@@ -41,6 +41,8 @@ export function paintExercise(v: any, focus = false, what: "answer" | "hint" = "
   else if (verdict === "partly" || verdict === "incorrect") box.classList.add("flash-miss");
 }
 
+const box = (id: string) => document.getElementById("ex-" + id);
+
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 }
@@ -86,7 +88,7 @@ function collect(form: HTMLFormElement, type: string): unknown {
 // Handles the forms added by the exercise system. Returns true when it took the event.
 export async function exerciseSubmit(form: HTMLFormElement): Promise<boolean> {
   const kind = form.dataset.form;
-  if (!["answer", "predict", "review", "hours"].includes(kind || "")) return false;
+  if (!["answer", "predict", "review", "hours", "dispute"].includes(kind || "")) return false;
   const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
   const errorBox = form.querySelector<HTMLElement>(".error")!;
   const fd = new FormData(form);
@@ -100,6 +102,10 @@ export async function exerciseSubmit(form: HTMLFormElement): Promise<boolean> {
   } else if (kind === "answer") {
     if (AI_KINDS.includes(form.dataset.type || "")) button.textContent = "Assessing… this can take a few seconds";
     out = await call("answer", { exercise: form.dataset.ex, answer: collect(form, form.dataset.type || ""), confidence: fd.get("confidence") });
+  } else if (kind === "dispute") {
+    button.textContent = "Checking… this can take a minute";
+    out = await call("dispute", { exercise: form.dataset.ex, objection: String(fd.get("objection") ?? "") });
+    if (!out.error) { paintExercise(out.data.exercise, true); box(out.data.exercise.id)?.querySelector(".dispute:last-of-type")?.scrollIntoView({ block: "nearest" }); checkFinished(); return true; }
   } else if (kind === "review") {
     button.textContent = "Assessing…";
     out = await call("review", { gap: form.dataset.review, answer: String(fd.get("answer") ?? "") });
