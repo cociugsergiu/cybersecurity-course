@@ -1,0 +1,26 @@
+// Settings: which AI does the writing and judging, and what it has used so far.
+import { state } from "../app/state.js";
+import { desc, esc, pill } from "../components/html.js";
+import { pageHead } from "../components/page-head.js";
+
+export function viewSettings(): string {
+  const { settings, ai, usage, models, desktop } = state.app;
+  const engine = (value: string, title: string, text: string) => `<label class="engine"><input type="radio" name="engine" value="${value}" ${settings.engine === value ? "checked" : ""}><span><b>${title}</b><br><span class="muted">${text}</span></span></label>`;
+  const key = ai.hasKey ? "Your key is set. It is never shown here or written to a file by this app."
+    : desktop ? "Add your key in the app menu, under Settings. It is kept in your system's password store, never in a file."
+    : "Start the app with your key in its environment: <code>ANTHROPIC_API_KEY=… npm start</code>. It is never written to a file by this app.";
+  const num = (n: number) => Math.round(n).toLocaleString("en-US");
+  return `${pageHead([["settings"]], "Settings", desc("The AI that plans your courses, writes your lessons and reads your answers."))}
+  <form class="card" data-form="settings"><div class="row"><h2>AI</h2>${ai.ready ? pill("done", ai.engine === "api" ? "Connected: API key" : "Connected: claude command") : pill("warn", "Not connected")}</div>
+    ${ai.ready ? "" : `<p>Not connected: ${esc(ai.reason)}.</p>`}
+    ${engine("auto", "Choose for me", "Your API key if there is one, otherwise the claude command.")}
+    ${engine("api", "Anthropic API with my own key", `You pay Anthropic for what you use. ${key}`)}
+    ${engine("claude", "The claude command on this computer", "For people who already use Claude Code in a terminal and are signed in there. Its usage counts toward that account.")}
+    <label class="check"><input type="checkbox" name="claudeCommand" ${settings.claudeCommand ? "checked" : ""}> <span>Allow this app to use the claude command</span></label>
+    <label class="field">Model<select name="model" class="auto"><option value="">Standard</option>${models.map((m: string) => `<option ${m === settings.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+    <div class="row"><button type="submit">Save</button><span class="error" role="alert"></span></div></form>
+  <div class="card"><h2>Used so far</h2>
+    <p>${num(usage.input)} tokens read, ${num(usage.output)} written, ${num(usage.searches)} web searches. Estimated at API prices: <b>$${Number(usage.cost).toFixed(2)}</b></p>
+    <p class="muted">An estimate for all courses together. Your Anthropic account shows the real amount.</p></div>
+  <div class="card"><h2>Look</h2><p class="muted">Every course brings its own look. Light or dark follows your system, and so does reduced motion.</p></div>`;
+}

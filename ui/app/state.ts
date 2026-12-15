@@ -16,6 +16,7 @@ export async function load() {
   state = fresh;
   courseId = state.courseId;
   useDrawer(courseId);
+  if (!state.course) { slots = []; return; } // nothing to study yet: only the screens that make a course work
   // A server started before its code was last changed sends old-shaped data (or no fingerprint at all).
   // Fill the gaps so nothing breaks, and say once, plainly, that it needs a restart.
   const flags = Number(state.progress?.flagsFound) || 0;

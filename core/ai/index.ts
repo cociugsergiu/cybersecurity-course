@@ -38,12 +38,14 @@ export function createAi(options: {
     async ask(a) {
       const { engine, reason } = await choose();
       if (!engine) throw new AiError("setup", reason);
+      let complaint = "";
       for (let attempt = 1; ; attempt++) {
-        const reply = await engine.ask(a);
+        const reply = await engine.ask(complaint ? { ...a, prompt: `${a.prompt}\n\nYour previous reply was rejected: ${complaint}. Reply again, in full, with that corrected.` } : a);
         await options.onUsage?.(a.purpose, reply.usage).catch(() => {}); // counting must never lose an answer
-        const wrong = mismatch(a.schema as Json, reply.data);
+        const wrong = mismatch(a.schema as Json, reply.data) ?? a.check?.(reply.data) ?? null;
         if (!wrong) return reply;
-        if (attempt >= config.ai.attempts) throw new AiError("reply", `The reply was not in the expected form (${wrong})`);
+        complaint = wrong;
+        if (attempt >= config.ai.attempts) throw new AiError("reply", `the reply was not usable (${wrong}); try again`);
       }
     },
   };

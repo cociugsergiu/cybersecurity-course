@@ -5,7 +5,7 @@ export const APP_NAME = "Course Studio"; // placeholder name; change it here
 export const config = {
   port: 4310,
   /** A request body may not be larger than this. */
-  maxBodyBytes: 64 * 1024,
+  maxBodyBytes: 128 * 1024,
 
   course: {
     sessionHours: 2.5,
@@ -16,6 +16,12 @@ export const config = {
     steps: [3, 7, 21, 60],
     /** After this many assessed misses the solution is shown, so nobody is stuck arguing with a grader. */
     maxWrittenMisses: 3,
+  },
+  planner: {
+    /** Follow-up questions asked before planning, at most. */
+    maxQuestions: 4,
+    maxPhases: 16,
+    maxSessions: 400,
   },
   bonus: {
     findsPerLab: 20,
@@ -33,9 +39,9 @@ export const config = {
     pricePerSearch: 0.01,
     maxTokens: 64_000,
     /** Seconds each kind of request may take. */
-    timeout: { assess: 120, bonus: 300, intake: 180, research: 900, plan: 1200, review: 900, lesson: 1200, check: 900 },
+    timeout: { assess: 120, bonus: 300, intake: 180, research: 900, plan: 1200, review: 900, lesson: 1200, check: 900, look: 300, work: 300 },
     /** How hard the model thinks about each kind of request. */
-    effort: { assess: "medium", bonus: "medium", intake: "low", research: "medium", plan: "high", review: "high", lesson: "high", check: "high" },
+    effort: { assess: "medium", bonus: "medium", intake: "low", research: "medium", plan: "high", review: "high", lesson: "high", check: "high", look: "low", work: "medium" },
     /** How many web searches one research or review step may run. */
     maxSearches: 12,
     /** A reply in the wrong form is asked for again, up to this many tries in total. */

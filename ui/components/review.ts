@@ -9,7 +9,7 @@ import { scramble, typeOut } from "./motion.js";
 export function reviewResult(form: HTMLFormElement, data: any) {
   const card = form.closest(".review") as HTMLElement;
   if (data.unavailable) {
-    form.querySelector<HTMLElement>(".error")!.textContent = "This could not be assessed here. Use “Check it myself”, or ask your mentor.";
+    form.querySelector<HTMLElement>(".error")!.textContent = "This could not be assessed right now. Use “Check it myself” instead.";
     const b = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
     b.disabled = false; b.textContent = "Send for assessment";
     return;

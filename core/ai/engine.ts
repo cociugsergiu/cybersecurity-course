@@ -1,7 +1,7 @@
 // What every AI engine can do. The rest of the app only knows this file, never which engine is behind it.
 import type { Json } from "../types.ts";
 
-export type Purpose = "assess" | "bonus" | "intake" | "research" | "plan" | "review" | "lesson" | "check";
+export type Purpose = "assess" | "bonus" | "intake" | "research" | "plan" | "review" | "lesson" | "check" | "look" | "work";
 
 export type Ask = {
   purpose: Purpose;
@@ -13,6 +13,8 @@ export type Ask = {
   schema: Json;
   /** Let this request search the web. It can do nothing else: no files, no commands. */
   web?: boolean;
+  /** Says what is wrong with a reply that has the right form, or null. The model gets to hear it and tries once more. */
+  check?: (data: any) => string | null;
   signal?: AbortSignal;
 };
 

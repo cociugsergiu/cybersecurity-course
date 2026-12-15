@@ -63,3 +63,4 @@ nav a.guide:hover .needle{animation-duration:1.2s}
   .pagehead h1{white-space:normal;line-height:1.2}
   .ph-aside{display:none}
 }
+body.nocourse nav a:is([href="#today"],[href="#roadmap"],[href="#lessons"],[href="#gaps"],[href="#history"],[href="#portfolio"],[href="#guide"]){display:none}

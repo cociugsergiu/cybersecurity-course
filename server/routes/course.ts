@@ -5,6 +5,7 @@ import { loadCourse, loadLessons, stateOf } from "../../core/domain/course.ts";
 import { today } from "../../core/domain/dates.ts";
 import { publicView, status } from "../../core/domain/exercises.ts";
 import { actions, completeFinishedSessions } from "../../core/domain/progress.ts";
+import { workDraft, workHint, workSubmit, workView } from "../../core/lessons/work.ts";
 import { AppError } from "../../core/errors.ts";
 import { locked } from "../../core/storage/files.ts";
 import { loadAnswers, loadBonus, loadProgress, saveProgress, type Space } from "../../core/storage/space.ts";
@@ -38,6 +39,8 @@ export const courseGet: Routes = {
     const notes = Object.fromEntries(Object.entries(answers.notes).filter(([k]) => k.startsWith(lesson.session + "#")).map(([k, v]) => [k.split("#")[1], v]));
     return { session: lesson.session, markdown: lesson.markdown, exercises: lesson.exercises.map((e) => publicView(e, stateOf(answers, e.id))), notes };
   },
+  work: ({ space, query }) => workView(space, query.get("session")),
+  lessonJob: async ({ space, app }) => app.lessons.status(space),
   bonus: ({ space, query }) => bonusView(space, query.get("id")),
 };
 
@@ -52,5 +55,10 @@ export const coursePost: Routes = {
       return { progress };
     });
   }])) as Routes,
+  lessonWrite: ({ space, app }) => app.lessons.start(space),
+  lessonStop: async ({ space, app }) => app.lessons.stop(space),
+  workSubmit: ({ space, body, app }) => workSubmit(space, body, app.ai),
+  workHint: ({ space, body }) => workHint(space, body),
+  workDraft: ({ space, body }) => workDraft(space, body),
   bonusCreate: ({ space, app }) => createBonus(space, app.ai),
 };

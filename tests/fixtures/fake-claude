@@ -1,8 +1,12 @@
 #!/usr/bin/env node
-// Stands in for the claude command: returns whatever FAKE_CLAUDE_REPLY holds, or a "correct" assessment.
+// Stands in for the claude command. FAKE_CLAUDE_FAIL names a file; while it exists, requests whose prompt or system text contains what the file holds fail.
+import { existsSync, readFileSync, appendFileSync } from "node:fs";
+import { reply } from "./replies.js";
+const arg = (n) => process.argv[process.argv.indexOf(n) + 1];
 let input = "";
 process.stdin.on("data", (c) => (input += c)).on("end", () => {
-  const reply = process.env.FAKE_CLAUDE_REPLY ? JSON.parse(process.env.FAKE_CLAUDE_REPLY)
-    : { verdict: input.includes("WRONG") ? "incorrect" : "correct", feedback: "f", reteach: "r", followUp: "follow?", gapTopic: "gap topic", covered: input.includes("WRONG") ? [] : [0, 1] };
-  console.log(JSON.stringify({ is_error: false, structured_output: reply, usage: { input_tokens: 10, output_tokens: 5 }, total_cost_usd: 0.01 }));
+  const system = arg("--system-prompt"), fail = process.env.FAKE_CLAUDE_FAIL;
+  if (process.env.FAKE_CLAUDE_LOG) appendFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({ tools: arg("--tools"), system: system.slice(0, 80), input }) + "\n");
+  if (fail && existsSync(fail) && (system + input).includes(readFileSync(fail, "utf8"))) return console.log(JSON.stringify({ is_error: true, result: "limit reached" }));
+  setTimeout(() => console.log(JSON.stringify({ is_error: false, structured_output: reply(JSON.parse(arg("--json-schema")), input, system), usage: { input_tokens: 10, output_tokens: 5 }, total_cost_usd: 0.01 })), Number(process.env.FAKE_CLAUDE_DELAY || 0));
 });
