@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Space } from "../storage/space.ts";
 import { loadBonus, loadFixes, loadWritten, writtenDir } from "../storage/space.ts";
 import type { Json } from "../types.ts";
-import { withDefaults } from "./pack.ts";
+import { checkPlan, withDefaults } from "./pack.ts";
 import { emptyState, loadLesson, type Exercise, type ExState } from "./exercises.ts";
 
 /**
@@ -12,7 +12,7 @@ import { emptyState, loadLesson, type Exercise, type ExState } from "./exercises
  * beside their progress in written.json; they are laid over the shared plan here, without changing it.
  */
 export async function loadCourse(s: Space): Promise<Json> {
-  const course = withDefaults(JSON.parse(await readFile(path.join(s.packDir, "course.json"), "utf8")));
+  const course = checkPlan(withDefaults(JSON.parse(await readFile(path.join(s.packDir, "course.json"), "utf8"))));
   const written = (await loadWritten(s)).sessions;
   for (const p of course.phases) {
     // What the work is judged by, and hints not asked for yet, never leave the server: see core/lessons/work.ts.

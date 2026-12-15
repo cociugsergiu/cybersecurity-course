@@ -7,8 +7,9 @@
 
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import path from "node:path";
+import vm from "node:vm";
 import { config } from "../config.ts";
+import { inside } from "../paths.ts";
 
 export type Exercise = Record<string, any> & { id: string; type: string };
 export type Attempt = Record<string, any>;
@@ -28,14 +29,15 @@ export function emptyState(): ExState {
 
 /** Split a lesson into Markdown (with a marker where each exercise sits) and its exercise definitions. */
 export async function loadLesson(courseDir: string, relPath: string): Promise<{ markdown: string; exercises: Exercise[] }> {
-  const file = path.resolve(courseDir, relPath);
-  if (!file.startsWith(courseDir + path.sep) || path.extname(file) !== ".md") throw new Error("Lesson path is outside the course");
+  const file = inside(courseDir, relPath, [".md"]);
   const source = (await readFile(file, "utf8")).replace(/\r/g, "");
   const exercises: Exercise[] = [];
   const markdown = source.replace(BLOCK, (_all, json) => {
     const ex = JSON.parse(json) as Exercise;
     if (!/^[a-z0-9-]{3,40}$/.test(ex.id ?? "") || !TYPES.has(ex.type)) throw new Error(`Bad exercise in ${relPath}: ${ex.id}`);
     if (exercises.some((e) => e.id === ex.id)) throw new Error(`Duplicate exercise id ${ex.id}`);
+    if (ex.type === "bug" && ![ex.answer].flat().every((n) => Number.isInteger(n))) throw new Error(`The answer of ${ex.id} must be line numbers`);
+    if (ex.type === "output" && !(Array.isArray(ex.expect ?? []) && (ex.expect ?? []).every(pattern))) throw new Error(`An expected pattern of ${ex.id} is not usable`);
     exercises.push(ex);
     return `@@exercise:${ex.id}@@`;
   });
@@ -43,6 +45,34 @@ export async function loadLesson(courseDir: string, relPath: string): Promise<{ 
   if (/^\s*(```|~~~)\s*exercise/im.test(markdown)) throw new Error(`Malformed exercise block in ${relPath}`);
   return { markdown, exercises };
 }
+
+// Output patterns come from lesson files, which can come from someone else, and a short pattern such as ^(\w+\s?)*$ can
+// backtrack for minutes on an ordinary answer. So a pattern must be short, compile and repeat no group that itself repeats
+// (caught when the lesson loads), and every match runs under a hard time limit: a match that takes too long is not met.
+// Residual risk: other slow shapes ((a|ab)*, overlapping alternatives) pass the load check; the time limit bounds them.
+const MAX_PATTERN = 300, MATCH_MS = 50;
+/** Whether a repeated group repeats something inside it, like (x+)+ or (a(b*))*: the shape of most catastrophic patterns. */
+export function nestedRepeat(source: string): boolean {
+  let s = source.replace(/\\./g, "\u0001").replace(/\[[^\]]*\]/g, "\u0001"); // escapes and character classes are one plain item
+  const repeats = /[*+]|\{\d*,\d*\}|\{\d{2,}\}/;
+  for (let m; (m = /\(([^()]*)\)([*+{]?)/.exec(s)); ) {
+    const inner = repeats.test(m[1]) || m[1].includes("\u0002"); // \u0002 marks a group already found to repeat
+    if (inner && m[2]) return true;
+    s = s.slice(0, m.index) + (inner ? "\u0002" : "\u0001") + s.slice(m.index + m[0].length - m[2].length);
+  }
+  return false;
+}
+const pattern = (e: any) => {
+  if (typeof e?.pattern !== "string" || e.pattern.length > MAX_PATTERN || (e.flags != null && (typeof e.flags !== "string" || !/^[imsu]{0,4}$/.test(e.flags)))) return false;
+  try { new RegExp(e.pattern, e.flags ?? "i"); } catch { return false; }
+  return !nestedRepeat(e.pattern);
+};
+const sandbox = vm.createContext({}), test = new vm.Script("new RegExp(p, f).test(s)");
+const matches = (e: any, answer: string) => {
+  if (!pattern(e)) return false;
+  Object.assign(sandbox, { p: e.pattern, f: e.flags ?? "i", s: String(answer) });
+  try { return test.runInContext(sandbox, { timeout: MATCH_MS }) === true; } catch { return false; } // a timeout ends a runaway match
+};
 
 /** Types a checker can correct: a flag's answer is only a hash, so there is nothing to show it. */
 export const DISPUTABLE = new Set(["text", "explain", "predict", "speak", "choice", "number", "classify", "order", "output", "bug"]);
@@ -171,7 +201,7 @@ export function check(ex: Exercise, answer: any): { verdict: "correct" | "incorr
       return digest === String(ex.sha256).toLowerCase() ? right : { verdict: "incorrect", feedback: "That is not the flag." };
     }
     case "output": {
-      const missing = (ex.expect ?? []).filter((e: any) => !new RegExp(e.pattern, e.flags ?? "i").test(answer)).map((e: any) => e.message);
+      const missing = (ex.expect ?? []).filter((e: any) => !matches(e, answer)).map((e: any) => e.message);
       return missing.length ? { verdict: "incorrect", feedback: "Not yet. " + missing.join(" ") } : right;
     }
   }

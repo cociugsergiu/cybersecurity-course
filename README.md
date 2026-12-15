@@ -29,7 +29,7 @@ Then open http://localhost:4310.
 | Anthropic API with your own key | Everyone | Anthropic bills you for what you use |
 | The `claude` command | People who already use [Claude Code](https://claude.com/claude-code) in a terminal | Counts toward that account |
 
-For the API, set `ANTHROPIC_API_KEY` in the environment. If the `claude` command is installed somewhere unusual, set `COURSE_CLAUDE_BIN=/path/to/claude`. The AI never gets access to your files or a terminal. The Settings page shows an estimate of what was used.
+For the API, set `ANTHROPIC_API_KEY` in the environment. If the `claude` command is installed somewhere unusual, set `COURSE_CLAUDE_BIN=/path/to/claude`. The AI gets no tools to read or write your files or to run commands: the app only sends it the course and lesson text and what you type. With the `claude` command it may also search the web, but it does not fetch pages. The Settings page shows an estimate of what was used.
 
 ### What uses the AI, and what does not
 
@@ -37,7 +37,7 @@ For the API, set `ANTHROPIC_API_KEY` in the environment. If the `claude` command
 |---|---|---|
 | Planner, lessons, written-answer grading, work review | Yes | Planning, lessons and reviews use the strong model; quick steps (grading, intake, chat) the fast one. "Economy" in Settings controls this. |
 | Writing the next lesson ahead | Yes, one lesson | Off in Settings if you prefer to wait. Only one lesson ahead, never more. |
-| "Something wrong with this exercise?" | One request | After at least one attempt, twice per exercise at most. |
+| "Something wrong with this exercise?" | One request | After at least two attempts, twice per exercise at most. |
 | Mentor chat | One request per message | The last 20 messages go along. |
 | Boss fights | One request to build | Playing and replaying cost nothing. |
 | Saved test conversations (`npm run eval`) | Yes | Shows an estimate and asks first. Never part of `npm test`. |
@@ -101,8 +101,12 @@ The files in `course/lessons/` contain every answer, rubric and hint, because th
 ## What you need
 
 - Node 24 or newer. There is nothing to install: `npm start` runs the tracker as it is.
-- A macOS or Linux shell with `curl` (on Windows, use WSL).
+- A macOS or Linux shell (on Windows, use WSL).
 - An AI connection for assessed answers and new lessons, and Claude Code if you want the mentor in chat.
+
+## Security
+
+The app runs only on your computer and listens on 127.0.0.1. Shared course files are checked before they are used, but a course from a stranger is still text written by someone else, and the AI reads it: treat such files with care. To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Following along from a copy
 
@@ -138,3 +142,7 @@ Saved test conversations with the real AI (costs money or plan usage; it asks fi
 ```bash
 npm run eval
 ```
+
+## License
+
+The app's code is released under the [MIT License](LICENSE). The course content in `course/` and [ROADMAP.md](ROADMAP.md) is released under [CC BY-SA 4.0](course/LICENSE.md): share and adapt it freely, with credit, under the same license.

@@ -39,6 +39,7 @@ export async function api(app: App, guard: Guard, req: IncomingMessage, res: Ser
   if (!s) throw new AppError(404, "There is no course yet");
   const out = await ofCourse[name]({ ...context, space: s });
   // After the learner moved on, the next lesson may be written in advance (Settings decides; it does nothing otherwise).
-  if (post && AHEAD_AFTER.has(name)) void app.lessons.ahead(s);
+  // Nobody waits for it, so a failure (say, a hand-edited file that is no longer valid JSON) can only be logged.
+  if (post && AHEAD_AFTER.has(name)) app.lessons.ahead(s).catch((err) => console.error("Writing ahead failed:", err));
   return sendJson(res, out);
 }

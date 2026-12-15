@@ -112,7 +112,7 @@ export function createPlanner(lib: Library, ai: Ai) {
     const stop = new AbortController();
     running.set(d.id, stop); // before the first await, so a double click cannot start it twice
     d.status = "running"; d.error = null;
-    await save(d);
+    try { await save(d); } catch (err) { running.delete(d.id); throw err; } // else it would look running forever
     void work(d, stop);
   }
 
