@@ -2,6 +2,7 @@
 import { bonusSummary, bonusView, collection, createBonus } from "../../core/domain/bonus.ts";
 import { skillMap } from "../../core/domain/skills.ts";
 import { chatClear, chatGap, chatSend, chatView } from "../../core/mentor/chat.ts";
+import { bossAnswer, bossBuild, bossStart, bossView } from "../../core/lessons/boss.ts";
 import { warmupAnswer, warmupView } from "../../core/domain/warmup.ts";
 import { exerciseActions } from "../../core/domain/answers.ts";
 import { loadCourse, loadLessons, stateOf } from "../../core/domain/course.ts";
@@ -49,6 +50,7 @@ export const courseGet: Routes = {
   bonus: ({ space, query }) => bonusView(space, query.get("id")),
   warmup: ({ space }) => warmupView(space),
   chat: ({ space }) => chatView(space),
+  boss: ({ space, query }) => bossView(space, query),
   skills: ({ space }) => skillMap(space),
   collection: ({ space }) => collection(space),
   export: ({ space, query }) => exportCourse(space, query.get("kind") === "course" ? "course" : "backup"),
@@ -76,4 +78,7 @@ export const coursePost: Routes = {
   chatSend: ({ space, body, app }) => chatSend(space, body, app.ai),
   chatGap: ({ space, body }) => chatGap(space, body),
   chatClear: ({ space }) => chatClear(space),
+  bossBuild: ({ space, body, app }) => bossBuild(space, body, app.ai),
+  bossStart: ({ space, body }) => bossStart(space, body),
+  bossAnswer: ({ space, body }) => bossAnswer(space, body),
 };

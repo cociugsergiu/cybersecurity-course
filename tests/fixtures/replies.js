@@ -26,6 +26,10 @@ export function reply(schema, prompt, system) {
   if (has("points")) return { points: [1, 2, 3, 4, 5, 6].map((number) => ({ number, met: true, note: "ok" })) };
   // The mentor chat: says which hidden keys reached it, so a test can see none did; suggests a gap when asked to.
   if (has("reply", "gap")) return { reply: `Seen: ${(prompt.match(/SECRET-[a-z]+/g) ?? []).join(",") || "none"}; lesson: ${prompt.includes("The lesson on screen") ? "yes" : "no"}`, gap: prompt.includes("GAP-PLEASE") ? "Hash lengths" : "" };
+  // A boss of five steps in a row; step n's answer is n * 10. A miss on the last step goes back one.
+  if (has("boss", "intro", "steps")) return { boss: "The Fixture Worm", intro: "It spreads.", victory: "Contained.", defeat: "It got out.",
+    steps: [1, 2, 3, 4, 5].map((n) => ({ story: `Step ${n}.`, hitText: "Hit.", missText: "Miss.", onHit: n === 5 ? 0 : n + 1, onMiss: n === 5 ? 4 : n + 1,
+      exercise: { type: "number", title: `Q${n}`, prompt: `BOSS-${n}`, numberAnswer: n * 10, unit: "", explanation: `BOSS-KEY-${n}` } })) };
   if (has("verdict", "reason")) return prompt.includes("CLAIM-RIGHT")
     ? { verdict: "learner_right", reason: "You are right.", fixed: { type: "number", title: "T number fixed", prompt: "Do it again", hints: ["h1", "h2"], explanation: "SECRET-fixed", numberAnswer: 50, unit: "" } }
     : { verdict: "key_stands", reason: "The key is right." };

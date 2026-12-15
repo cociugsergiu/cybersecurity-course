@@ -5,6 +5,7 @@ import { scramble, typeOut } from "../components/motion.js";
 import { checkFinished } from "../views/lesson-finished.js";
 import { reviewResult } from "../components/review.js";
 import { warmupProgress } from "../views/warmup.js";
+import { bossAnswer } from "../views/boss.js";
 import { call } from "./api.js";
 import { refresh } from "./refresh.js";
 import { view } from "./view.js";
@@ -103,7 +104,11 @@ export async function exerciseSubmit(form: HTMLFormElement): Promise<boolean> {
   } else if (kind === "answer") {
     if (AI_KINDS.includes(form.dataset.type || "")) button.textContent = "Assessing… this can take a few seconds";
     const answer = collect(form, form.dataset.type || "");
-    if (lesson?.session === "warmup") { // the warm-up keeps its own record, apart from the lesson's
+    if (lesson?.session.startsWith("boss:")) { // a fight: the answer moves the story on, nothing else is recorded
+      const error = await bossAnswer(answer);
+      if (!error) return true;
+      out = { data: null, error };
+    } else if (lesson?.session === "warmup") { // the warm-up keeps its own record, apart from the lesson's
       out = await call("warmupAnswer", { exercise: form.dataset.ex, answer });
       if (!out.error) { paintExercise(out.data.exercise, true); warmupProgress(out.data); return true; }
     } else out = await call("answer", { exercise: form.dataset.ex, answer, confidence: fd.get("confidence") });

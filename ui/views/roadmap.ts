@@ -33,7 +33,7 @@ export function viewRoadmap(): string {
         <div><p class="label">${esc(kindShort("understand"))}</p>${list(p.understand)}</div>
         <div><p class="label">${esc(kindShort("build"))}</p>${list(p.build)}</div>
         <div><p class="label">${esc(kindShort("break"))}</p>${list(p.break)}</div>
-        <div><p class="label">Checkpoint</p><p>${esc(p.checkpoint)}</p></div>
+        <div><p class="label">Checkpoint</p><p>${esc(p.checkpoint)}</p>${state.app?.features?.boss === false ? "" : `<p><a class="bosslink" href="#boss/${esc(p.id)}">${state.progress.bosses?.[p.id] ? "Boss beaten · fight again" : "Face the boss"}</a></p>`}</div>
       </div>${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
     </article>`;
   }).join("");
