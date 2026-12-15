@@ -1,0 +1,93 @@
+// The shape in which a model writes an exercise (one field per kind of answer), and its conversion to the lesson format.
+// Every field is checked. Anything that does not hold together is dropped, so a strange reply can at worst give fewer
+// exercises, never one that crashes a check or leaks an answer to the browser.
+import type { Exercise } from "../domain/exercises.ts";
+import { str, strs } from "../validate.ts";
+import { I, list, N, obj, oneOf, S } from "./schema.ts";
+
+/** Kinds that only make sense where the learner works with code or a terminal. */
+export const TECHNICAL_TYPES = ["bug", "output"];
+export const BONUS_TYPES = ["choice", "number", "classify", "order", "bug", "output", "text", "explain", "predict"];
+
+export const exerciseSchema = (technical: boolean) => obj({
+  type: oneOf(...BONUS_TYPES.filter((t) => technical || !TECHNICAL_TYPES.includes(t))), title: S, prompt: S, topic: S, hints: list(S), explanation: S,
+  rubric: list(S), context: S, reveal: S, question: S,
+  options: list(S), choiceAnswer: list(I), numberAnswer: N, unit: S,
+  classifyCategories: list(S), classifyItems: list(obj({ text: S, category: S })), orderItems: list(S),
+  ...(technical ? { code: S, bugLines: list(I), expect: list(obj({ pattern: S, message: S })) } : {}),
+}, ["topic", "hints", "explanation", "rubric", "context", "reveal", "question", "options", "choiceAnswer", "numberAnswer", "unit", "classifyCategories", "classifyItems", "orderItems", "code", "bugLines", "expect"]);
+
+/** Convert one exercise from the model's shape into the lesson format, or null when it does not hold together. */
+export function bonusExercise(raw: any, id: string): Exercise | null {
+  const title = str(raw?.title, 120), prompt = str(raw?.prompt, 3000);
+  if (!title || !prompt || !BONUS_TYPES.includes(raw.type)) return null;
+  const ex: Exercise = { id, type: raw.type, title, prompt };
+  if (str(raw.topic, 200)) ex.topic = str(raw.topic, 200);
+  const hints = strs(raw.hints, 1, 3, 500);
+  if (hints) ex.hints = hints;
+  const explanation = str(raw.explanation, 2000) ?? "";
+  switch (raw.type) {
+    case "text": case "explain": {
+      const rubric = strs(raw.rubric, 1, 5);
+      if (!rubric) return null;
+      return { ...ex, rubric, context: str(raw.context, 2000) ?? "" };
+    }
+    case "predict": {
+      const rubric = strs(raw.rubric, 1, 5), reveal = str(raw.reveal, 3000), question = str(raw.question, 1000);
+      if (!rubric || !reveal || !question) return null;
+      return { ...ex, rubric, reveal, question, context: str(raw.context, 2000) ?? "" };
+    }
+    case "choice": {
+      const options = strs(raw.options, 2, 6);
+      const picks = Array.isArray(raw.choiceAnswer) ? [...new Set(raw.choiceAnswer as number[])] : [];
+      if (!options || !picks.length || picks.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) return null;
+      return { ...ex, options, answer: picks.length === 1 ? picks[0] : picks.sort((a, b) => a - b), explanation };
+    }
+    case "number":
+      if (typeof raw.numberAnswer !== "number" || !Number.isFinite(raw.numberAnswer)) return null;
+      return { ...ex, answer: raw.numberAnswer, unit: str(raw.unit, 40) ?? "", explanation };
+    case "classify": {
+      const categories = strs(raw.classifyCategories, 2, 5, 80);
+      const items = Array.isArray(raw.classifyItems) ? raw.classifyItems : [];
+      if (!categories || items.length < 2 || items.length > 8) return null;
+      const clean = items.map((i: any) => ({ text: str(i?.text, 300), answer: i?.category }));
+      if (clean.some((i: any) => !i.text || !categories.includes(i.answer))) return null;
+      return { ...ex, categories, items: clean, explanation };
+    }
+    case "order": {
+      const items = strs(raw.orderItems, 3, 7);
+      if (!items || new Set(items).size !== items.length) return null;
+      return { ...ex, items, explanation };
+    }
+    case "bug": {
+      const code = typeof raw.code === "string" && raw.code.length <= 2000 ? raw.code.replace(/\r/g, "").replace(/\n+$/, "") : "";
+      const lines = code.split("\n").length;
+      const picks = Array.isArray(raw.bugLines) ? raw.bugLines : [];
+      if (!code || lines > 30 || !picks.length || picks.some((n: number) => !Number.isInteger(n) || n < 1 || n > lines)) return null;
+      return { ...ex, code, answer: picks.length === 1 ? picks[0] : picks, explanation };
+    }
+    case "output": {
+      const expect = Array.isArray(raw.expect) ? raw.expect : [];
+      if (!expect.length || expect.length > 4) return null;
+      const clean = expect.map((e: any) => ({ pattern: str(e?.pattern, 200), message: str(e?.message, 300) }));
+      for (const e of clean) {
+        if (!e.pattern || !e.message) return null;
+        try { new RegExp(e.pattern, "i"); } catch { return null; }
+      }
+      return { ...ex, expect: clean, explanation };
+    }
+  }
+  return null;
+}
+
+/** The part of a writing prompt that explains the fields. */
+export const exerciseGuide = (technical: boolean) => `Exercise fields by type (fill only those of the type you chose):
+- choice: options (2 to 5), choiceAnswer (zero-based indexes of the right options; one index for a single answer), explanation.
+- number: numberAnswer, unit, explanation.
+- classify: classifyCategories (2 to 4), classifyItems (3 to 6, each with text and a category copied exactly from classifyCategories), explanation.
+- order: orderItems (3 to 6) in the correct order, explanation.
+${technical ? `- bug: code (5 to 15 lines), bugLines (one-based line numbers of the flawed line), explanation.
+- output: prompt with the exact command to run, expect (1 to 3 case-insensitive regular expressions the pasted output must match, each with a message saying what is missing), explanation.
+` : ""}- text or explain: rubric (2 to 4 ideas a good answer covers), context (background for the grader).
+- predict: prompt asks what will happen, reveal (the real result), question (asked after the reveal), rubric.
+Every exercise: title, prompt (Markdown; separate paragraphs with a blank line), topic (a short noun phrase naming what it tests), hints (2, smallest first; the first must not give the answer away).`;

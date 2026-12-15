@@ -1,0 +1,56 @@
+// Everything about the course that is open: its state, its lessons, and the learner's actions in it.
+import { bonusSummary, bonusView, createBonus } from "../../core/domain/bonus.ts";
+import { exerciseActions } from "../../core/domain/answers.ts";
+import { loadCourse, loadLessons, stateOf } from "../../core/domain/course.ts";
+import { today } from "../../core/domain/dates.ts";
+import { publicView, status } from "../../core/domain/exercises.ts";
+import { actions, completeFinishedSessions } from "../../core/domain/progress.ts";
+import { AppError } from "../../core/errors.ts";
+import { locked } from "../../core/storage/files.ts";
+import { loadAnswers, loadBonus, loadProgress, saveProgress, type Space } from "../../core/storage/space.ts";
+import type { Json } from "../../core/types.ts";
+import type { Routes } from "../routes.ts";
+
+async function state(s: Space): Promise<Json> {
+  const course = await loadCourse(s);
+  const lessons = await loadLessons(s, course);
+  const { progress, answers, bonus } = await locked(async () => {
+    const [progress, answers, bonus] = await Promise.all([loadProgress(s), loadAnswers(s), loadBonus(s)]);
+    if (completeFinishedSessions(course, lessons, progress, answers)) await saveProgress(s, progress);
+    return { progress, answers, bonus };
+  });
+  const lessonExercises = lessons.flatMap((l) => l.exercises.map((e) => {
+    const st = stateOf(answers, e.id);
+    return { session: l.session, id: e.id, title: e.title ?? "Exercise", type: e.type, status: status(e, st), attempts: st.attempts.length, hints: st.hints };
+  }));
+  return { courseId: s.id, course, progress, today: today(), lessonExercises, bonus: bonusSummary(s, bonus, progress, answers) };
+}
+
+export const courseState = state;
+
+export const courseGet: Routes = {
+  // The browser names a session; the file path comes from the course plan, never from the request.
+  async lesson({ space: s, query }) {
+    const course = await loadCourse(s);
+    const lesson = (await loadLessons(s, course)).find((l) => l.session === query.get("session"));
+    if (!lesson) throw new AppError(404, "This session has no lesson yet");
+    const answers = await loadAnswers(s);
+    const notes = Object.fromEntries(Object.entries(answers.notes).filter(([k]) => k.startsWith(lesson.session + "#")).map(([k, v]) => [k.split("#")[1], v]));
+    return { session: lesson.session, markdown: lesson.markdown, exercises: lesson.exercises.map((e) => publicView(e, stateOf(answers, e.id))), notes };
+  },
+  bonus: ({ space, query }) => bonusView(space, query.get("id")),
+};
+
+export const coursePost: Routes = {
+  ...Object.fromEntries(Object.entries(exerciseActions).map(([name, run]) => [name, ({ space, body, app }) => run(space, body, app.ai)])) as Routes,
+  ...Object.fromEntries(Object.entries(actions).map(([name, run]) => [name, async ({ space, body }) => {
+    const course = await loadCourse(space);
+    return locked(async () => {
+      const progress = await loadProgress(space);
+      run(body, progress, course);
+      await saveProgress(space, progress);
+      return { progress };
+    });
+  }])) as Routes,
+  bonusCreate: ({ space, app }) => createBonus(space, app.ai),
+};

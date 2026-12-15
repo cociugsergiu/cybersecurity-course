@@ -1,0 +1,50 @@
+// Picks the engine, checks every reply against its schema, and keeps count of what was used.
+import { config } from "../config.ts";
+import type { Json } from "../types.ts";
+import { anthropicApi } from "./anthropic-api.ts";
+import { claudeCommand } from "./claude-command.ts";
+import { AiError, type Ai, type AiStatus, type Engine, type Usage } from "./engine.ts";
+import { mismatch } from "./schema.ts";
+
+export type AiSettings = { engine: "auto" | "api" | "claude"; model: string; claudeCommand: boolean };
+
+export function createAi(options: {
+  key: () => string | null;
+  settings: () => Promise<AiSettings>;
+  onUsage?: (purpose: string, usage: Usage) => Promise<void>;
+}): Ai {
+  let current: AiSettings = { engine: "auto", model: "", claudeCommand: false };
+  const model = () => current.model;
+  const api = anthropicApi(options.key, model);
+  const claude = claudeCommand(() => process.env.COURSE_ASSESSOR_MODEL || current.model);
+
+  async function choose(): Promise<{ engine: Engine | null; reason: string }> {
+    current = await options.settings();
+    const order = current.engine === "api" ? [api] : current.engine === "claude" ? [claude] : [api, claude];
+    const reasons: string[] = [];
+    for (const e of order) {
+      const problem = e === claude && !current.claudeCommand ? "the claude command is turned off in Settings" : await e.problem();
+      if (!problem) return { engine: e, reason: "" };
+      reasons.push(problem);
+    }
+    return { engine: null, reason: reasons.join(", and ") };
+  }
+
+  return {
+    async status(): Promise<AiStatus> {
+      const { engine, reason } = await choose();
+      return { ready: Boolean(engine), engine: engine?.id ?? null, reason };
+    },
+    async ask(a) {
+      const { engine, reason } = await choose();
+      if (!engine) throw new AiError("setup", reason);
+      for (let attempt = 1; ; attempt++) {
+        const reply = await engine.ask(a);
+        await options.onUsage?.(a.purpose, reply.usage).catch(() => {}); // counting must never lose an answer
+        const wrong = mismatch(a.schema as Json, reply.data);
+        if (!wrong) return reply;
+        if (attempt >= config.ai.attempts) throw new AiError("reply", `The reply was not in the expected form (${wrong})`);
+      }
+    },
+  };
+}
