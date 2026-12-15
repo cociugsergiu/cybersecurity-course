@@ -41,7 +41,7 @@ For the API, set `ANTHROPIC_API_KEY` in the environment. If the `claude` command
 | Mentor chat | One request per message | The last 20 messages go along. |
 | Boss fights | One request to build | Playing and replaying cost nothing. |
 | Saved test conversations (`npm run eval`) | Yes | Shows an estimate and asks first. Never part of `npm test`. |
-| Warm-up, skill map, collection, review cards, backups, rank | No | Free. |
+| Warm-up, skill map (off for now), collection, review cards, backups, rank | No | Free. |
 | Speaking instead of typing | No AI, but | The browser does it: Chrome and Edge send the audio to Google or Microsoft, Safari to Apple. The app asks once before the first use. |
 
 With the API key, web searches during planning cost about $0.01 each on top. With the `claude` command, everything counts toward your Claude plan.
@@ -120,7 +120,7 @@ Every optional feature has its own section in `core/config.ts` with an `enabled`
 | Corrections ("this is wrong") | `disputes` | `core/lessons/dispute.ts` |
 | Backups and shared courses | `transfer` | `core/storage/transfer.ts`, Courses page |
 | Daily warm-up | `warmup` | `core/domain/warmup.ts`, `ui/views/warmup.ts` |
-| Skill map | `skills` (all weights) | `core/domain/skills.ts`, `ui/views/skills.ts` |
+| Skill map (off for now: `enabled: false`) | `skills` (all weights) | `core/domain/skills.ts`, `ui/views/skills.ts` |
 | Collection book | `collection` | `ui/views/collection.ts` |
 | Mentor chat | `chat` | `core/mentor/chat.ts`, `ui/components/chat.ts` |
 | Boss fights | `boss` (lives, steps, unlock share, `requiredForCheckpoint`) | `core/lessons/boss.ts`, `ui/views/boss.ts` |

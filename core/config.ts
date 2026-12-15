@@ -80,7 +80,8 @@ export const config = {
   },
   /** The skill map: how solid each topic is, from the learner's own answers. Weights are fractions of full strength. */
   skills: {
-    enabled: true,
+    /** Off for now: the page does not look right yet. Exercises keep their topic tags, so it can come back. */
+    enabled: false,
     /** What one exercise says about its topic. */
     firstTry: 1, laterRight: 0.65, shown: 0.25, stillOpen: 0.3,
     /** An open gap on the topic takes this off; each correct review in a row adds the next. */

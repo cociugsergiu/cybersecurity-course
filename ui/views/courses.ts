@@ -40,11 +40,11 @@ function transferCard(): string {
       <button type="button" class="quiet" data-export="course">Download the course to share</button></div>
     <p class="muted">A backup holds the plan and lessons with everything you did: progress, answers, notes, corrections, chat, boss fights and handed-in work. Keep it private. The course to share holds only the plan and the shared lessons, nothing about you.</p>
     <details class="lockbackup"><summary>Protect the backup with a password</summary>
-      <div class="row wrap"><label class="field">Password<input type="password" data-backup-pass autocomplete="new-password" minlength="8"></label>
+      <div class="row fields"><label class="field">Password<input type="password" data-backup-pass autocomplete="new-password" minlength="8"></label>
       <label class="field">Repeat it<input type="password" data-backup-pass2 autocomplete="new-password"></label></div>
       <p class="muted">The backup is locked in this browser before it is saved (AES-GCM). Without the password nobody can open it, and neither can you: a forgotten password cannot be recovered.</p></details>` : ""}
     <label class="field">Bring in a course or a backup<input type="file" accept="application/json,.json" data-import></label>
-    <div class="row wrap" data-unlock hidden><label class="field">This backup is locked. Password<input type="password" data-unlock-pass autocomplete="current-password"></label><button type="button" data-unlock-open>Open it</button></div>
+    <div class="row fields" data-unlock hidden><label class="field">This backup is locked. Password<input type="password" data-unlock-pass autocomplete="current-password"></label><button type="button" data-unlock-open>Open it</button></div>
     <p class="muted">It always becomes a new course next to the others. Nothing you have is replaced.</p>
     <p class="error" role="alert"></p></div>`;
 }

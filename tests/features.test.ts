@@ -149,7 +149,9 @@ test("the skill map scores topics from answers and gaps, and lets them fade when
   assert.ok(strength([{ value: 1, rightOn: "2026-03-01" }], [{ resolved: null, streak: 0 }], "2026-03-10")! < 1); // an open gap counts against it
   const faded = strength([{ value: 1, rightOn: "2025-01-01" }], [], "2026-03-10")!;
   assert.ok(faded < 1 && faded >= 0.6);
-  const map = (await app.get("/api/skills")).data;
+  assert.equal((await app.get("/api/skills")).status, 404); // switched off in config for now; the scoring stays
+  const { skillMap } = await import("../core/domain/skills.ts");
+  const map: any = await skillMap({ id: "main", packDir: path.join(app.root, "course"), dataDir: path.join(app.root, "my") });
   const topics = map.phases.flatMap((p: any) => p.topics);
   assert.ok(topics.length > 0);
   assert.ok(topics.some((t: any) => t.strength != null), "answered topics have a strength");

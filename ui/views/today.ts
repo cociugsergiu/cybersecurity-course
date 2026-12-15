@@ -19,11 +19,11 @@ export function viewToday(): string {
   const rp = realPace();
   const due = dueGaps();
   const tiles = `<div class="tiles">
-    <div class="tile sessions"><canvas class="rain" aria-hidden="true"></canvas><small>Sessions</small><b><span data-countup>${done}</span> <span class="muted">/ ${total}</span></b><div class="meter"><span data-w="${(done / total) * 100}"></span></div></div>
+    <a class="tile sessions" href="#roadmap" aria-label="Sessions: ${done} of ${total} done. Open the roadmap"><canvas class="rain" aria-hidden="true"></canvas><small>Sessions</small><b><span data-countup>${done}</span> <span class="muted">/ ${total}</span></b><div class="meter"><span data-w="${(done / total) * 100}"></span></div></a>
     <div class="tile"><small>Pace, sessions a week</small><b data-ticker="pace">${pace().toFixed(1)}</b><small>${rp ? "measured from your log" : "planned; measured after 3 weeks"}</small></div>
     ${streakTile()}
     <div class="tile"><small>Forecast finish</small><b data-ticker="forecast">${esc(forecast(total).split(" (")[0])}</b><small data-ticker="forecast-in">${esc((forecast(total).split("(")[1] || "").replace(")", ""))}</small></div>
-    <div class="tile gaps"><small>Knowledge gaps</small><b data-ticker="gaps-open">${openGaps().length}</b><small data-ticker="gaps-due">${due.length ? due.length + " due for review" : "none due"}</small>${radar()}</div>
+    <a class="tile gaps" href="#gaps"><small>Knowledge gaps</small><b data-ticker="gaps-open">${openGaps().length}</b><small data-ticker="gaps-due">${due.length ? due.length + " due for review" : "none due"}</small>${radar()}</a>
   </div>`;
   const head = pageHead([["today"]], "Today", rankLine());
   if (!next) return `${head}${tiles}<div class="card focus"><h2>Course complete</h2><p>Every session is logged. Congratulations.</p></div>`;

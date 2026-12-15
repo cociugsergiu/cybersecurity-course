@@ -47,7 +47,7 @@ nav a.guide:hover .needle{animation-duration:1.2s}
 /* ---------- page header: identical height on every page ----------
    Rows: path 20px, title 38px (one line), description 44px (two lines, clamped). Only on a phone may it grow. */
 /* Frosted glass, so the header stays readable while the background moves behind it and still shows through. */
-.pagehead{display:flex;align-items:center;gap:24px;height:var(--headh);flex:none;padding:15px 22px;border-radius:var(--r-l);
+.pagehead{position:relative;z-index:4;display:flex;align-items:center;gap:24px;height:var(--headh);flex:none;padding:15px 22px;border-radius:var(--r-l);
   background:color-mix(in srgb,var(--surface) 60%,transparent);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
   -webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25)}
 @media (prefers-reduced-transparency: reduce){.pagehead{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
@@ -71,3 +71,10 @@ nav a.guide:hover .needle{animation-duration:1.2s}
   .ph-aside{display:none}
 }
 body.nocourse nav a:is([href="#today"],[href="#roadmap"],[href="#lessons"],[href="#gaps"],[href="#history"],[href="#portfolio"],[href="#guide"]){display:none}
+/* A small link in the corner of a page header, like the Portfolio link on Lessons and Roadmap. */
+.phlink{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 14px;border:1px solid var(--line);border-radius:var(--r-s);
+  color:var(--accent);font-size:14.5px;font-weight:500;text-decoration:none;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.phlink:hover{border-color:var(--accent)}
+.phlink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.phlink b{font-weight:600;color:var(--ink)}
+@media (max-width:760px){.ph-aside:has(.phlink){display:block}}

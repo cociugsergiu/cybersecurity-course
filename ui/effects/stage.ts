@@ -15,7 +15,10 @@ import { RING_SPEED, RING_WAKE, rnd, sizeCanvas, type Moment, type Ripple, type 
 type Find = { x: number; y: number; w: number; h: number; text: string; from: number; until: number };
 const FIND_MS = 8000;
 // The rain in the Sessions tile. level runs from 0 to 1.
-type Rain = { canvas: HTMLCanvasElement; heads: number[]; level: number; cw: number; ch: number };
+// Each letter that fell is kept for a moment and redrawn fresh every frame, fading by its age, then dropped. (Dimming
+// the old picture instead never quite reaches zero on a canvas, and the leftovers build up into grey lines.)
+type Glyph = { x: number; y: number; text: string; hue: number; age: number };
+type Rain = { canvas: HTMLCanvasElement; heads: number[]; level: number; cw: number; ch: number; glyphs: Glyph[] };
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const darkScheme = matchMedia("(prefers-color-scheme: dark)");
@@ -81,11 +84,7 @@ function drawTile(dt: number) {
   const ctx = canvas.getContext("2d")!;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const tRows = Math.ceil(h / ch);
-  // Each frame the old picture is dimmed a little, which is what gives the drops their tails.
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.fillStyle = `rgba(0,0,0,${0.1 + level * 0.1})`;
-  ctx.fillRect(0, 0, w, h);
-  ctx.globalCompositeOperation = "source-over";
+  const tail = 0.9 - level * 0.4; // seconds a letter stays visible: shorter tails in a fast downpour
   const rainHue = level < 0.5 ? 220 - level * 2 * 70 : 150 - (level - 0.5) * 2 * 105; // blue, then green, then gold
   const speed = 3 + level * 24; // rows per second
   const alpha = (0.3 + level * 0.6);
@@ -99,11 +98,15 @@ function drawTile(dt: number) {
     const before = Math.floor(heads[c]);
     heads[c] += speed * dt * (0.6 + ((c * 7) % 5) / 6);
     const row = Math.floor(heads[c]);
-    if (row !== before) {
-      ctx.fillStyle = `hsla(${rainHue + ((c * 13) % 30) - 15}, 85%, ${light}%, ${alpha})`;
-      ctx.fillText(scene.tile.glyphs[rnd(scene.tile.glyphs.length)], c * cw, row * ch);
-    }
+    if (row !== before) tile.glyphs.push({ x: c * cw, y: row * ch, text: scene.tile.glyphs[rnd(scene.tile.glyphs.length)], hue: rainHue + ((c * 13) % 30) - 15, age: 0 });
     if (row > tRows) heads[c] = -1;
+  }
+  // A clean frame, then every letter still alive, the newest brightest.
+  ctx.clearRect(0, 0, w, h);
+  tile.glyphs = tile.glyphs.filter((g) => (g.age += dt) < tail);
+  for (const g of tile.glyphs) {
+    ctx.fillStyle = `hsla(${g.hue}, 85%, ${light}%, ${alpha * (1 - g.age / tail)})`;
+    ctx.fillText(g.text, g.x, g.y);
   }
 }
 
@@ -234,7 +237,7 @@ export function fxToday(view: HTMLElement, done: number, total: number, pageHue 
   const preview = Number(new URLSearchParams(location.search).get("preview"));
   const level = Math.max(0, Math.min(1, (preview > 0 ? preview : done) / Math.max(1, total)));
   const canvas = view.querySelector<HTMLCanvasElement>("canvas.rain");
-  tile = canvas ? { canvas, heads: [], level, cw: 9, ch: 11 } : null;
+  tile = canvas ? { canvas, heads: [], level, cw: 9, ch: 11, glyphs: [] } : null;
   if (canvas) {
     sizeTile();
     canvas.parentElement!.dataset.level = String(Math.min(5, Math.floor(level * 6)));

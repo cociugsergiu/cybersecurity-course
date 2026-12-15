@@ -2,7 +2,6 @@
 // field), grouped by the phase they were taught in; topics a phase still has to teach are listed from its plan.
 // Strength is between 0 and 1, or null when nothing was answered yet. The weights are in config.skills.
 import { config } from "../config.ts";
-import { AppError } from "../errors.ts";
 import { loadAnswers, loadProgress, type Space } from "../storage/space.ts";
 import type { Json } from "../types.ts";
 import { loadCourse, loadLessons, stateOf, type LessonInfo } from "./course.ts";
@@ -50,7 +49,6 @@ export function strength(items: { value: number; rightOn: string | null }[], gap
 }
 
 export async function skillMap(s: Space): Promise<Json> {
-  if (!config.skills.enabled) throw new AppError(404, "Unknown action");
   const course = await loadCourse(s);
   const [lessons, answers, progress] = await Promise.all([loadLessons(s, course), loadAnswers(s), loadProgress(s)]);
   const warm: Json = progress.warmup?.today?.answered ?? {};

@@ -44,6 +44,9 @@ function attemptsBlock(v: any): string {
   }).join("");
 }
 
+// Written answers can be spoken instead; the Speak button sits in the row with the send button.
+const SPOKEN = ["text", "explain", "speak", "predict"];
+
 function exerciseBody(v: any): string {
   const last = v.attempts.at(-1);
   const sendLabel = AI_KINDS.includes(v.type) ? "Send for assessment" : "Check";
@@ -51,11 +54,11 @@ function exerciseBody(v: any): string {
   let fields = "";
   switch (v.type) {
     case "text": case "explain":
-      fields = `${followUp}<textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>${micButton()}`;
+      fields = `${followUp}<textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>`;
       break;
     case "speak":
       fields = `${followUp}<p class="muted">${canSpeak() ? "Press Speak and answer aloud. You can correct the text before you send it." : "Say your answer aloud with your computer's dictation (the Speak button shows how), or type what you would say."}</p>
-        <textarea name="answer" data-draft="${esc(v.id)}" rows="4" placeholder="Your spoken answer appears here" required>${esc(v.draft)}</textarea>${micButton("Speak")}`;
+        <textarea name="answer" data-draft="${esc(v.id)}" rows="4" placeholder="Your spoken answer appears here" required>${esc(v.draft)}</textarea>`;
       break;
     case "predict":
       if (v.prediction == null) {
@@ -67,7 +70,7 @@ function exerciseBody(v: any): string {
       fields = `<div class="locked"><p class="label">Your prediction, locked</p><p class="pre">${esc(v.prediction)}</p></div>
         <div class="reveal"><p class="label">What actually happens</p><pre><code>${esc(v.reveal)}</code></pre></div>
         ${v.isFollowUp ? followUp : `<p><b>${esc(v.question)}</b></p>`}
-        <textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>${micButton()}`;
+        <textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>`;
       break;
     case "choice":
       fields = `<div class="options">${v.options.map((o: string, i: number) =>
@@ -103,7 +106,7 @@ function exerciseBody(v: any): string {
       break;
   }
   return `<form data-form="answer" data-ex="${esc(v.id)}" data-type="${esc(v.type)}" class="stack">${fields}${confidenceField(v)}
-    <div class="row"><button type="submit">${sendLabel}</button><span class="error" role="alert"></span></div></form>`;
+    <div class="row"><button type="submit">${sendLabel}</button>${SPOKEN.includes(v.type) ? micButton() : ""}<span class="error" role="alert"></span></div></form>`;
 }
 
 /** "This is wrong": earlier checks of the exercise, and a small form while more are allowed. */

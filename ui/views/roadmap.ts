@@ -1,4 +1,5 @@
 import { kindShort } from "../app/labels.js";
+import { portfolioLink } from "../components/portfolio-link.js";
 import { doneCount, forecast, phaseDone, phaseStatus, realPace, slots, state } from "../app/state.js";
 import { view } from "../app/view.js";
 import { desc, esc, list, pill, statusText } from "../components/html.js";
@@ -38,7 +39,7 @@ export function viewRoadmap(): string {
     </article>`;
   }).join("");
   const rp = realPace();
-  return `${pageHead([["roadmap"]], "Roadmap", desc(`All ${c.phases.length} phases on one track, with the milestones and your forecast finish. The background gets busier with every phase you scroll past.`))}
+  return `${pageHead([["roadmap"]], "Roadmap", desc(`All ${c.phases.length} phases on one track, with the milestones and your forecast finish. The background gets busier with every phase you scroll past.`), portfolioLink())}
   <div class="card">
     <div class="row"><label for="pace">Planned pace</label><select id="pace" class="auto">${paceOptions}</select>
       <span class="muted" data-ticker="pace-note">${rp ? `Your real pace is ${rp.toFixed(1)} a week, and the forecast uses it.` : "The forecast switches to your real pace after about three weeks of logged sessions."}</span></div>
