@@ -4,10 +4,9 @@ import { desc, esc, pill } from "../components/html.js";
 import { pageHead } from "../components/page-head.js";
 
 export function viewSettings(): string {
-  const { settings, ai, usage, models, desktop } = state.app;
+  const { settings, ai, usage, models } = state.app;
   const engine = (value: string, title: string, text: string) => `<label class="engine"><input type="radio" name="engine" value="${value}" ${settings.engine === value ? "checked" : ""}><span><b>${title}</b><br><span class="muted">${text}</span></span></label>`;
   const key = ai.hasKey ? "Your key is set. It is never shown here or written to a file by this app."
-    : desktop ? "Add your key in the app menu, under Settings. It is kept in your system's password store, never in a file."
     : "Start the app with your key in its environment: <code>ANTHROPIC_API_KEY=… npm start</code>. It is never written to a file by this app.";
   const num = (n: number) => Math.round(n).toLocaleString("en-US");
   return `${pageHead([["settings"]], "Settings", desc("The AI that plans your courses, writes your lessons and reads your answers."))}

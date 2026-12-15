@@ -1,3 +1,0 @@
-/* What differs in the Mac window from a browser tab. */
-html{overscroll-behavior:none}
-nav,button,summary,.pill,.tile .label{-webkit-user-select:none;user-select:none;cursor:default}

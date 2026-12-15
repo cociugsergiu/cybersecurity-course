@@ -11,15 +11,13 @@ const TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml",
 };
 
-/** roots: the shared page code, and optionally one folder with a system's own additions under /platform/. */
-export async function sendFile(res: ServerResponse, route: string, ui: string, platform: string | null) {
+/** ui: the folder with the page code. */
+export async function sendFile(res: ServerResponse, route: string, ui: string) {
   const name = route === "/" ? "index.html" : route.slice(1);
   // Plain folder and file names only: no dot at the start of a part, so ".." can never appear.
   if (!/^([a-z0-9][a-z0-9-]*\/)*[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)*$/i.test(name)) throw new AppError(404, "Not found");
   const type = TYPES[path.extname(name)];
   if (!type) throw new AppError(404, "Not found");
-  // Systems without additions of their own get an empty stylesheet instead of an error in the console.
-  if (name === "platform.css") return send(res, 200, platform ? await readFile(path.join(platform, "platform.css")).catch(() => "") : "", type);
   try {
     if (name.endsWith(".js")) return send(res, 200, stripTypeScriptTypes(await readFile(path.join(ui, name.slice(0, -3) + ".ts"), "utf8")), type);
     return send(res, 200, await readFile(path.join(ui, name)), type);

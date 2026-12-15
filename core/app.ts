@@ -13,22 +13,18 @@ export type App = {
   settings: SettingsStore;
   planner: Planner;
   lessons: LessonDesk;
-  /** True inside a desktop window, where the window owns the key and the folder. */
-  desktop: boolean;
-  setKey(key: string | null): void;
   hasKey(): boolean;
   /** The course a request is about: the one it names, else the one opened last, else the first. */
   space(id?: string | null): Promise<Space | null>;
 };
 
-export function createApp(options: { packDir: string; dataDir: string; desktop: boolean; key?: string | null }): App {
+export function createApp(options: { packDir: string; dataDir: string; key?: string | null }): App {
   const lib = { packDir: options.packDir, dataDir: options.dataDir };
-  const settings = settingsStore(options.dataDir, { claudeCommand: !options.desktop });
+  const settings = settingsStore(options.dataDir, { claudeCommand: true });
   let key = options.key || null;
   const ai = createAi({ key: () => key, settings: settings.read, onUsage: settings.count });
   return {
-    lib, ai, settings, desktop: options.desktop, planner: createPlanner(lib, ai), lessons: createLessonDesk(ai),
-    setKey(k) { key = k || null; },
+    lib, ai, settings, planner: createPlanner(lib, ai), lessons: createLessonDesk(ai),
     hasKey: () => Boolean(key),
     async space(id) {
       if (id) return spaceFor(lib, id);

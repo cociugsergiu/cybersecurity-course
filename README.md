@@ -14,14 +14,6 @@ npm start
 
 Then open http://localhost:4310.
 
-On a Mac with Apple's command line tools, you can also build a desktop app. It ends up in `build/`.
-
-```bash
-npm run build:mac
-```
-
-The desktop app keeps its own library of courses. To use this folder in it, choose File, Open Course Folder. Windows and Linux windows are planned; [platforms/README.md](platforms/README.md) describes what one has to do.
-
 ## Create a course
 
 1. Open **Settings** and connect an AI (see below).
@@ -37,7 +29,7 @@ The desktop app keeps its own library of courses. To use this folder in it, choo
 | Anthropic API with your own key | Everyone | Anthropic bills you for what you use |
 | The `claude` command | People who already use [Claude Code](https://claude.com/claude-code) in a terminal | Counts toward that account |
 
-In the Mac app, enter the key under Settings in the app menu; it is kept in your Keychain. With `npm start`, set `ANTHROPIC_API_KEY` in the environment. If the `claude` command is installed somewhere unusual, set `COURSE_CLAUDE_BIN=/path/to/claude`. The AI never gets access to your files or a terminal. The Settings page shows an estimate of what was used.
+For the API, set `ANTHROPIC_API_KEY` in the environment. If the `claude` command is installed somewhere unusual, set `COURSE_CLAUDE_BIN=/path/to/claude`. The AI never gets access to your files or a terminal. The Settings page shows an estimate of what was used.
 
 ## How a session works
 
@@ -79,7 +71,6 @@ Progress is counted in sessions, not dates. A session is a unit of content plann
 | `course/` | The plan, lessons, exercises | Yes |
 | `core/` | The app without a front end: courses, progress, planner, lessons, AI | Yes |
 | `server/`, `ui/` | The local server and the screens | Yes |
-| `platforms/` | One thin window per system | Yes |
 | `my/` | Your progress, answers, write-ups and code, and the courses you create (`my/courses/`) | No, excluded from Git |
 
 If you received this course from someone else, you start with an empty `my/` folder. The tracker creates it on first run and you begin at session 1. In your first session the mentor asks about your background and goals and saves them in `my/profile.md`, so the teaching fits you.

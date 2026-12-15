@@ -2,8 +2,6 @@
 //
 // - the Host header must be this server, which blocks DNS-rebinding attacks from web pages
 // - changes must be JSON and same-origin, which blocks cross-site form posts
-// - in a desktop window, every request must carry the session cookie that only the window was given
-import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { config } from "../core/config.ts";
 import { AppError } from "../core/errors.ts";
@@ -23,30 +21,16 @@ export function send(res: ServerResponse, status: number, body: string | Buffer,
 
 export const sendJson = (res: ServerResponse, data: unknown) => send(res, 200, JSON.stringify(data));
 
-export type Guard = { check(req: IncomingMessage, res: ServerResponse): boolean; readBody(req: IncomingMessage): Promise<Json> };
+export type Guard = { check(req: IncomingMessage, res?: ServerResponse): boolean; readBody(req: IncomingMessage): Promise<Json> };
 
-/** token: the one-time secret a desktop window opens with. Without one (npm start), there is no cookie check. */
-export function createGuard(port: () => number, token: string | null): Guard {
+export function createGuard(port: () => number): Guard {
   const hosts = () => [`localhost:${port()}`, `127.0.0.1:${port()}`];
-  const session = randomBytes(32).toString("hex");
-  const cookie = () => `studio-${port()}`;
-  const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-  let unused = token;
 
   return {
     /** Returns false when the request was already answered here. */
-    check(req, res) {
+    check(req) {
       if (!hosts().includes(req.headers.host ?? "")) throw new AppError(403, "Unexpected Host header");
-      if (!token) return true;
-      const sent = (req.headers.cookie ?? "").split(/;\s*/).find((c) => c.startsWith(cookie() + "="))?.slice(cookie().length + 1) ?? "";
-      if (same(sent, session)) return true;
-      const offered = new URL(req.url ?? "/", "http://localhost").searchParams.get("token") ?? "";
-      if (req.method === "GET" && unused && same(offered, unused)) {
-        unused = null; // works once; from here on the cookie counts
-        send(res, 303, "", "text/plain", { Location: "/", "Set-Cookie": `${cookie()}=${session}; HttpOnly; SameSite=Strict; Path=/` });
-        return false;
-      }
-      throw new AppError(403, "Open this from the app");
+      return true;
     },
     async readBody(req) {
       if (!(req.headers["content-type"] || "").startsWith("application/json")) throw new AppError(415, "Send JSON");
