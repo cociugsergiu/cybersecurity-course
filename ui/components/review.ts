@@ -4,6 +4,7 @@ import { dueGaps, state } from "../app/state.js";
 import { view } from "../app/view.js";
 import { fxRipple } from "../effects/stage.js";
 import { esc, pill } from "./html.js";
+import { hexAnswer } from "./hex-scene.js";
 import { micButton } from "./speech.js";
 import { scramble, typeOut } from "./motion.js";
 
@@ -16,6 +17,7 @@ export function reviewResult(form: HTMLFormElement, data: any) {
     return;
   }
   const good = data.verdict === "correct";
+  hexAnswer(good);
   const blip = view.querySelector(`[data-blip="${CSS.escape(form.dataset.review || "")}"]`);
   blip?.classList.remove("due");
   if (data.resolved) blip?.classList.add("gone");

@@ -1,745 +1,141 @@
-/* Hex, the mentor (components/hex.ts): the "HEX animated cyberpunk assistant mascot" component (hex-character.css),
-   with its blurs and float scaled to his size, and the app's sizes and corner launcher at the end. The eyebrows are
-   not in the markup for now; their styles below are kept so they can come back.
-   Sizes: s beside a reply, l in the chat header, xl greeting an empty chat, go the corner launcher. */
-
-.hex-assistant {
-  --hex-size: 220px;
-  --hex-purple: 180, 55, 255;
-  --hex-cyan: 0, 204, 255;
-  --hex-white: 248, 240, 255;
-  --hex-look-x: 0px;
-  --hex-look-y: 0px;
-
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: var(--hex-size);
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  line-height: 1;
-  isolation: isolate;
-  vertical-align: middle;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-.hex-assistant:is(button):focus-visible {
-  outline: 2px solid rgba(var(--hex-cyan), .9);
-  outline-offset: 7px;
-  border-radius: 50%;
-}
-
-.hex-assistant *,
-.hex-assistant *::before,
-.hex-assistant *::after {
-  box-sizing: border-box;
-}
-
-.hex-assistant__aura {
-  position: absolute;
-  z-index: -3;
-  inset: 12%;
-  border-radius: 50%;
-  background: radial-gradient(circle,
-    rgba(var(--hex-purple), .38) 0%,
-    rgba(var(--hex-cyan), .16) 43%,
-    transparent 73%);
-  filter: blur(calc(var(--hex-size) * .08));
-  opacity: .82;
-  transform: scale(.92);
-  animation: hex-aura 4.2s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.hex-assistant__orbit {
-  position: absolute;
-  z-index: -1;
-  inset: 7%;
-  border: 1px solid rgba(var(--hex-purple), .27);
-  border-radius: 50%;
-  box-shadow: 0 0 18px rgba(var(--hex-purple), .12),
-              inset 0 0 18px rgba(var(--hex-cyan), .08);
-  opacity: .56;
-  pointer-events: none;
-}
-
-.hex-assistant__orbit--one {
-  transform: rotate(-22deg) scaleX(1.12) scaleY(.78);
-  animation: hex-orbit-one 12s linear infinite;
-}
-
-.hex-assistant__orbit--two {
-  inset: 11%;
-  border-color: rgba(var(--hex-cyan), .23);
-  transform: rotate(38deg) scaleX(.77) scaleY(1.12);
-  animation: hex-orbit-two 16s linear infinite;
-}
-
-.hex-assistant__orbit i {
-  position: absolute;
-  top: 8%;
-  left: 19%;
-  width: max(4px, calc(var(--hex-size) * .025));
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgb(var(--hex-cyan));
-  box-shadow: 0 0 8px rgba(var(--hex-cyan), .95), 0 0 18px rgba(var(--hex-cyan), .65);
-}
-
-.hex-assistant__orbit--two i {
-  top: auto;
-  bottom: 5%;
-  left: auto;
-  right: 17%;
-  width: max(3px, calc(var(--hex-size) * .018));
-  background: rgb(var(--hex-purple));
-  box-shadow: 0 0 8px rgba(var(--hex-purple), .95), 0 0 18px rgba(var(--hex-purple), .65);
-}
-
-.hex-assistant__body {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 55%;
-  animation: hex-float 4.6s ease-in-out infinite;
-  will-change: transform;
-}
-
-.hex-assistant__shell {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  user-select: none;
-  -webkit-user-drag: none;
-  pointer-events: none;
-  filter: drop-shadow(0 calc(var(--hex-size) * .055) calc(var(--hex-size) * .11) rgba(75, 15, 145, .26));
-  /* Fade the PNG's dark square vignette into the app background. */
-  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 49%, #000 63%, transparent 100%);
-  mask-image: radial-gradient(ellipse 50% 50% at 50% 49%, #000 63%, transparent 100%);
-}
-
-/* Face screen coordinates are aligned to the display on the supplied mascot PNG. */
-.hex-assistant__screen {
-  position: absolute;
-  left: 20.25%;
-  top: 33.55%;
-  width: 47.55%;
-  height: 35.95%;
-  overflow: hidden;
-  isolation: isolate;
-  clip-path: polygon(7% 0%, 58% 0%, 91% 10%, 98% 18%, 100% 30%, 100% 80%, 94% 94%, 86% 99%, 13% 100%, 4% 96%, 0% 86%, 0% 16%);
-  background:
-    radial-gradient(ellipse at 32% 42%, rgba(34, 20, 69, .97) 0%, rgba(7, 8, 29, .99) 57%, #02030c 100%);
-  box-shadow: inset 0 0 28px rgba(var(--hex-purple), .13),
-              inset 0 -12px 25px rgba(var(--hex-cyan), .08);
-  pointer-events: none;
-}
-
-.hex-assistant__screen::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border-radius: 22% 17% 15% 18% / 16% 17% 20% 18%;
-  background: linear-gradient(155deg, rgba(255,255,255,.055), transparent 27%, transparent 76%, rgba(var(--hex-cyan), .035));
-  pointer-events: none;
-}
-
-.hex-assistant__screen-gloss {
-  position: absolute;
-  z-index: 2;
-  top: -30%;
-  left: 12%;
-  width: 58%;
-  height: 36%;
-  border-radius: 50%;
-  background: rgba(255,255,255,.055);
-  filter: blur(calc(var(--hex-size) * .055));
-  transform: rotate(8deg);
-}
-
-.hex-assistant__scanline {
-  position: absolute;
-  z-index: 5;
-  top: -35%;
-  left: 0;
-  width: 100%;
-  height: 15%;
-  opacity: 0;
-  background: linear-gradient(180deg, transparent, rgba(var(--hex-cyan), .16), transparent);
-  filter: blur(2px);
-  animation: hex-scan 5.5s ease-in-out infinite;
-}
-
-.hex-assistant__brow {
-  position: absolute;
-  z-index: 4;
-  top: 22%;
-  width: 14%;
-  height: 5.6%;
-  border-top: max(2px, calc(var(--hex-size) * .009)) solid rgba(var(--hex-white), .98);
-  border-radius: 50% 50% 0 0;
-  filter: drop-shadow(0 0 4px rgba(var(--hex-purple), .95));
-  transition: transform .25s ease, top .25s ease, opacity .2s ease;
-}
-
-.hex-assistant__brow--left {
-  left: 17%;
-  transform: rotate(-7deg);
-}
-
-.hex-assistant__brow--right {
-  right: 16%;
-  transform: rotate(7deg);
-}
-
-.hex-assistant__eye {
-  position: absolute;
-  z-index: 3;
-  top: 39%;
-  display: grid;
-  place-items: center;
-  width: 19%;
-  height: 39%;
-  border-radius: 48% 48% 44% 44% / 45% 45% 52% 52%;
-  background: radial-gradient(ellipse at 43% 36%, #fff 0%, #f9eaff 40%, #d6b7ff 74%, #a85bff 100%);
-  box-shadow: 0 0 5px rgba(255,255,255,.95),
-              0 0 13px rgba(var(--hex-purple), .95),
-              0 0 26px rgba(var(--hex-purple), .54);
-  transform-origin: 50% 50%;
-  animation: hex-blink 5.8s infinite;
-  transition: height .2s ease, width .2s ease, top .2s ease, border-radius .2s ease;
-}
-
-.hex-assistant__eye--left {
-  left: 14.5%;
-}
-
-.hex-assistant__eye--right {
-  right: 14.5%;
-  top: 41%;
-}
-
-.hex-assistant__pupil {
-  position: relative;
-  width: 43%;
-  height: 48%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #4e3479 0%, #140c2c 37%, #050611 76%);
-  box-shadow: 0 0 0 1px rgba(55, 22, 92, .25), 0 0 8px rgba(25, 8, 57, .75);
-  transform: translate3d(var(--hex-look-x), var(--hex-look-y), 0);
-  transition: transform .16s cubic-bezier(.2,.8,.2,1);
-  will-change: transform;
-}
-
-.hex-assistant__pupil::before {
-  content: "";
-  position: absolute;
-  top: 15%;
-  left: 20%;
-  width: 24%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(255,255,255,.95);
-  box-shadow: 0 0 5px rgba(255,255,255,.85);
-}
-
-.hex-assistant__pupil i {
-  position: absolute;
-  right: 17%;
-  bottom: 18%;
-  width: 11%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(var(--hex-cyan), .95);
-  box-shadow: 0 0 5px rgba(var(--hex-cyan), .95);
-}
-
-.hex-assistant__eye-glint {
-  position: absolute;
-  top: 9%;
-  right: 15%;
-  width: 22%;
-  height: 11%;
-  border-radius: 50%;
-  background: rgba(255,255,255,.76);
-  filter: blur(2px);
-  transform: rotate(32deg);
-}
-
-.hex-assistant__voice {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  bottom: 11%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2.1%;
-  width: 22%;
-  height: 11%;
-  opacity: 0;
-  transform: translateX(-50%) scale(.72);
-  transition: opacity .18s ease, transform .18s ease;
-}
-
-.hex-assistant__voice i {
-  display: block;
-  width: 10%;
-  height: 30%;
-  border-radius: 99px;
-  background: linear-gradient(180deg, #fff, #cf8dff 65%, #8f38ff);
-  box-shadow: 0 0 7px rgba(var(--hex-purple), .9);
-}
-
-.hex-assistant__thinking-dots {
-  position: absolute;
-  z-index: 6;
-  left: 50%;
-  top: 12%;
-  display: flex;
-  gap: 5px;
-  opacity: 0;
-  transform: translate(-50%, 4px);
-  transition: opacity .2s ease, transform .2s ease;
-}
-
-.hex-assistant__thinking-dots i {
-  display: block;
-  width: max(3px, calc(var(--hex-size) * .018));
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgb(var(--hex-cyan));
-  box-shadow: 0 0 8px rgba(var(--hex-cyan), .95);
-  animation: hex-dot 1s ease-in-out infinite;
-}
-
-.hex-assistant__thinking-dots i:nth-child(2) { animation-delay: .13s; }
-.hex-assistant__thinking-dots i:nth-child(3) { animation-delay: .26s; }
-
-.hex-assistant__status {
-  position: absolute;
-  z-index: 8;
-  right: 17%;
-  bottom: 17%;
-  width: max(7px, calc(var(--hex-size) * .045));
-  aspect-ratio: 1;
-  border: 2px solid #10091c;
-  border-radius: 50%;
-  background: #71ffd4;
-  box-shadow: 0 0 10px rgba(113,255,212,.95), 0 0 18px rgba(113,255,212,.4);
-  transition: background .2s ease, box-shadow .2s ease;
-}
-
-/* Hover response. */
-.hex-assistant:hover .hex-assistant__body,
-.hex-assistant:focus-visible .hex-assistant__body {
-  filter: drop-shadow(0 0 13px rgba(var(--hex-purple), .25));
-}
-
-.hex-assistant:hover .hex-assistant__aura,
-.hex-assistant:focus-visible .hex-assistant__aura {
-  opacity: 1;
-  transform: scale(1.12);
-}
-
-/* States — update data-state on the root element. */
-.hex-assistant[data-state="idle"] .hex-assistant__body { animation: hex-float 4.6s ease-in-out infinite; }
-.hex-assistant[data-state="idle"] .hex-assistant__status { background: #71ffd4; }
-
-.hex-assistant[data-state="thinking"] .hex-assistant__body { animation: hex-think 2.25s ease-in-out infinite; }
-.hex-assistant[data-state="thinking"] .hex-assistant__aura { animation-duration: 1.35s; opacity: 1; }
-.hex-assistant[data-state="thinking"] .hex-assistant__orbit--one { animation-duration: 4.5s; opacity: .95; }
-.hex-assistant[data-state="thinking"] .hex-assistant__thinking-dots { opacity: 1; transform: translate(-50%, 0); }
-.hex-assistant[data-state="thinking"] .hex-assistant__status { background: #b879ff; box-shadow: 0 0 11px #b879ff; }
-.hex-assistant[data-state="thinking"] .hex-assistant__pupil { transform: translate3d(calc(var(--hex-look-x) - 2px), calc(var(--hex-look-y) - 5px), 0); }
-.hex-assistant[data-state="thinking"] .hex-assistant__scanline { opacity: .85; animation-duration: 2.8s; }
-
-.hex-assistant[data-state="listening"] .hex-assistant__body { animation: hex-listen-bob 3s ease-in-out infinite; }
-.hex-assistant[data-state="listening"] .hex-assistant__orbit { opacity: .95; animation-duration: 2.4s; }
-.hex-assistant[data-state="listening"] .hex-assistant__aura { animation-duration: 1.9s; opacity: 1; }
-.hex-assistant[data-state="listening"] .hex-assistant__status { background: #00d9ff; box-shadow: 0 0 12px #00d9ff, 0 0 22px rgba(0,217,255,.5); }
-.hex-assistant[data-state="listening"] .hex-assistant__brow { top: 19%; }
-
-.hex-assistant[data-state="speaking"] .hex-assistant__body { animation: hex-speak 0.72s ease-in-out infinite alternate; }
-.hex-assistant[data-state="speaking"] .hex-assistant__aura { animation-duration: .95s; opacity: 1; }
-.hex-assistant[data-state="speaking"] .hex-assistant__voice { opacity: 1; transform: translateX(-50%) scale(1); }
-.hex-assistant[data-state="speaking"] .hex-assistant__voice i { animation: hex-voice .45s ease-in-out infinite alternate; }
-.hex-assistant[data-state="speaking"] .hex-assistant__voice i:nth-child(2) { animation-delay: .12s; }
-.hex-assistant[data-state="speaking"] .hex-assistant__voice i:nth-child(3) { animation-delay: .23s; }
-.hex-assistant[data-state="speaking"] .hex-assistant__voice i:nth-child(4) { animation-delay: .08s; }
-.hex-assistant[data-state="speaking"] .hex-assistant__voice i:nth-child(5) { animation-delay: .19s; }
-.hex-assistant[data-state="speaking"] .hex-assistant__status { background: #ff70e8; box-shadow: 0 0 12px #ff70e8; }
-
-.hex-assistant[data-state="offline"] .hex-assistant__body { animation: hex-float 6.5s ease-in-out infinite; }
-.hex-assistant[data-state="offline"] .hex-assistant__aura,
-.hex-assistant[data-state="offline"] .hex-assistant__orbit { opacity: .18; }
-.hex-assistant[data-state="offline"] .hex-assistant__status { background: #89909f; box-shadow: 0 0 5px rgba(137,144,159,.6); }
-.hex-assistant[data-state="offline"] .hex-assistant__eye { filter: saturate(.55); opacity: .65; }
-
-/* Expressions — independently composable with every state. */
-.hex-assistant[data-expression="happy"] .hex-assistant__eye { height: 29%; top: 45%; border-radius: 50% 50% 42% 42% / 65% 65% 35% 35%; }
-.hex-assistant[data-expression="happy"] .hex-assistant__eye--right { top: 47%; }
-.hex-assistant[data-expression="happy"] .hex-assistant__brow { opacity: .8; }
-
-.hex-assistant[data-expression="curious"] .hex-assistant__eye--left { width: 20%; height: 42%; top: 37%; }
-.hex-assistant[data-expression="curious"] .hex-assistant__eye--right { width: 17%; height: 34%; top: 42%; }
-.hex-assistant[data-expression="curious"] .hex-assistant__brow--right { top: 15%; transform: rotate(-18deg) translateY(-2px); }
-.hex-assistant[data-expression="curious"] .hex-assistant__pupil { transform: translate3d(calc(var(--hex-look-x) + 2px), calc(var(--hex-look-y) - 3px), 0); }
-
-.hex-assistant[data-expression="focused"] .hex-assistant__eye { height: 30%; top: 44%; border-radius: 45% 45% 40% 40%; }
-.hex-assistant[data-expression="focused"] .hex-assistant__eye--right { top: 45%; }
-.hex-assistant[data-expression="focused"] .hex-assistant__brow--left { transform: rotate(10deg) translateY(4px); }
-.hex-assistant[data-expression="focused"] .hex-assistant__brow--right { transform: rotate(-10deg) translateY(4px); }
-
-.hex-assistant[data-expression="surprised"] .hex-assistant__eye { width: 21%; height: 45%; top: 34%; }
-.hex-assistant[data-expression="surprised"] .hex-assistant__eye--right { top: 35%; }
-.hex-assistant[data-expression="surprised"] .hex-assistant__brow { top: 12%; }
-.hex-assistant[data-expression="surprised"] .hex-assistant__pupil { transform: translate3d(var(--hex-look-x), calc(var(--hex-look-y) + 1px), 0) scale(.88); }
-
-.hex-assistant[data-expression="sleepy"] .hex-assistant__eye { height: 24%; top: 46%; opacity: .9; }
-.hex-assistant[data-expression="sleepy"] .hex-assistant__eye--right { top: 47%; }
-.hex-assistant[data-expression="sleepy"] .hex-assistant__brow { opacity: .55; transform: translateY(4px); }
-
-/* Keyframes. */
-@keyframes hex-float {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-4%) rotate(1deg); }
-}
-
-@keyframes hex-think {
-  0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
-  35% { transform: translateY(-5px) rotate(2deg) scale(1.012); }
-  65% { transform: translateY(-2px) rotate(-1deg) scale(.993); }
-}
-
-@keyframes hex-listen-bob {
-  0%, 100% { transform: translateY(0) rotate(-.6deg) scale(1); }
-  50% { transform: translateY(-5px) rotate(.6deg) scale(1.012); }
-}
-
-@keyframes hex-speak {
-  from { transform: translateY(0) rotate(-.7deg) scale(1); }
-  to { transform: translateY(-4px) rotate(.7deg) scale(1.018); }
-}
-
-@keyframes hex-react {
-  0% { transform: translateY(0) scale(1); }
-  35% { transform: translateY(-7%) scale(1.04) rotate(-3deg); }
-  65% { transform: translateY(2px) scale(.985) rotate(2deg); }
-  100% { transform: translateY(0) scale(1); }
-}
-
-@keyframes hex-aura {
-  0%, 100% { transform: scale(.92); opacity: .58; }
-  50% { transform: scale(1.08); opacity: .98; }
-}
-
-@keyframes hex-orbit-one { from { transform: rotate(-22deg) scaleX(1.12) scaleY(.78); } to { transform: rotate(338deg) scaleX(1.12) scaleY(.78); } }
-@keyframes hex-orbit-two { from { transform: rotate(38deg) scaleX(.77) scaleY(1.12); } to { transform: rotate(-322deg) scaleX(.77) scaleY(1.12); } }
-@keyframes hex-scan { 0%, 100% { top: -25%; opacity: 0; } 20% { opacity: .7; } 78% { opacity: .65; } 90% { top: 110%; opacity: 0; } }
-@keyframes hex-dot { 0%, 80%, 100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-4px); opacity: 1; } }
-@keyframes hex-voice { from { height: 23%; } to { height: 100%; } }
-
-/* Natural blink: quick close, brief hold, reopen. */
-@keyframes hex-blink {
-  0%, 91%, 93.4%, 100% { transform: scaleY(1); }
-  92.2%, 92.8% { transform: scaleY(.07); }
-}
-
-
-@media (prefers-reduced-motion: reduce) {
-  .hex-assistant *,
-  .hex-assistant *::before,
-  .hex-assistant *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-  }
-}
-
-/* One-shot click reaction takes precedence over the continuous state animation. */
-.hex-assistant.is-reacting .hex-assistant__body {
-  animation: hex-react .62s cubic-bezier(.2,.8,.2,1) !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hex-assistant.is-reacting .hex-assistant__body { animation: none !important; }
-}
-
-/* -------------------------------------------------------------------------
-   EXPRESSIVE FACE PASS — coordinated brows + eyes
-   The original shell stays untouched; these styles give the face readable,
-   distinct emotions and small secondary movements that make Hex feel alive.
-   ------------------------------------------------------------------------- */
-
-.hex-assistant__brow {
-  top: 21.5%;
-  width: 18%;
-  height: 3.6%;
-  border: 0;
-  border-radius: 90% 72% 42% 42% / 100% 95% 35% 35%;
-  background: linear-gradient(180deg, #fff 0%, #f2dcff 48%, #c78aff 100%);
-  box-shadow: 0 0 5px rgba(255,255,255,.8),
-              0 0 13px rgba(var(--hex-purple), .9),
-              0 0 20px rgba(var(--hex-purple), .35);
-  filter: none;
-  transform-origin: 50% 80%;
-  transition: top .32s cubic-bezier(.2,.8,.2,1),
-              width .32s cubic-bezier(.2,.8,.2,1),
-              height .32s cubic-bezier(.2,.8,.2,1),
-              transform .32s cubic-bezier(.2,.8,.2,1),
-              opacity .25s ease,
-              border-radius .32s ease;
-  animation: hex-brow-idle 5.4s ease-in-out infinite;
-  will-change: transform;
-}
-
-.hex-assistant__brow--left { left: 15.8%; transform: rotate(-7deg); }
-.hex-assistant__brow--right { right: 15.5%; transform: rotate(7deg); animation-delay: -1.7s; }
-
-.hex-assistant__brow::before {
-  content: "";
-  position: absolute;
-  top: 16%;
-  left: 17%;
-  width: 53%;
-  height: 18%;
-  border-radius: 99px;
-  background: rgba(255,255,255,.72);
-  filter: blur(.35px);
-}
-
-.hex-assistant__brow::after {
-  content: "";
-  position: absolute;
-  inset: -65% -8%;
-  border-radius: 50%;
-  background: rgba(var(--hex-purple), .28);
-  filter: blur(7px);
-  z-index: -1;
-}
-
-/* Blink uses the individual scale property so emotion transforms remain intact. */
-.hex-assistant__eye {
-  scale: 1 1;
-  transform-origin: 50% 50%;
-  transition: top .34s cubic-bezier(.2,.8,.2,1),
-              left .34s ease, right .34s ease,
-              width .34s cubic-bezier(.2,.8,.2,1),
-              height .34s cubic-bezier(.2,.8,.2,1),
-              border-radius .34s ease,
-              background .25s ease,
-              box-shadow .25s ease,
-              opacity .25s ease;
-}
-
-.hex-assistant__eye::after {
-  content: "";
-  position: absolute;
-  z-index: 4;
-  top: -1%;
-  left: -5%;
-  width: 110%;
-  height: 54%;
-  border-radius: 45% 45% 18% 18%;
-  background: linear-gradient(180deg, #08091c 0%, #0a0a20 72%, rgba(10,10,32,0) 100%);
-  opacity: 0;
-  transform: translateY(-5%);
-  transition: opacity .25s ease, transform .3s ease;
-  pointer-events: none;
-}
-
-/* FRIENDLY — open, warm eyes and softly lifted brows. */
-.hex-assistant[data-expression="friendly"] .hex-assistant__brow--left { top: 20%; transform: rotate(-9deg) translateY(-1px); }
-.hex-assistant[data-expression="friendly"] .hex-assistant__brow--right { top: 20%; transform: rotate(9deg) translateY(-1px); }
-.hex-assistant[data-expression="friendly"] .hex-assistant__eye { top: 39%; height: 36%; width: 19%; }
-.hex-assistant[data-expression="friendly"] .hex-assistant__eye--right { top: 40%; }
-
-/* HAPPY — closed crescent eyes, lifted cheeks implied by the arcs, lively brows. */
-.hex-assistant[data-expression="happy"] .hex-assistant__brow {
-  top: 16.5%; width: 19%; height: 4.3%;
-  background: linear-gradient(180deg, #fff 0%, #f5e4ff 52%, #d49bff 100%);
-  box-shadow: 0 0 7px rgba(255,255,255,.95), 0 0 17px rgba(var(--hex-purple), 1), 0 0 28px rgba(var(--hex-purple), .5);
-  animation: hex-brow-happy 2.35s ease-in-out infinite;
-}
-.hex-assistant[data-expression="happy"] .hex-assistant__brow--left { transform: rotate(-13deg); }
-.hex-assistant[data-expression="happy"] .hex-assistant__brow--right { transform: rotate(13deg); animation-delay: -.55s; }
-.hex-assistant[data-expression="happy"] .hex-assistant__eye {
-  top: 53%; width: 21%; height: 17%;
-  border: 0; border-top: max(4px, calc(var(--hex-size) * .017)) solid #fff;
-  border-radius: 52% 52% 0 0;
-  background: transparent; box-shadow: 0 -2px 12px rgba(255,255,255,.85), 0 -5px 23px rgba(var(--hex-purple), .9);
-  filter: drop-shadow(0 0 5px rgba(var(--hex-purple), .9));
-  animation: hex-happy-eye 2.4s ease-in-out infinite;
-}
-.hex-assistant[data-expression="happy"] .hex-assistant__eye--left { left: 13.5%; transform: rotate(-3deg); }
-.hex-assistant[data-expression="happy"] .hex-assistant__eye--right { top: 53%; right: 13.5%; transform: rotate(3deg); animation-delay: -.12s; }
-.hex-assistant[data-expression="happy"] .hex-assistant__pupil,
-.hex-assistant[data-expression="happy"] .hex-assistant__eye-glint { opacity: 0; }
-/* Keep the happy crescent clean: no dark eyelid overlay or lower eye shadow. */
-.hex-assistant[data-expression="happy"] .hex-assistant__eye::after {
-  content: none;
-  display: none;
-}
-.hex-assistant[data-expression="happy"] .hex-assistant__eye {
-  box-shadow: none;
-  filter:
-    drop-shadow(0 -2px 7px rgba(255,255,255,.72))
-    drop-shadow(0 -5px 15px rgba(var(--hex-purple), .82));
-}
-
-/* EXCITED — wide sparkling eyes with both brows bouncing upward. */
-.hex-assistant[data-expression="excited"] .hex-assistant__brow {
-  top: 11.5%; width: 19%; height: 4.2%;
-  animation: hex-brow-excited 1.55s cubic-bezier(.35,0,.25,1) infinite;
-}
-.hex-assistant[data-expression="excited"] .hex-assistant__brow--left { transform: rotate(-10deg); }
-.hex-assistant[data-expression="excited"] .hex-assistant__brow--right { transform: rotate(10deg); animation-delay: -.22s; }
-.hex-assistant[data-expression="excited"] .hex-assistant__eye { top: 34%; width: 21%; height: 44%; box-shadow: 0 0 8px #fff, 0 0 20px rgba(var(--hex-purple), 1), 0 0 36px rgba(var(--hex-purple), .72); }
-.hex-assistant[data-expression="excited"] .hex-assistant__eye--right { top: 35%; }
-.hex-assistant[data-expression="excited"] .hex-assistant__pupil { width: 35%; height: 39%; }
-
-/* CURIOUS — asymmetric eye openness, one eyebrow pops up and holds. */
-.hex-assistant[data-expression="curious"] .hex-assistant__brow--left { top: 20%; transform: rotate(-5deg); }
-.hex-assistant[data-expression="curious"] .hex-assistant__brow--right { top: 10%; width: 17%; transform: rotate(-19deg) translateY(-2px); animation: hex-brow-curious 2.8s ease-in-out infinite; }
-.hex-assistant[data-expression="curious"] .hex-assistant__eye--left { top: 38%; width: 20%; height: 41%; }
-.hex-assistant[data-expression="curious"] .hex-assistant__eye--right { top: 43%; width: 17%; height: 31%; }
-.hex-assistant[data-expression="curious"] .hex-assistant__pupil { transform: translate3d(calc(var(--hex-look-x) + 2px), calc(var(--hex-look-y) - 4px), 0); }
-
-/* FOCUSED — brows angle inward and down; eyes compress into a deliberate squint. */
-.hex-assistant[data-expression="focused"] .hex-assistant__brow { top: 22%; height: 4.1%; }
-.hex-assistant[data-expression="focused"] .hex-assistant__brow--left { transform: rotate(17deg) translateY(2px); animation: hex-brow-focus-left 3.1s ease-in-out infinite; }
-.hex-assistant[data-expression="focused"] .hex-assistant__brow--right { transform: rotate(-17deg) translateY(2px); animation: hex-brow-focus-right 3.1s ease-in-out infinite; }
-.hex-assistant[data-expression="focused"] .hex-assistant__eye { top: 46%; height: 27%; width: 20%; border-radius: 46% 46% 42% 42% / 34% 34% 65% 65%; }
-.hex-assistant[data-expression="focused"] .hex-assistant__eye--right { top: 47%; }
-.hex-assistant[data-expression="focused"] .hex-assistant__pupil { width: 36%; height: 41%; }
-
-/* SURPRISED — high arched brows and round, fully open eyes. */
-.hex-assistant[data-expression="surprised"] .hex-assistant__brow { top: 8.5%; height: 4.5%; width: 18%; animation: hex-brow-surprised 2.1s ease-in-out infinite; }
-.hex-assistant[data-expression="surprised"] .hex-assistant__brow--left { transform: rotate(-3deg) scaleX(1.05); }
-.hex-assistant[data-expression="surprised"] .hex-assistant__brow--right { transform: rotate(3deg) scaleX(1.05); animation-delay: -.12s; }
-.hex-assistant[data-expression="surprised"] .hex-assistant__eye { top: 33%; width: 21%; height: 46%; border-radius: 50%; }
-.hex-assistant[data-expression="surprised"] .hex-assistant__eye--right { top: 34%; }
-.hex-assistant[data-expression="surprised"] .hex-assistant__pupil { width: 34%; height: 38%; }
-
-/* SLEEPY — drooped brows, half-covered eyes and a slow, relaxed pulse. */
-.hex-assistant[data-expression="sleepy"] .hex-assistant__brow { top: 24%; height: 3%; opacity: .78; }
-.hex-assistant[data-expression="sleepy"] .hex-assistant__brow--left { transform: rotate(7deg) translateY(2px); }
-.hex-assistant[data-expression="sleepy"] .hex-assistant__brow--right { transform: rotate(-7deg) translateY(2px); }
-.hex-assistant[data-expression="sleepy"] .hex-assistant__eye { top: 46%; height: 29%; width: 20%; opacity: .9; }
-.hex-assistant[data-expression="sleepy"] .hex-assistant__eye--right { top: 47%; }
-.hex-assistant[data-expression="sleepy"] .hex-assistant__eye::after { opacity: .98; transform: translateY(8%); }
-.hex-assistant[data-expression="sleepy"] .hex-assistant__brow { animation: hex-brow-sleepy 4.5s ease-in-out infinite; }
-
-/* CONFUSED — one brow high, one low, gaze slightly off-centre. */
-.hex-assistant[data-expression="confused"] .hex-assistant__brow--left { top: 24%; transform: rotate(8deg) translateY(2px); }
-.hex-assistant[data-expression="confused"] .hex-assistant__brow--right { top: 11%; transform: rotate(-18deg); animation: hex-brow-curious 2.5s ease-in-out infinite; }
-.hex-assistant[data-expression="confused"] .hex-assistant__eye--left { top: 42%; height: 31%; }
-.hex-assistant[data-expression="confused"] .hex-assistant__eye--right { top: 38%; height: 40%; }
-.hex-assistant[data-expression="confused"] .hex-assistant__pupil { transform: translate3d(calc(var(--hex-look-x) + 3px), calc(var(--hex-look-y) - 2px), 0); }
-
-/* CONCERNED — inner brows lift, outer brows dip; softened downward gaze. */
-.hex-assistant[data-expression="concerned"] .hex-assistant__brow { top: 19%; height: 3.8%; }
-.hex-assistant[data-expression="concerned"] .hex-assistant__brow--left { transform: rotate(-15deg) translateY(-1px); animation: hex-brow-concern-left 3.2s ease-in-out infinite; }
-.hex-assistant[data-expression="concerned"] .hex-assistant__brow--right { transform: rotate(15deg) translateY(-1px); animation: hex-brow-concern-right 3.2s ease-in-out infinite; }
-.hex-assistant[data-expression="concerned"] .hex-assistant__eye { top: 42%; height: 33%; }
-.hex-assistant[data-expression="concerned"] .hex-assistant__eye--right { top: 43%; }
-.hex-assistant[data-expression="concerned"] .hex-assistant__pupil { transform: translate3d(var(--hex-look-x), calc(var(--hex-look-y) + 3px), 0); }
-
-/* CONFIDENT — slightly lowered lids and a neat, asymmetrical brow raise. */
-.hex-assistant[data-expression="confident"] .hex-assistant__brow--left { top: 20%; transform: rotate(-2deg); }
-.hex-assistant[data-expression="confident"] .hex-assistant__brow--right { top: 15%; transform: rotate(-12deg); animation: hex-brow-confident 3s ease-in-out infinite; }
-.hex-assistant[data-expression="confident"] .hex-assistant__eye { top: 42%; height: 30%; }
-.hex-assistant[data-expression="confident"] .hex-assistant__eye--right { top: 41%; height: 32%; }
-.hex-assistant[data-expression="confident"] .hex-assistant__pupil { width: 39%; height: 42%; }
-
-@keyframes hex-blink {
-  0%, 91%, 93.4%, 100% { scale: 1 1; }
-  92.2%, 92.8% { scale: 1 .07; }
-}
-@keyframes hex-brow-idle {
-  0%, 100% { translate: 0 0; }
-  48% { translate: 0 -1px; }
-  56% { translate: 0 0; }
-}
-@keyframes hex-brow-happy {
-  0%, 100% { translate: 0 0; }
-  45% { translate: 0 -3px; }
-  58% { translate: 0 -1px; }
-}
-@keyframes hex-happy-eye {
-  0%, 100% { opacity: .96; scale: 1 1; }
-  50% { opacity: 1; scale: 1.05 1.13; }
-}
-@keyframes hex-brow-excited {
-  0%, 100% { translate: 0 0; }
-  38% { translate: 0 -4px; }
-  52% { translate: 0 -1px; }
-}
-@keyframes hex-brow-curious {
-  0%, 100% { translate: 0 0; }
-  35% { translate: 0 -2px; }
-  52% { translate: 0 -4px; }
-}
-@keyframes hex-brow-focus-left {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 2px 1px; }
-}
-@keyframes hex-brow-focus-right {
-  0%, 100% { translate: 0 0; }
-  50% { translate: -2px 1px; }
-}
-@keyframes hex-brow-surprised {
-  0%, 100% { translate: 0 0; }
-  24% { translate: 0 -3px; }
-  38% { translate: 0 -1px; }
-}
-@keyframes hex-brow-sleepy {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 2px; }
-}
-@keyframes hex-brow-concern-left {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 1px -2px; }
-}
-@keyframes hex-brow-concern-right {
-  0%, 100% { translate: 0 0; }
-  50% { translate: -1px -2px; }
-}
-@keyframes hex-brow-confident {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -2px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hex-assistant__brow,
-  .hex-assistant__eye { animation: none !important; }
-}
-
-/* ---- The app's sizes ---------------------------------------------------- */
-.hex-assistant.hex-s{--hex-size:44px} .hex-assistant.hex-l{--hex-size:76px} .hex-assistant.hex-xl{--hex-size:160px} .hex-assistant.hex-go{--hex-size:104px}
-.hex-assistant{cursor:inherit;flex:none}
-/* Beside a reply he is small: no orbits, status light or scanline to crowd him. */
-.hex-assistant.hex-s :is(.hex-assistant__orbit,.hex-assistant__status,.hex-assistant__scanline,.hex-assistant__thinking-dots){display:none}
-.hex-assistant.hex-s .hex-assistant__eye{box-shadow:0 0 3px rgba(255,255,255,.9),0 0 7px rgba(var(--hex-purple),.9)}
+/* Hex, the mentor (components/hex.ts): a puppet of cut-out parts in one SVG. Every pose has its own loop here; lengths
+   are in the artwork's own units, so the movement scales with him. Changing from pose to pose is done in the script.
+   Sizes: s his face beside a reply, l in the chat header, xl greeting an empty chat, go the corner launcher. */
+.hex{--hex-size:96px;--hex-look-x:0px;--hex-look-y:0px;--hex-gold:#ffb92e;--hex-cyan:#22d3f5;
+  display:inline-block;flex:none;width:var(--hex-size);height:var(--hex-size);line-height:0;vertical-align:middle;user-select:none;pointer-events:none}
+.hex svg{width:100%;height:100%;overflow:visible}
+.hex-s{--hex-size:40px} .hex-l{--hex-size:84px} .hex-xl{--hex-size:220px} .hex-go{--hex-size:132px}
+@media (max-width:600px){.hex-go{--hex-size:92px}.hex-xl{--hex-size:180px}
+  body:has(.chattoggle:not([hidden])) :is(#budget,#stale){bottom:122px}} /* notices sit above him, not under him */
+.hx-stage{transform-origin:260px 311px}
+.hx-shadow{fill:var(--ink);opacity:.14}
+
+/* The face: ASCII characters glowing on the visor. They lean toward the pointer. */
+.hx-char{fill:none;stroke:#a5f6ff;stroke-width:5.4;stroke-linejoin:miter}
+.hx-face{transform:translate(var(--hex-look-x),var(--hex-look-y));transition:transform .16s ease-out;filter:drop-shadow(0 0 5px rgba(34,190,255,.75))}
+.hx-cheek{fill:#19ecff}
+
+/* Around him. Ink follows the theme, so it shows on light and dark pages. */
+.hx-ink{stroke:var(--ink)}
+.hx-sparks polygon{fill:var(--hex-gold);stroke:var(--hex-gold);stroke-width:3;stroke-linejoin:round}
+.hx-screen rect{fill:color-mix(in srgb,var(--hex-cyan) 24%,transparent);stroke:var(--hex-cyan);stroke-width:2.5}
+.hx-screen path{fill:none;stroke:color-mix(in srgb,var(--hex-cyan) 70%,var(--ink));stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.hx-bits .hx-char{stroke:var(--hex-cyan)}
+.hx-glow{fill:#b6fbff;opacity:0}
+.hx-bulb path{fill:none;stroke:var(--hex-gold);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.hx-sleeve-line,.hx-sleeve,.hx-sleeve-shade{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hx-sleeve-line{stroke:#05070d;stroke-width:35} .hx-sleeve{stroke:#fdb92f;stroke-width:27} .hx-sleeve-shade{stroke:#d9822a;stroke-width:8}
+.hx-cuff{fill:none;stroke:#141a2e;stroke-width:28}
+.hx-arm-far .hx-sleeve{stroke:#e79a26} .hx-arm-far .hx-sleeve-shade{stroke:#b9651d}
+.hx-puff path{fill:var(--surface);stroke:var(--ink);stroke-width:4.5}
+.hx-vein path{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round}
+.hx-burst{opacity:0}
+.hx-burst .hx-char{stroke:var(--hex-cyan)} .hx-burst g:nth-child(even) .hx-char{stroke:var(--hex-gold)}
+
+@media (prefers-reduced-motion:no-preference){
+/* Changing pose: characters fly out from behind the change. */
+.hx-burst{animation:hx-burst-fade .7s ease-out both}
+.hx-burst g:nth-child(1){--a:20deg}.hx-burst g:nth-child(2){--a:65deg}.hx-burst g:nth-child(3){--a:110deg}.hx-burst g:nth-child(4){--a:155deg}.hx-burst g:nth-child(5){--a:200deg}.hx-burst g:nth-child(6){--a:245deg}.hx-burst g:nth-child(7){--a:290deg}.hx-burst g:nth-child(8){--a:335deg}
+.hx-burst g{transform-origin:260px 180px;animation:hx-burst .7s cubic-bezier(.1,.7,.3,1) both}
+@keyframes hx-burst-fade{0%,45%{opacity:1}100%{opacity:0}}
+@keyframes hx-burst{from{transform:rotate(var(--a)) translateX(50px) scale(.5)}to{transform:rotate(var(--a)) translateX(165px) scale(1.1)}}
+
+/* Noticing you: a wave, a tilt of the head, and the marks flash. */
+.hx-hello .hx-body{transform-origin:262px 308px;animation:hx-breathe 2.4s ease-in-out infinite}
+.hx-hello .hx-head{transform-origin:262px 200px;animation:hx-hello-head 4.8s ease-in-out infinite}
+.hx-hello .hx-arm{transform-origin:234px 216px;animation:hx-wave 4.8s ease-in-out infinite}
+.hx-hello .hx-sparks{transform-origin:340px 100px;animation:hx-notice 4.8s ease-out infinite}
+@keyframes hx-breathe{0%,100%{transform:none}50%{transform:scaleY(1.015)}}
+@keyframes hx-hello-head{0%,55%,100%{transform:none}12%,42%{transform:translateY(-3px) rotate(4deg)}75%{transform:translateY(-2px) rotate(-2deg)}}
+@keyframes hx-wave{0%,52%,100%{transform:none}10%,22%,34%{transform:rotate(112deg)}16%,28%,40%{transform:rotate(82deg)}}
+@keyframes hx-notice{0%,4%{opacity:0;transform:scale(.4)}9%{opacity:1;transform:scale(1.15)}13%,40%{opacity:1;transform:none}50%,100%{opacity:0;transform:scale(1.1)}}
+
+/* Asleep: slow breathing, and z after z drifting up. */
+.hx-sleep .hx-head{transform-origin:215px 300px;animation:hx-sleep-head 3.6s ease-in-out infinite}
+.hx-sleep .hx-body{transform-origin:360px 303px;animation:hx-sleep-body 3.6s ease-in-out infinite}
+@keyframes hx-sleep-head{0%,100%{transform:none}50%{transform:translateY(-3px) rotate(-1.2deg) scale(1.012)}}
+@keyframes hx-sleep-body{0%,100%{transform:none}50%{transform:scale(1.02,1.05)}}
+.hx-z{opacity:0;transform-origin:358px 140px;animation:hx-z 3.6s linear infinite}
+.hx-z:nth-child(2){animation-delay:1.2s}.hx-z:nth-child(3){animation-delay:2.4s}
+@keyframes hx-z{0%{opacity:0;transform:scale(.4)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(66px,-92px) rotate(10deg) scale(1.25)}}
+
+/* Thinking: head on one side, then the other, tapping his chin. */
+.hx-think .hx-body{transform-origin:262px 308px;animation:hx-breathe 2.6s ease-in-out infinite}
+.hx-think .hx-head{transform-origin:250px 195px;animation:hx-think-head 5.2s ease-in-out infinite}
+.hx-think .hx-hand{transform-origin:280px 220px;animation:hx-tap 1.3s ease-in-out infinite}
+.hx-query{transform-origin:362px 95px;animation:hx-query 2.6s ease-in-out infinite}
+@keyframes hx-think-head{0%,100%{transform:none}20%,42%{transform:rotate(-3.5deg)}60%,84%{transform:translateY(2px) rotate(3deg)}}
+@keyframes hx-tap{0%,40%,100%{transform:none}10%,30%{transform:rotate(7deg)}20%{transform:rotate(-1deg)}}
+@keyframes hx-query{0%,100%{transform:rotate(-7deg)}50%{transform:translateY(-8px) rotate(9deg) scale(1.06)}}
+
+/* Hacking: quick hands, a flickering laptop, screens and bits floating around. */
+.hx-hack .hx-head{transform-origin:262px 212px;animation:hx-hack-head 2.4s ease-in-out infinite}
+.hx-hack .hx-hand{transform-origin:212px 262px;animation:hx-type .26s ease-in-out infinite alternate}
+.hx-hack .hx-glow{animation:hx-flicker 1.9s steps(1) infinite}
+.hx-screen{animation:hx-hover 3.2s ease-in-out infinite}
+.hx-screen-2{animation-delay:-1.1s}.hx-screen-3{animation-delay:-2s}
+.hx-screen path{stroke-dasharray:46 4;animation:hx-code 2.2s steps(12) infinite}
+.hx-bits g{animation:hx-bit 2.4s ease-out infinite}
+.hx-bits g:nth-child(2){animation-delay:.6s}.hx-bits g:nth-child(3){animation-delay:1.2s}.hx-bits g:nth-child(4){animation-delay:1.8s}
+@keyframes hx-hack-head{0%,100%{transform:none}30%{transform:translateY(2.5px) rotate(1.2deg)}65%{transform:translateY(-1.5px) rotate(-1.2deg)}}
+@keyframes hx-type{from{transform:translateY(-3px) rotate(-5deg)}to{transform:translateY(1px) rotate(3deg)}}
+@keyframes hx-flicker{0%,100%{opacity:0}18%{opacity:.16}24%{opacity:.03}60%{opacity:.12}68%{opacity:.22}74%{opacity:.04}}
+@keyframes hx-hover{0%,100%{transform:translateY(3px)}50%{transform:translateY(-6px)}}
+@keyframes hx-code{from{stroke-dashoffset:50}60%,to{stroke-dashoffset:0}}
+@keyframes hx-bit{0%{opacity:0;transform:translateY(16px)}25%{opacity:1}100%{opacity:0;transform:translateY(-54px)}}
+
+/* Reading: nodding along, feet swinging, until the light comes on. */
+.hx-read .hx-head{transform-origin:270px 200px;animation:hx-read-head 5.8s ease-in-out infinite}
+.hx-read .hx-book{transform-origin:290px 250px;animation:hx-book 2.9s ease-in-out infinite}
+.hx-read .hx-footl{transform-origin:212px 300px;animation:hx-foot 1.45s ease-in-out infinite alternate}
+.hx-read .hx-footr{transform-origin:332px 300px;animation:hx-foot 1.45s ease-in-out infinite alternate-reverse}
+.hx-bulb{transform-origin:388px 84px;animation:hx-idea 5.8s ease-out infinite}
+.hx-rays{animation:hx-rays .7s ease-in-out infinite alternate}
+@keyframes hx-read-head{0%,48%,100%{transform:none}12%,36%{transform:translateY(2px) rotate(-2deg)}24%{transform:translateY(3px) rotate(2deg)}56%,88%{transform:translateY(-4px) rotate(2.5deg)}}
+@keyframes hx-book{0%,100%{transform:rotate(-1.2deg)}50%{transform:translateY(-2px) rotate(1.2deg)}}
+@keyframes hx-foot{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes hx-idea{0%,46%{opacity:0;transform:scale(.3)}53%{opacity:1;transform:scale(1.2)}58%,92%{opacity:1;transform:none}100%{opacity:0;transform:scale(.8)}}
+@keyframes hx-rays{from{opacity:.35}to{opacity:1}}
+
+/* After the cursor: he hops and runs toward it. Once he has it, he hangs on to it and kicks his legs. The arms are
+   placed by the script. */
+.hx-chase .hx-all{transform-origin:255px 300px;animation:hx-leap 1.2s cubic-bezier(.35,0,.4,1) infinite}
+.hx-chase .hx-head{transform-origin:235px 195px;animation:hx-chase-head .6s ease-in-out infinite alternate}
+.hx-chase .hx-legf{transform-origin:262px 252px;animation:hx-run-front .6s ease-in-out infinite}
+.hx-chase .hx-legb{transform-origin:234px 250px;animation:hx-run-back .6s ease-in-out infinite}
+.hx-chase.has-cursor .hx-all{animation:none}
+.hx-chase.has-cursor .hx-head{animation-duration:1.1s}
+.hx-chase.has-cursor :is(.hx-legf,.hx-legb){animation-name:hx-kick;animation-duration:.9s}
+.hx-chase.has-cursor .hx-legb{animation-delay:-.45s}
+@keyframes hx-leap{0%,100%{transform:translate(-4px,2px)}45%{transform:translate(6px,-16px) rotate(3deg)}80%{transform:translate(0,2px) scale(1.03,.96)}}
+@keyframes hx-chase-head{from{transform:rotate(-2deg)}to{transform:rotate(2.5deg)}}
+@keyframes hx-run-front{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-38deg)}}
+@keyframes hx-run-back{0%,100%{transform:rotate(-42deg)}50%{transform:rotate(8deg)}}
+@keyframes hx-kick{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(12deg)}}
+
+/* Grumpy: trembling, tapping a foot, letting off steam. */
+.hx-grumpy .hx-head{transform-origin:270px 188px;animation:hx-tremble 2.4s linear infinite}
+.hx-grumpy .hx-body{transform-origin:265px 306px;animation:hx-breathe 1.2s ease-in-out infinite}
+.hx-grumpy .hx-foot{transform-origin:290px 306px;animation:hx-stomp .6s ease-in-out infinite}
+.hx-vein{transform-origin:364px 35px;animation:hx-throb .6s ease-in-out infinite alternate}
+.hx-puff{transform-origin:150px 134px;animation:hx-puff 2.4s ease-out infinite}
+@keyframes hx-tremble{0%,30%,100%{transform:translateY(1px) rotate(1deg)}34%,42%,50%{transform:translate(-2px,-2px) rotate(-1.2deg)}38%,46%,54%{transform:translate(2px,-2px) rotate(1.2deg)}62%{transform:none}}
+@keyframes hx-stomp{0%,55%,100%{transform:none}25%{transform:rotate(-13deg)}}
+@keyframes hx-throb{from{transform:scale(.88)}to{transform:scale(1.14)}}
+@keyframes hx-puff{0%,30%{opacity:0;transform:translateX(22px) scale(.2)}48%{opacity:1;transform:none}75%{opacity:.9;transform:translate(-8px,-6px) scale(1.06)}100%{opacity:0;transform:translate(-18px,-16px) scale(1.2)}}
+}
+
+/* Switched off in Settings (components/hex-motion.ts): everything stands still. */
+html[data-hex-still] .hex *{animation:none;transition:none}
+html[data-hex-still] .hx-z:first-child{opacity:1}
 
 /* ---- The corner launcher: Hex himself, with a speech bubble beside him ----- */
-.chattoggle{position:fixed;right:26px;bottom:22px;z-index:40;display:flex;align-items:center;gap:2px;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);cursor:pointer}
+.chattoggle{position:fixed;right:30px;bottom:16px;z-index:40;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);cursor:pointer}
+.chattoggle[hidden]{display:none}
+.chattoggle .hex{pointer-events:auto;cursor:default} /* an arrow is what he grabs */
 .chattoggle .say{order:-1;padding:8px 14px;border-radius:14px 14px 4px 14px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;line-height:1.2;
   box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 18%,transparent);translate:0 -12px;transition:translate .2s ease,box-shadow .2s ease}
-.chattoggle:hover .say,.chattoggle:focus-visible .say{translate:0 -15px;box-shadow:0 8px 26px rgba(180,55,255,.35)}
-.chattoggle:hover .hex-assistant__aura,.chattoggle:focus-visible .hex-assistant__aura{opacity:1;transform:scale(1.12)}
+.chattoggle:hover .say,.chattoggle:focus-visible .say{translate:0 -15px;box-shadow:0 8px 26px color-mix(in srgb,var(--accent) 40%,transparent)}
 .chattoggle:focus-visible{outline:none}
 .chattoggle:focus-visible .say{outline:3px solid var(--accent);outline-offset:2px}
-@media (prefers-reduced-motion: reduce){.chattoggle .say{transition:none}}
+@media (prefers-reduced-motion:reduce){.chattoggle .say,.hx-face{transition:none}.hx-z:first-child{opacity:1}}

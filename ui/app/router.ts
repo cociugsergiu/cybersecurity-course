@@ -2,6 +2,7 @@
 import { applyGeometry } from "../components/html.js";
 import { stopPolling } from "../components/steps.js";
 import { runTickers, typeOut } from "../components/motion.js";
+import { hexPage } from "../components/hex-scene.js";
 import { placeNav } from "../components/nav.js";
 import { walkPath } from "./trail.js";
 import { fxPageRain } from "../effects/stage.js";
@@ -84,6 +85,7 @@ export async function render() {
   if (turn !== renders) return; // a newer navigation started while this lesson was loading
   const { html, mounted } = typeof screen === "string" ? { html: screen, mounted: undefined } : screen;
   view.innerHTML = html;
+  hexPage(["lesson", "boss", "bonus"].includes(name) ? name : section, arg);
   walkPath(view, location.hash || "#progress");
   applyGeometry(view);
   if (name === "lesson") { delete view.dataset.cat; lessonBackground(arg || ""); }

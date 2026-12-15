@@ -22,7 +22,7 @@ html.chatopen .chattoggle{display:none}
 @keyframes chatdot{0%,80%,100%{opacity:.25}40%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.6}}
 @media print{.chattoggle,.chat{display:none}}
-body:has(.chattoggle:not([hidden])) main{padding-bottom:120px}
+body:has(.chattoggle:not([hidden])) main{padding-bottom:150px}
 /* A next step the mentor suggests: a button under its reply, or the note once done. Logging asks for the hours inline. */
 .chatact{margin:8px 0 0}
 .chatact .muted{font-size:13.5px}
@@ -39,4 +39,4 @@ body:has(.chattoggle:not([hidden])) main{padding-bottom:120px}
 /* An empty chat: Hex says hello. */
 .chatlog .hello{display:flex;flex-direction:column;align-items:center;gap:14px;margin:auto 0;text-align:center}
 .chatlog .hello p{margin:0;max-width:30ch}
-.chat header .hex-assistant{margin:-10px 0 -10px -8px}
+.chat header .hex{margin:-8px 4px -8px -6px}

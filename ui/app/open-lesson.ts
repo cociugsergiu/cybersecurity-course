@@ -1,6 +1,7 @@
 // The lesson or bonus lab on screen, and what happens when the learner answers in it.
 import { esc } from "../components/html.js";
 import { AI_KINDS, renderExercise } from "../components/exercise.js";
+import { hexAnswer } from "../components/hex-scene.js";
 import { scramble, typeOut } from "../components/motion.js";
 import { checkFinished } from "../views/lesson-finished.js";
 import { reviewResult } from "../components/review.js";
@@ -39,8 +40,8 @@ export function paintExercise(v: any, focus = false, what: "answer" | "hint" = "
   const verdict = v.attempts.at(-1)?.verdict;
   box.classList.remove("flash-ok", "flash-miss");
   void box.offsetWidth; // lets the same animation play again
-  if (verdict === "correct") box.classList.add("flash-ok");
-  else if (verdict === "partly" || verdict === "incorrect") box.classList.add("flash-miss");
+  if (verdict === "correct") { box.classList.add("flash-ok"); hexAnswer(true); }
+  else if (verdict === "partly" || verdict === "incorrect") { box.classList.add("flash-miss"); hexAnswer(false); }
 }
 
 const box = (id: string) => document.getElementById("ex-" + id);

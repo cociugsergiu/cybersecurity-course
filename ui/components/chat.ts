@@ -4,7 +4,7 @@ import { call, get } from "../app/api.js";
 import { lesson } from "../app/open-lesson.js";
 import { aiReady, load as reload, slots, slotTitle, state } from "../app/state.js";
 import { esc } from "./html.js";
-import { hexFace, hexReact, hexState } from "./hex.js";
+import { hexFace, hexPreload, hexState } from "./hex.js";
 import { markdown } from "./markdown.js";
 import { micButton } from "./speech.js";
 
@@ -99,13 +99,26 @@ async function open() {
   document.documentElement.classList.add("chatopen");
   form.querySelector<HTMLElement>(".error")!.textContent = aiReady() ? "" : "No AI is connected. Set one up in Settings first.";
   form.querySelector("textarea")!.focus();
+  holdFocus();
   const d = await get("chat");
   if (d) paint(d.messages);
+  else form.querySelector<HTMLElement>(".error")!.textContent = "The conversation could not be loaded. Is the tracker server still running?";
 }
+
+/** On a phone the panel covers the page, so the page behind it cannot be reached until the chat closes. */
+const covers = matchMedia("(max-width: 600px)");
+function holdFocus() {
+  const on = !panel.hidden && covers.matches;
+  if (on) panel.setAttribute("aria-modal", "true"); else panel.removeAttribute("aria-modal");
+  document.querySelector(".shell")?.toggleAttribute("inert", on);
+}
+covers.addEventListener("change", () => { if (panel) holdFocus(); });
+
 function close() {
   panel.hidden = true;
   toggle.setAttribute("aria-expanded", "false");
   document.documentElement.classList.remove("chatopen");
+  holdFocus();
   toggle.focus();
 }
 
@@ -121,7 +134,7 @@ async function send() {
   const session = lesson && lesson.session !== "warmup" ? lesson.session : null;
   const { data, error } = await call("chatSend", { text, session });
   button.disabled = false;
-  if (error) { hexState(panel.querySelector("header")!, "idle", "concerned"); log.querySelector(".thinking")?.remove(); log.lastElementChild?.remove(); say.textContent = ""; err.textContent = error; return; }
+  if (error) { hexState(panel.querySelector("header")!, "error"); log.querySelector(".thinking")?.remove(); log.lastElementChild?.remove(); say.textContent = ""; err.textContent = error; return; }
   area.value = "";
   paint(data.messages);
   hexState(panel.querySelector("header")!, "speaking");
@@ -141,10 +154,7 @@ export function mountChat() {
     </aside>`);
   panel = document.querySelector<HTMLElement>(".chat")!;
   toggle = document.querySelector<HTMLButtonElement>(".chattoggle")!;
-  // Pointing at the launcher makes Hex hop and light up; he settles back when the pointer leaves.
-  const launcher = toggle.querySelector<HTMLElement>(".hex-assistant")!;
-  toggle.addEventListener("pointerenter", () => { launcher.dataset.expression = "excited"; hexReact(launcher); });
-  toggle.addEventListener("pointerleave", () => { launcher.dataset.expression = "friendly"; });
+  hexPreload();
   log = panel.querySelector<HTMLElement>(".chatlog")!;
   form = panel.querySelector("form")!;
   say = panel.querySelector<HTMLElement>("[data-chat-say]")!;
@@ -153,7 +163,7 @@ export function mountChat() {
   // Listening while you dictate: the mic button's pressed state says when it records.
   new MutationObserver(() => {
     const on = panel.querySelector("[data-mic]")?.getAttribute("aria-pressed") === "true";
-    const head = panel.querySelector<HTMLElement>("header .hex-assistant");
+    const head = panel.querySelector<HTMLElement>("header .hex");
     if (head && (on || head.dataset.state === "listening")) hexState(panel.querySelector("header")!, on ? "listening" : "idle");
   }).observe(form, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
   form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
