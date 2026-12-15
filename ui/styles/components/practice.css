@@ -1,0 +1,31 @@
+/* Warm-up, skill map and collection book. */
+.warmcard .go{font-weight:600;color:var(--accent)}
+.warmstate{justify-content:space-between}
+.warmup .ex{margin:0}
+
+/* Skill map: five steps from shaky (warn) to solid (ok), mixed in the course's own colors. */
+.skilllegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px}
+.skilllegend .sk{display:inline-flex;align-items:center;gap:6px}
+.skilllegend .sk::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--sk);border:1px solid var(--line)}
+.sk{--sk:var(--surface)}
+.sk[data-level="0"]{--sk:var(--warn-soft)}
+.sk[data-level="1"]{--sk:color-mix(in srgb,var(--warn-soft) 55%,var(--ok-soft))}
+.sk[data-level="2"]{--sk:color-mix(in srgb,var(--warn-soft) 20%,var(--ok-soft))}
+.sk[data-level="3"]{--sk:var(--ok-soft)}
+.sk[data-level="4"]{--sk:color-mix(in srgb,var(--ok) 32%,var(--ok-soft))}
+.skillgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.sk.tile{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--sk);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:0}
+.sk.tile b{overflow-wrap:anywhere}
+.sk.tile small{color:var(--muted)}
+.sk.tile[data-level="none"]{border-style:dashed;background:transparent}
+a.sk.tile:hover,a.sk.tile:focus-visible{border-color:var(--accent)}
+.sk.tile .meter{height:4px}
+
+/* Collection book */
+.factgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:14px}
+.factcard{margin:0;color:var(--ink);text-decoration:none}
+.factcard h3{margin:4px 0 6px}
+.factcard.sealed{border-style:dashed;background:transparent}
+.factcard.sealed:hover{border-color:var(--accent)}
+.factcard .label{display:flex;align-items:center;gap:6px}
+.factcard .label svg{width:16px;height:16px}

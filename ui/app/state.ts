@@ -16,6 +16,9 @@ export async function load() {
   state = fresh;
   courseId = state.courseId;
   useDrawer(courseId);
+  // Optional parts switched off in core/config.ts lose their menu link.
+  const on = state.app?.features ?? {};
+  document.querySelectorAll<HTMLElement>("nav [data-feature]").forEach((a) => { a.hidden = on[a.dataset.feature!] === false; });
   if (!state.course) { slots = []; return; } // nothing to study yet: only the screens that make a course work
   // A server started before its code was last changed sends old-shaped data (or no fingerprint at all).
   // Fill the gaps so nothing breaks, and say once, plainly, that it needs a restart.

@@ -6,6 +6,7 @@ import { navPref, placeNav, setNav } from "../components/nav.js";
 import { fxPageRain } from "../effects/stage.js";
 import { background, leaveLesson, lessonBackground } from "../effects/page-background.js";
 import { viewBonus, viewBonusLab } from "../views/bonus.js";
+import { viewCollection } from "../views/collection.js";
 import { viewCourses } from "../views/courses.js";
 import { viewCreateForm, viewDraft } from "../views/create.js";
 import { viewExercises } from "../views/exercises.js";
@@ -18,6 +19,8 @@ import { viewLessons } from "../views/lessons.js";
 import { viewPortfolio } from "../views/portfolio.js";
 import { viewSettings } from "../views/settings.js";
 import { roadmapRain, viewRoadmap } from "../views/roadmap.js";
+import { viewSkills } from "../views/skills.js";
+import { viewWarmup } from "../views/warmup.js";
 import { todayEffects, viewToday } from "../views/today.js";
 import { get } from "./api.js";
 import { stored, store } from "./browser-store.js";
@@ -30,7 +33,10 @@ import { view } from "./view.js";
 // What works before there is any course.
 const ANYTIME = ["courses", "create", "settings"];
 
-const views: Record<string, () => string> = {
+// Every page by its address. A page that needs data first returns a promise. To add one: a view in ui/views/, a line here,
+// and a link in the menu (ui/index.html) if it should have one. Optional ones are left out when switched off (state.features).
+const views: Record<string, () => string | Screen | Promise<Screen>> = {
+  warmup: viewWarmup, skills: viewSkills, collection: viewCollection,
   today: viewToday, roadmap: viewRoadmap, lessons: viewLessons, exercises: viewExercises,
   gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus, courses: viewCourses, create: viewCreateForm, settings: viewSettings,
 };
@@ -63,14 +69,14 @@ export async function render() {
   document.body.classList.toggle("nocourse", !hasCourse);
   const [name, arg] = hasCourse || ANYTIME.includes(asked[0]) ? asked : ["create"];
   const section = name === "lesson" ? "lessons" : Object.hasOwn(views, name) ? name : "today";
-  const navSection = section === "exercises" ? "lessons" : section === "bonus" ? "today" : section === "create" ? "courses" : section; // Exercises lives on Lessons, bonus labs on Today
+  const navSection = section === "exercises" ? "lessons" : section === "bonus" || section === "warmup" ? "today" : section === "collection" ? "skills" : section === "create" ? "courses" : section; // Exercises lives on Lessons, bonus labs on Today
   document.querySelectorAll("nav a").forEach((a) => {
     const on = a.getAttribute("href") === "#" + navSection;
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   closeLesson();
-  const screen: Screen = name === "lesson" ? await viewLesson(arg || "") : name === "bonus" && arg ? await viewBonusLab(arg) : name === "create" && arg ? await viewDraft(arg) : views[section]();
+  const screen: Screen = name === "lesson" ? await viewLesson(arg || "") : name === "bonus" && arg ? await viewBonusLab(arg) : name === "create" && arg ? await viewDraft(arg) : await views[section]();
   if (turn !== renders) return; // a newer navigation started while this lesson was loading
   const { html, mounted } = typeof screen === "string" ? { html: screen, mounted: undefined } : screen;
   view.innerHTML = html;

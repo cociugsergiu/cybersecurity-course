@@ -35,6 +35,18 @@ export async function bonusView(s: Space, id: string | null): Promise<Json> {
   return { session: lab.id, n: lab.n, title: lab.title, story: lab.story, minutes: lab.minutes, exercises, complete, funFact: complete ? { title: lab.funFactTitle, text: lab.funFact } : null };
 }
 
+/** The collection book: every lab's card, with its fun fact once the lab is finished, and how far the next unlock is. */
+export async function collection(s: Space): Promise<Json> {
+  if (!config.collection.enabled) throw new AppError(404, "Unknown action");
+  const [bonus, progress, answers] = await Promise.all([loadBonus(s), loadProgress(s), loadAnswers(s)]);
+  const flags = Number(progress.flagsFound) || 0, unlocked = Math.floor(flags / PER_LAB);
+  const cards = bonus.labs.map((l: Json) => {
+    const done = l.exercises.filter((e: Exercise) => finished(status(e, stateOf(answers, e.id)))).length, complete = done === l.exercises.length;
+    return { id: l.id, n: l.n, title: l.title, created: l.created, done, total: l.exercises.length, complete, ...(complete ? { factTitle: l.funFactTitle, fact: l.funFact } : {}) };
+  });
+  return { cards, waiting: Math.max(0, unlocked - bonus.labs.length), perLab: PER_LAB, toNext: PER_LAB - (flags % PER_LAB) };
+}
+
 /** Builds the next lab, once the finds have unlocked it. Takes a minute or two. */
 export async function createBonus(s: Space, ai: Ai): Promise<{ id: string }> {
   if (building.has(s.id)) throw new AppError(409, "A bonus lab is already being built. Give it a moment.");

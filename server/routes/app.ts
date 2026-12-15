@@ -16,7 +16,9 @@ export async function appInfo(app: App): Promise<Json> {
     settings: { engine: settings.engine, model: settings.model, claudeCommand: settings.claudeCommand, economy: settings.economy, prepareAhead: settings.prepareAhead }, models: config.ai.models,
     fastModel: config.ai.fastModel, planCost: planEstimates(seen, { strong, fast: config.ai.fastModel, economy: settings.economy }),
     ai: { ...ai, hasKey: app.hasKey() }, usage,
-    limits: config.planner.text, drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
+    limits: config.planner.text,
+    /** Optional parts of the app, each switched in core/config.ts. The page hides what is off. */
+    features: { warmup: config.warmup.enabled, skills: config.skills.enabled, collection: config.collection.enabled, disputes: config.disputes.enabled, transfer: config.transfer.enabled }, drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
   };
 }
 
