@@ -1,7 +1,8 @@
 // Boss fights: a short story over a phase, told in steps. Each step is an exercise with an instant check, so a fight
 // costs one AI call to build and nothing to play. A hit moves the story on; a miss costs a life and may lead to a detour.
 // The whole map and every answer stay on the server: the page sees only the step it is on and what already happened.
-// The boss's health is the number of hits still needed from the current step, so it is always honest.
+// Links only go forward, so no question ever comes back, and explanations of missed steps wait until the fight is over.
+// The boss's health starts at the hits needed along the shortest path and drops only when a hit lands.
 // Kept in boss.json: { bosses: { phaseId: map }, runs: { phaseId: run } }; wins go into progress.bosses.
 import path from "node:path";
 import { AiError, type Ai } from "../ai/engine.ts";
@@ -47,16 +48,16 @@ export function toMap(d: Json, technical: boolean): { map?: Json; problem?: stri
   for (const [i, st] of steps.entries()) {
     const ex = bonusExercise(st.exercise, `boss-${i + 1}`);
     if (!ex || !CHECKED.includes(ex.type) || (!technical && ex.type === "bug")) return { problem: `step ${i + 1} needs a complete exercise of type ${CHECKED.join(", ")}` };
-    const link = (n: number, self: number) => (n === 0 ? "win" : Number.isInteger(n) && n >= 1 && n <= steps.length && n !== self ? `s${n}` : null);
-    const hit = link(st.onHit, i + 1), miss = link(st.onMiss, i + 1);
-    if (!hit || !miss || miss === "win") return { problem: `step ${i + 1}: onHit is another step's number or 0 for victory; onMiss is another step's number` };
+    const ahead = (n: number) => Number.isInteger(n) && n > i + 1 && n <= steps.length;
+    const hit = st.onHit === 0 ? "win" : ahead(st.onHit) ? `s${st.onHit}` : null, miss = st.onMiss === 0 ? "escape" : ahead(st.onMiss) ? `s${st.onMiss}` : null;
+    if (!hit || !miss) return { problem: `step ${i + 1}: onHit and onMiss must be later step numbers (links only go forward); onHit 0 wins the fight, onMiss 0 lets the opponent escape` };
     const story = str(st.story, 1500), hitText = str(st.hitText, 600), missText = str(st.missText, 600);
     if (!story || !hitText || !missText) return { problem: `step ${i + 1} needs story, hitText and missText` };
     nodes[`s${i + 1}`] = { story, hitText, missText, hit, miss, exercise: ex };
   }
   const dist = distances(nodes);
   if (!Number.isFinite(dist.s1) || dist.s1 < 3) return { problem: "from step 1, at least 3 hits must lead to victory (onHit 0)" };
-  if (Object.values(nodes).some((n) => !Number.isFinite(dist[n.miss]))) return { problem: "every onMiss must lead to a step from which victory can still be reached" };
+  if (Object.values(nodes).some((n) => n.miss !== "escape" && !Number.isFinite(dist[n.miss]))) return { problem: "every onMiss must lead to a step from which victory can still be reached" };
   const name = str(d.boss, 80), intro = str(d.intro, 2000), victory = str(d.victory, 800), defeat = str(d.defeat, 800);
   if (!name || !intro || !victory || !defeat) return { problem: "boss, intro, victory and defeat are needed" };
   return { map: { boss: name, intro, victory, defeat, nodes, start: "s1", built: new Date().toISOString() } };
@@ -75,8 +76,10 @@ async function phaseOf(s: Space, id: string) {
 function runView(map: Json, run: Json | undefined, won: Json | null): Json {
   const base = { boss: map.boss, intro: map.intro, lives: B.lives, won };
   if (!run) return { ...base, state: "ready" };
-  const dist = distances(map.nodes), full = dist[map.start];
-  const out: Json = { ...base, state: run.state, livesLeft: run.lives, health: run.state === "won" ? 0 : dist[run.node], fullHealth: full, log: run.log };
+  const full = distances(map.nodes)[map.start], over = run.state !== "playing";
+  // Explanations of missed steps wait until the fight is over.
+  const log = run.log.map((l: Json) => (over ? l : { ...l, explanation: "" }));
+  const out: Json = { ...base, state: run.state, livesLeft: run.lives, health: run.state === "won" ? 0 : run.health ?? full, fullHealth: full, log };
   if (run.state === "playing") {
     const n = map.nodes[run.node];
     out.step = { id: run.node, story: n.story, exercise: { ...publicView(n.exercise, emptyState()), needsConfidence: false, hintCount: 0, hints: [], canDispute: false, disputes: [], attempts: [] } };
@@ -114,7 +117,7 @@ export async function bossBuild(s: Space, body: Json, ai: Ai): Promise<Json> {
         purpose: "boss",
         system: `You write a boss fight for a ${course.subject} course for ${course.audience}: a short, gripping scenario that tests a whole phase, played as steps.
 Each step: story (2 to 4 sentences moving the scenario on, in the second person), then exercise (one question with a single right answer, answerable in under two minutes from what the phase taught), hitText (one sentence: what the right answer does to the opponent), missText (one sentence: what goes wrong).
-Links: onHit is the number of the next step, or 0 when this hit wins the fight; onMiss is the number of the step a miss leads to: a detour that tests the same idea from another side, or the next step. Steps are numbered from 1; step 1 is the start. At least 3 hits must be needed to win from step 1, and from every step victory must stay reachable.
+Links go forward only, so no question is ever asked twice. onHit is the number of a later step, or 0 when this hit wins the fight. onMiss is the number of a later step a miss leads to (a detour that tests the same idea from another side, or simply the next step), or 0 when a miss here lets the opponent escape, which ends the fight: use 0 only for the final blow. Steps are numbered from 1; step 1 is the start. At least 3 hits must be needed to win from step 1, and from every step a miss leads to, victory must stay reachable.
 boss: the opponent's name, fitting the subject (an incident, a rival, a broken system, a deadline). intro: 2 to 4 sentences setting the scene. victory and defeat: 1 to 3 sentences each.
 Lean on the topics the learner found hard; never use anything the phase did not teach. Keep it safe and legal: attacks only in labs or with permission.
 Write in the language of the course plan.
@@ -147,7 +150,7 @@ export async function bossStart(s: Space, body: Json): Promise<Json> {
   await locked(async () => {
     const all = await load(s), map = all.bosses[id];
     if (!map) throw new AppError(404, "There is no boss for this phase yet");
-    all.runs[id] = { node: map.start, lives: B.lives, state: "playing", log: [], started: new Date().toISOString() };
+    all.runs[id] = { node: map.start, lives: B.lives, health: distances(map.nodes)[map.start], state: "playing", log: [], started: new Date().toISOString() };
     await saveJson(file(s), all);
   });
   return bossView(s, new URLSearchParams({ phase: id }));
@@ -165,9 +168,10 @@ export async function bossAnswer(s: Space, body: Json): Promise<Json> {
     try { answer = cleanAnswer(ex, body.answer); } catch (err: any) { throw new AppError(400, err.message); }
     const hit = check(ex, answer).verdict === "correct";
     run.log.push({ story: n.story, question: ex.title, hit, text: hit ? n.hitText : n.missText, explanation: ex.explanation ?? "" });
-    if (hit) run.node = n.hit; else { run.lives -= 1; run.node = n.miss; }
+    const dist = distances(map.nodes);
+    if (hit) { run.node = n.hit; run.health = run.node === "win" ? 0 : Math.max(1, Math.min((run.health ?? dist[map.start]) - 1, dist[run.node])); } else { run.lives -= 1; run.node = n.miss; }
     if (run.node === "win") run.state = "won";
-    else if (run.lives <= 0) run.state = "lost";
+    else if (run.node === "escape" || run.lives <= 0) run.state = "lost";
     if (run.state === "won") {
       const progress = await loadProgress(s);
       const course = await loadCourse(s), phase = course.phases.find((p: Json) => p.id === id);
