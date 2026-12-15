@@ -75,10 +75,12 @@ const isMac = () => /Mac/.test(navigator.platform || navigator.userAgent);
 function noSpeech(button: HTMLButtonElement) {
   if (button.parentElement!.querySelector(".speechask")) return;
   const how = isMac() ? "press the Fn (Globe) key twice" : /Win/.test(navigator.userAgent) ? "press Windows key + H" : "use your system's dictation";
-  button.insertAdjacentHTML("afterend", `<div class="speechask notice" role="note"><p>This browser cannot turn speech into text by itself. Click in the answer box and ${how} to dictate with your computer instead, or open the course in Chrome, Edge or Safari.</p>
+  const id = "speechhelp-" + Math.random().toString(36).slice(2, 8);
+  button.insertAdjacentHTML("afterend", `<div class="speechask notice" role="note" id="${id}"><p>This browser cannot turn speech into text by itself. Click in the answer box and ${how} to dictate with your computer instead, or open the course in Chrome, Edge or Safari.</p>
     <div class="row"><button type="button" class="quiet" data-mic-no>Close</button></div></div>`);
   const field = button.closest("form, .chat")?.querySelector<HTMLTextAreaElement>("textarea");
-  field?.focus();
+  if (field) { field.setAttribute("aria-describedby", id); field.focus(); }
+  else button.parentElement!.querySelector<HTMLElement>("[data-mic-no]")!.focus();
 }
 
 function ask(button: HTMLButtonElement) {
@@ -94,6 +96,7 @@ document.addEventListener("click", (e) => {
   const ok = t.closest("[data-mic-ok], [data-mic-no]");
   if (ok) {
     const box = ok.closest(".speechask")!, button = box.previousElementSibling as HTMLButtonElement;
+    document.querySelector(`[aria-describedby="${box.id}"]`)?.removeAttribute("aria-describedby");
     box.remove();
     if (ok.hasAttribute("data-mic-ok")) { store("speech-ok", true); start(button); } else button.focus();
     return;
@@ -105,5 +108,14 @@ document.addEventListener("click", (e) => {
   if (!stored("speech-ok", false)) return ask(button);
   start(button);
 });
+// Escape closes a notice and puts focus back on its button.
+document.addEventListener("keydown", (e) => {
+  const box = e.key === "Escape" ? (e.target as HTMLElement).closest?.(".speechask") : null;
+  if (!box) return;
+  e.stopPropagation();
+  const button = box.previousElementSibling as HTMLButtonElement;
+  box.remove();
+  button.focus();
+}, true); // before the chat panel, whose Escape would close the whole chat
 // Leaving the page or the lesson ends listening.
 window.addEventListener("hashchange", stop);

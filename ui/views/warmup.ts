@@ -54,7 +54,7 @@ document.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-warm-self]");
   if (!b) return;
   b.disabled = true;
-  selfStep(b.dataset.ex!, { self: b.dataset.warmSelf }, b.parentElement!.querySelector(".error"));
+  selfStep(b.dataset.ex!, { self: b.dataset.warmSelf }, b.parentElement!.querySelector(".error")).finally(() => { if (b.isConnected) b.disabled = false; });
 });
 
 /** After an answer: the run so far, and a word once all of today's are answered. */
