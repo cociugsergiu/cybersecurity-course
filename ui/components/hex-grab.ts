@@ -1,7 +1,7 @@
 // Hex and the real cursor. When it comes near he turns to it and reaches; once it is within reach both hands close on
 // it and follow it, until it gets away. His sleeves are drawn from shoulder to glove, so they can point anywhere.
 
-import { hexStill } from "./hex-motion.js";
+import { hexResting, hexStill } from "./hex-motion.js";
 
 /** Distances from his chest, in the artwork's units (320 across his picture), except NEAR, which is in screen pixels. */
 const NEAR = 190, REACH = 172, SLIP = 190;
@@ -33,7 +33,7 @@ function locate(h: HTMLElement) {
 let interest = 0, after = false;
 /** Called ten times a second for the launcher: is he after the cursor? */
 export function afterCursor(h: HTMLElement): boolean {
-  const c = hexStill() ? null : locate(h);
+  const c = hexStill() || hexResting() ? null : locate(h);
   const close = Boolean(c && c.pixels < (after ? NEAR * 1.15 : NEAR));
   interest = close ? Math.max(1, interest + 1) : Math.min(-1, interest - 1);
   if (interest >= 2) after = true; else if (interest <= -8) after = false;

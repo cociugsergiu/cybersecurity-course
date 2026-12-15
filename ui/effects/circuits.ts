@@ -4,13 +4,13 @@
 // They are drawn on a layer behind the page, so they never cover text; where one meets a neighbour, a short stretch of
 // that neighbour's border lights up green. Under reduced motion only the border lights up.
 import { view } from "../app/view.js";
+import { motionOK } from "../components/motion.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const CARDS = ".tiles > a.tile"; // only the Today tiles that lead somewhere: Sessions and Knowledge gaps
 const NEAR = ".tile, .card, .pagehead, .rank, nav"; // what the traces go around
 const REACH = 130; // how far from the card a trace may wander, in pixels
 const CLEAR = 4; // how close a trace may pass along another card's border
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 type Box = { l: number; t: number; r: number; b: number };
 type Near = Box & { el: HTMLElement; radius: number };
@@ -178,7 +178,7 @@ function enter(card: HTMLElement | null) {
   if (current) { fade(current.layers); current.card.classList.remove("lit"); current = null; }
   if (!card) return;
   card.classList.add("lit");
-  current = { card, layers: reduced.matches ? [] : grow(card) };
+  current = { card, layers: motionOK() ? grow(card) : [] };
 }
 
 const cardAt = (t: EventTarget | null) => {

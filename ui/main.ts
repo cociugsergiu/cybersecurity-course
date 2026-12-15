@@ -8,12 +8,16 @@
 import "./app/events.js";
 import "./effects/circuits.js";
 import { onRefresh } from "./app/refresh.js";
-import { render } from "./app/router.js";
-import { load } from "./app/state.js";
-import { view } from "./app/view.js";
+import { redraw, showPage } from "./app/router.js";
+import { focusTitle } from "./app/view.js";
 import { mountChat } from "./components/chat.js";
-import { esc } from "./components/html.js";
 
-onRefresh(render);
+onRefresh(redraw);
 mountChat();
-load().then(render).catch((e) => { view.innerHTML = `<p class="error">${esc(e.message)}. Is the server still running?</p>`; });
+void showPage(); // a failure shows itself in the page, with a way to try again
+
+// "Skip to content" goes to the page itself. Its address would name a page, so it moves focus instead.
+document.querySelector(".skip")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  focusTitle();
+});

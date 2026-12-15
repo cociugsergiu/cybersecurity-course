@@ -32,7 +32,7 @@ function gap(g: any, resolved: boolean): string {
   const meta = [when, source(g), `noted ${day(g.noted)}`, !resolved && g.streak ? `${esc(g.streak)} of 4 reviews right` : ""].filter(Boolean);
   return `<li class="gap${g.priority && !resolved ? " sure" : ""}">
     <div class="gaphead"><h3>${esc(g.topic)}</h3>
-      <button type="button" class="quiet" data-gap-toggle="${esc(g.id)}" data-resolved="${resolved ? "0" : "1"}">${resolved ? "Reopen" : "Resolve"}</button></div>
+      <button type="button" class="quiet" data-gap-toggle="${esc(g.id)}" data-resolved="${resolved ? "0" : "1"}" aria-label="${esc(`${resolved ? "Reopen" : "Resolve"} ${g.topic}`)}">${resolved ? "Reopen" : "Resolve"}</button></div>
     ${g.priority && !resolved ? `<p class="flag">You were certain, and it was wrong</p>` : ""}
     ${g.notes && !resolved ? `<p class="gaptext">${esc(g.notes)}</p>` : ""}
     <p class="gapmeta">${meta.map((m) => (m.startsWith("<span") ? m : `<span>${m}</span>`)).join(`<i aria-hidden="true">·</i>`)}</p></li>`;

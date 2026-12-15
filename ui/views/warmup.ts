@@ -4,7 +4,7 @@ import type { Screen } from "../app/screen.js";
 import { openLesson } from "../app/open-lesson.js";
 import { view } from "../app/view.js";
 import { desc, esc, pill } from "../components/html.js";
-import { inline, markdown } from "../components/markdown.js";
+import { exerciseSlot, inline, markdown } from "../components/markdown.js";
 import { hexAnswer } from "../components/hex-scene.js";
 import { micButton } from "../components/speech.js";
 import { pageHead } from "../components/page-head.js";
@@ -17,15 +17,21 @@ export async function viewWarmup(): Promise<Screen> {
   if (!d) return `${head}<p class="muted">The warm-up is not available.</p>`;
   if (!d.ids.length) return `${head}<div class="card"><h2>Nothing to warm up yet</h2><p class="muted">Finish a lesson first. Its exercises come back here a few days later.</p></div>`;
   const html = `${head}<div class="card row warmstate"><span data-warm-streak>${esc(streakText(d))}</span><span data-warm-done>${d.done ? pill("done", "Done for today") : ""}</span></div>
-    <div class="stack warmup">${d.exercises.map((e: any) => e.selfCheck ? `<div class="card selfcheck" data-self="${esc(e.id)}" tabindex="-1" aria-live="polite">${selfCard(e)}</div>` : `<div class="ex card" id="ex-${esc(e.id)}" tabindex="-1" aria-live="polite"></div>`).join("")}</div>`;
+    <div class="stack warmup">${d.exercises.map((e: any) => e.selfCheck ? selfSlot(e) : exerciseSlot(e.id)).join("")}</div>`;
   return { html, mounted: () => openLesson({ session: "warmup", exercises: d.exercises.filter((e: any) => !e.selfCheck) }) };
 }
 
+// Like an exercise slot: the card is named by its title, and only the status line under the body is live.
+const selfSlot = (e: any) => `<div class="card selfcheck" data-self="${esc(e.id)}" tabindex="-1" role="group" aria-labelledby="self-${esc(e.id)}-title"><div class="exbody" data-self-body>${selfCard(e)}</div><p class="sr" role="status" data-self-say></p></div>`;
+
+/** What the status line says after a step of a self-checked exercise. */
+const selfSay = (e: any, graded: boolean) => !graded ? "Here is what a good answer covers. Did you cover these?" : e.verdict === "correct" ? "You had it." : "Not yet: it comes back.";
+
 /** A written exercise: write from memory, then compare with the model points and say honestly whether you had them. */
 function selfCard(e: any): string {
-  const head = `<p class="label">Check it yourself · from an earlier lesson</p><h3>${esc(e.title)}</h3><div class="prompt">${markdown(e.prompt)}</div>`;
+  const head = `<p class="label">Check it yourself · from an earlier lesson</p><h3 id="self-${esc(e.id)}-title">${esc(e.title)}</h3><div class="prompt" id="self-${esc(e.id)}-prompt">${markdown(e.prompt)}</div>`;
   if (!e.reference) return `${head}<form data-form="warmself" data-ex="${esc(e.id)}" class="stack">
-      <textarea name="answer" rows="4" required placeholder="Answer from memory, in a few sentences" aria-label="Your answer to ${esc(e.title)}"></textarea>
+      <textarea name="answer" rows="4" required placeholder="Answer from memory, in a few sentences" aria-label="Your answer to ${esc(e.title)}" aria-describedby="self-${esc(e.id)}-prompt"></textarea>
       <div class="row"><button type="submit">Show the model points</button>${micButton()}<span class="error" role="alert"></span></div></form>`;
   const ref = e.reference;
   const model = `<div class="reference"><p class="label">What a good answer covers</p><ul>${ref.points.map((p: string) => `<li>${inline(p)}</li>`).join("")}</ul>${ref.say?.length ? `<p class="label">Model sentences</p><ul>${ref.say.map((p: string) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}${ref.explanation ? `<p class="muted">${inline(ref.explanation)}</p>` : ""}</div>`;
@@ -38,7 +44,12 @@ async function selfStep(id: string, body: object, errorAt: HTMLElement | null) {
   const { data, error } = await call("warmupAnswer", { exercise: id, ...body });
   if (error) { if (errorAt) errorAt.textContent = error; return; }
   const box = view.querySelector<HTMLElement>(`[data-self="${CSS.escape(id)}"]`);
-  if (box) { box.innerHTML = selfCard(data.exercise); box.focus({ preventScroll: true }); }
+  if (box) {
+    (box.querySelector<HTMLElement>(":scope > [data-self-body]") ?? box).innerHTML = selfCard(data.exercise);
+    box.focus({ preventScroll: true });
+    const say = box.querySelector<HTMLElement>(":scope > [data-self-say]");
+    if (say) { say.textContent = ""; setTimeout(() => (say.textContent = selfSay(data.exercise, "self" in body)), 50); }
+  }
   if ("self" in body) hexAnswer(data.exercise.verdict === "correct");
   warmupProgress(data);
 }

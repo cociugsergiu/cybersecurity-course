@@ -27,3 +27,8 @@
     --c-1:#7f9bff; --c-2:#f0846a; --c-3:#4fc3a3; --c-4:#b594ee; --c-5:#e0b04c; --c-6:#ee8cc4; --seg-ink:#0d1320;
   }
 }
+
+/* Motion reduced in Settings or by the system (components/motion.ts puts data-motion="reduced" on <html>): nothing
+   animates, transitions are instant, scrolling jumps. The prefers-reduced-motion rules in the other sheets do the same
+   before the script runs; their few extras (a resting opacity, a hidden layer) are repeated next to them. */
+:root[data-motion=reduced],:root[data-motion=reduced] *,:root[data-motion=reduced] *::before,:root[data-motion=reduced] *::after{animation:none!important;transition-duration:0s!important;scroll-behavior:auto!important}

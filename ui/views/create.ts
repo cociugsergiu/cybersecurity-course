@@ -3,7 +3,7 @@ import { call, get } from "../app/api.js";
 import { capital } from "../app/labels.js";
 import type { Screen } from "../app/screen.js";
 import { aiReady, state } from "../app/state.js";
-import { view } from "../app/view.js";
+import { forgetDraft, leaveWithoutAsking, view } from "../app/view.js";
 import { checkForm, choices, picked, textField, type Choice } from "../components/choices.js";
 import { applyGeometry, desc, esc, list, pill } from "../components/html.js";
 import { pageHead } from "../components/page-head.js";
@@ -30,10 +30,12 @@ export function planCost(target: string | null): string {
   return i < 0 ? `Estimated at API prices: about ${at(0)} to ${at(costs.length - 1)}, by size` : `Estimated at API prices: about ${at(i)}`;
 }
 
+// The answers are kept in this browser while they are given (data-keep, see app/view.ts): leaving the page and coming
+// back finds them again, until the plan is asked for.
 export function viewCreateForm(): string {
   return `${head("Say what you want to learn and pick what fits you. The plan is built around your answers.")}
   ${aiReady() ? "" : `<div class="card focus"><h2>Connect an AI first</h2><p>The plan and the lessons are written by an AI you connect yourself. <a href="#settings">Open Settings</a></p></div>`}
-  <form class="card create" data-form="course" novalidate>
+  <form class="card create" data-form="course" data-keep="create" novalidate>
     ${textField({ name: "goal", label: "What do you want to learn?", rows: 2, min: limits().goalMin, max: limits().goal, placeholder: "For example: Spanish, to talk with patients at work" })}
     ${choices({ name: "reason", label: "Why?", help: "Pick all that apply. This decides what matters most.", options: cards(WHY), several: true, other: limits().answer })}
     ${choices({ name: "level", label: "How much do you know already?", options: cards(LEVEL) })}
@@ -115,6 +117,7 @@ export async function draftAction(t: HTMLElement): Promise<string | null> {
   const [name, id] = draftAccept ? ["draftAccept", draftAccept] : draftStop ? ["draftStop", draftStop] : draftResume ? ["draftResume", draftResume] : ["draftRemove", draftRemove];
   const { error } = await call(name, { id });
   if (error) return error;
+  if (draftAccept || draftRemove) leaveWithoutAsking(); // the plan's own change form is no longer wanted
   if (draftAccept) { location.hash = "#progress"; location.reload(); }
   else if (draftRemove) location.hash = "#courses";
   else redraw(id!);
@@ -137,7 +140,7 @@ export async function createSubmit(form: HTMLFormElement): Promise<string | null
   const fd = new FormData(form), s = (k: string) => String(fd.get(k) ?? "").trim();
   if (form.dataset.form === "course") {
     const { data, error } = await call("draftCreate", { goal: s("goal"), reason: picked(form, "reason"), level: picked(form, "level"), target: picked(form, "target"), approach: picked(form, "approach"), background: s("background"), hours: Number(fd.get("hours")) });
-    if (!error) location.hash = "#create/" + data.id;
+    if (!error) { forgetDraft(form); location.hash = "#create/" + data.id; } // sent: the answers kept meanwhile go
     return error;
   }
   const id = form.dataset.draftId!;

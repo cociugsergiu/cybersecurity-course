@@ -5,11 +5,14 @@
 // - The Sessions tile has its own rain, which gets denser, faster and warmer as sessions are completed.
 // - On the Roadmap the background gets busier with each phase scrolled past.
 // - When a session has just been completed, it pours for two seconds.
-// - Now and then a hidden find appears for a few seconds; clicking it in time counts.
+// - Now and then a hidden find turns up. It glints in the background for a few seconds, and a button for it waits by
+//   the rank badge until it is picked up (components/rank.ts), so it can be taken with the keyboard, a screen reader or
+//   with motion reduced too. Clicking the glint in the background takes the same find.
 // - Behind a finished lesson everything flashes in random colors, for as long as the lesson is open.
 //
 // Everything is drawn on <canvas>, so the strict Content-Security-Policy (no inline styles) is untouched.
-// People who ask their system for reduced motion get the still background and nothing that moves.
+// With motion reduced (by the system or in Settings, components/motion.ts) the background stands still.
+import { motionOK, onMotionChange } from "../components/motion.js";
 import { RING_SPEED, RING_WAKE, rnd, sizeCanvas, type Moment, type Ripple, type Scene } from "./scene.js";
 
 type Find = { x: number; y: number; w: number; h: number; text: string; from: number; until: number };
@@ -20,7 +23,6 @@ const FIND_MS = 8000;
 type Glyph = { x: number; y: number; text: string; hue: number; age: number };
 type Rain = { canvas: HTMLCanvasElement; heads: number[]; level: number; cw: number; ch: number; glyphs: Glyph[] };
 
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const darkScheme = matchMedia("(prefers-color-scheme: dark)");
 
 let scene: Scene;
@@ -30,8 +32,10 @@ let tile: Rain | null = null;
 let pageLevel: number | null = null, pageNow = 0; // the Roadmap's level, and the value easing toward it
 let running = false, frame = 0, last = 0, hueSeed = 150, hue = 150;
 let burstUntil = 0;
-let find: Find | null = null, nextFindAt = 0;
+let find: Find | null = null, findTimer = 0;
+let waiting = false; // a find has turned up and nobody has taken it yet
 let onFound: (() => void) | null = null;
+let onWaiting: (() => void) | null = null;
 let celebrate = false;
 let pointer: { x: number; y: number } | null = null;
 
@@ -74,7 +78,7 @@ function drawFind(ctx: CanvasRenderingContext2D, m: Moment) {
   // Letter by letter on the scene's own grid, or as one piece of text where the scene has no grid.
   if (scene.find.cellW) for (let i = 0; i < f.text.length; i++) ctx.fillText(f.text[i], f.x + i * scene.find.cellW, f.y);
   else ctx.fillText(f.text, f.x, f.y);
-  if (left <= 0) find = null;
+  if (left <= 0) find = null; // the glint is gone; the find still waits by the rank badge
 }
 
 // level 0 is a slow blue drizzle, level 1 a fast golden downpour.
@@ -125,14 +129,12 @@ function tick(now: number) {
   const m = moment(now, dt);
   scene.step(m);
   pointer = null;
-  // Nothing to find while the learner is writing, and nothing behind a lesson: it would pull the eye away from an answer.
-  if (!celebrate && !find && now > nextFindAt && !document.activeElement?.matches("textarea, input, select")) { placeFind(now); nextFindAt = now + 50_000 + rnd(70_000); }
   draw(m);
   drawTile(dt);
 }
 
 function start() {
-  if (running || reduced.matches || document.hidden) return;
+  if (running || !motionOK() || document.hidden) return;
   running = true;
   last = performance.now();
   frame = requestAnimationFrame(tick);
@@ -161,8 +163,45 @@ function placeFind(now: number) {
   }
 }
 
+// ---- Finds ---------------------------------------------------------------------------------------------------------
+// One at a time, on a timer that runs with motion on or off. When one is due it waits until it is taken; the next one
+// is due a minute or two after that. Nothing turns up while the learner is writing, or behind a lesson: it would pull
+// the eye away from an answer.
+const FIND_EVERY = () => 50_000 + rnd(70_000);
+function planFind(after: number) {
+  clearTimeout(findTimer);
+  findTimer = setTimeout(findDue, after);
+}
+function findDue() {
+  if (!bg || waiting) return;
+  if (!onFound || celebrate || document.hidden || document.activeElement?.matches("textarea, input, select")) { planFind(5000); return; }
+  waiting = true;
+  if (running) placeFind(performance.now());
+  onWaiting?.();
+}
+/** Is a find waiting to be taken? */
+export const findWaiting = () => waiting;
+/** Called whenever a find turns up or is taken, to show or hide its button. */
+export const onFindChange = (fn: (() => void) | null) => { onWaiting = fn; };
+/** Takes the waiting find, from its button or its glint. False when there was none, so nothing is counted twice. */
+export function takeFind(): boolean {
+  if (!waiting) return false;
+  waiting = false;
+  find = null;
+  planFind(FIND_EVERY());
+  onWaiting?.();
+  return true;
+}
+/** Puts a find back after it could not be saved, so it is not lost. */
+export function returnFind() {
+  if (waiting) return;
+  clearTimeout(findTimer);
+  waiting = true;
+  onWaiting?.();
+}
+
 function onClick(ev: MouseEvent) {
-  if (!bg || reduced.matches) return;
+  if (!bg || !motionOK()) return;
   // The page may have scrolled or changed since the find was placed: it only counts while nothing covers the spot.
   if (find && ev.clientX >= find.x - 6 && ev.clientX <= find.x + find.w + 6 && ev.clientY >= find.y - 6 && ev.clientY <= find.y + find.h + 6 && bare(ev.clientX, ev.clientY)) {
     find = null;
@@ -187,8 +226,9 @@ const onResize = () => {
 const onScheme = () => { if (bg) build(); };
 const onReduced = () => {
   if (!bg) return;
-  if (reduced.matches) { pause(); ripples = []; find = null; scene.still(); build(); } else start();
+  if (!motionOK()) { pause(); ripples = []; find = null; scene.still(); build(); } else start();
 };
+onMotionChange(onReduced);
 const wake = () => { if (bg) start(); };
 // Only the bare background reacts to the cursor: over the lesson, a card or the menu nothing happens.
 const onPointer = (ev: PointerEvent) => {
@@ -233,10 +273,9 @@ export function fxToday(view: HTMLElement, done: number, total: number, pageHue 
     document.addEventListener("pointermove", wake);
     document.addEventListener("pointermove", onPointer);
     darkScheme.addEventListener("change", onScheme);
-    reduced.addEventListener("change", onReduced);
     build();
     // With ?preview in the address the first find shows up almost at once, to try the effect out.
-    nextFindAt = performance.now() + (location.search.includes("preview") ? 1500 : 20_000 + rnd(25_000));
+    if (!waiting) planFind(location.search.includes("preview") ? 1500 : 20_000 + rnd(25_000));
   }
   // ?preview=120 in the address shows how the tile will look after 120 sessions, without touching any data.
   const preview = Number(new URLSearchParams(location.search).get("preview"));
@@ -272,22 +311,22 @@ export function fxStop() {
   document.removeEventListener("pointermove", wake);
   document.removeEventListener("pointermove", onPointer);
   darkScheme.removeEventListener("change", onScheme);
-  reduced.removeEventListener("change", onReduced);
   clearTimeout(resizeTimer);
+  clearTimeout(findTimer);
   bg.remove();
   bg = null; tile = null; pageLevel = null; ripples = []; find = null; celebrate = false; pointer = null; scene.still();
 }
 
 /** Two seconds of heavy rain, for the moment a session is completed. */
 export function fxBurst() {
-  if (!bg || reduced.matches) return;
+  if (!bg || !motionOK()) return;
   burstUntil = performance.now() + 2200;
   start();
 }
 
 /** A colored ripple from a point on the page. */
 export function fxRipple(x: number, y: number, hue: number) {
-  if (!bg || reduced.matches) return;
+  if (!bg || !motionOK()) return;
   ripples.push({ x, y, start: performance.now(), hue });
   start();
 }

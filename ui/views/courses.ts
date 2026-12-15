@@ -46,6 +46,7 @@ function transferCard(): string {
     <label class="field">Bring in a course or a backup<input type="file" accept="application/json,.json" data-import></label>
     <div class="row fields" data-unlock hidden>${passwordField("This backup is locked. Password", `data-unlock-pass autocomplete="current-password"`)}<button type="button" data-unlock-open>Open it</button></div>
     <p class="muted">It always becomes a new course next to the others. Nothing you have is replaced.</p>
+    <p class="muted" role="status" data-transfer-busy></p>
     <p class="error" role="alert"></p></div>`;
 }
 

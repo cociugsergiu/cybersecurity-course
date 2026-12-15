@@ -1,7 +1,7 @@
 // Review cards: a gap comes back, is explained from memory, and is judged by the assessor or the learner.
 import { call } from "../app/api.js";
 import { dueGaps, state } from "../app/state.js";
-import { view } from "../app/view.js";
+import { forgetDraft, view } from "../app/view.js";
 import { fxRipple } from "../effects/stage.js";
 import { esc, pill } from "./html.js";
 import { hexAnswer } from "./hex-scene.js";
@@ -16,6 +16,7 @@ export function reviewResult(form: HTMLFormElement, data: any) {
     b.disabled = false; b.textContent = "Send for assessment";
     return;
   }
+  forgetDraft(form); // judged: the explanation kept while it was being written is no longer needed
   const good = data.verdict === "correct";
   hexAnswer(good);
   const blip = view.querySelector(`[data-blip="${CSS.escape(form.dataset.review || "")}"]`);
@@ -42,13 +43,15 @@ function brief(g: any): string {
   return `${from}${question}${checks}`;
 }
 
+// Each card's explanation is kept in this browser while it is written (data-keep, see app/view.ts), so leaving the
+// page and coming back finds it again; it is forgotten once the card is judged.
 export function reviewCards(): string {
   const due = dueGaps().sort((a: any, b: any) => Number(Boolean(b.priority)) - Number(Boolean(a.priority))).slice(0, 3);
   if (!due.length) return "";
   return `<div class="card"><h2>Quick review</h2><p class="muted">These topics were shaky earlier. Explain each one from memory, covering every point listed, before you start something new.</p>
     ${due.map((g: any) => `<div class="review">
       <p class="rtopic"><b>${esc(g.topic)}</b> ${g.priority ? pill("warn", "You were certain, and it was wrong") : ""}</p>${brief(g)}
-      <form data-form="review" data-review="${esc(g.id)}" class="stack">
+      <form data-form="review" data-review="${esc(g.id)}" data-keep="review:${esc(g.id)}" class="stack">
         <textarea name="answer" rows="3" placeholder="Explain it in your own words, covering each point above" required aria-label="Your explanation of ${esc(g.topic)}"></textarea>
         <div class="reference" aria-live="polite"></div>
         <div class="row"><button type="submit">Send for assessment</button>

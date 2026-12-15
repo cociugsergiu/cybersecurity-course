@@ -3,6 +3,7 @@
 (() => {
   const root = document.documentElement;
   const read = (key: string) => { try { return JSON.parse(localStorage.getItem("course-tracker-" + key) || "null"); } catch { return null; } };
+  if (read("motion") === "reduced") root.dataset.motion = "reduced"; // written by the Motion card in components/motion.ts
   const look = read("look"); // written by wear() in app/theme.ts
   if (look && typeof look.style === "string" && /^[a-z]+$/.test(look.style)) {
     root.dataset.style = look.style;

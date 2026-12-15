@@ -18,10 +18,10 @@ export function viewHistory(): string {
     ${streakTile()}
     <div class="tile"><small>Started</small><b>${esc(state.progress.startDate)}</b></div>
   </div>
-  <div class="card scroll"><table><thead><tr><th>Date</th><th>#</th><th>Session</th><th class="num">Hours</th><th class="num">Quiz</th><th>Notes</th><th></th></tr></thead><tbody>
+  <div class="card scroll"><table><thead><tr><th>Date</th><th>#</th><th>Session</th><th class="num">Hours</th><th class="num">Quiz</th><th>Notes</th><th><span class="sr">Undo</span></th></tr></thead><tbody>
   ${done.map(({ s, e }) => `<tr><td class="mono">${esc(e.date)}</td><td class="mono">${s.index + 1}</td>
     <td>${esc(slotTitle(s))}<br><span class="muted">Phase ${s.phase.n}: ${esc(s.phase.name)}</span></td>
     <td class="num">${esc(e.hours)}</td><td class="num">${e.quiz ? `${esc(e.quiz.score)}/${esc(e.quiz.total)}` : ""}</td><td>${esc(e.notes || "")}</td>
-    <td><button class="quiet" data-reopen="${esc(s.id)}">Undo</button></td></tr>`).join("")}
+    <td><button type="button" class="quiet" data-reopen="${esc(s.id)}" aria-label="${esc(`Undo session ${s.index + 1}: ${slotTitle(s)}`)}">Undo</button></td></tr>`).join("")}
   </tbody></table></div>`;
 }
