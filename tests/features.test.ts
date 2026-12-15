@@ -99,6 +99,17 @@ test("the warm-up asks finished exercises again, keeps its own record and counts
   assert.equal(warmupStreak(["2026-03-08", "2026-03-09", "2026-03-10"], "2026-03-10"), 3);
   assert.equal(warmupStreak(["2026-03-08", "2026-03-09"], "2026-03-10"), 2); // today not done yet: the run still stands
   assert.equal(warmupStreak(["2026-03-07"], "2026-03-10"), 0);
+  // One missed day a week is forgiven; it does not count itself. 2026-03-07 is a Saturday.
+  assert.equal(warmupStreak(["2026-03-05", "2026-03-06", "2026-03-08", "2026-03-09", "2026-03-10"], "2026-03-10"), 5);
+  assert.equal(warmupStreak(["2026-03-03", "2026-03-05", "2026-03-07", "2026-03-08"], "2026-03-08"), 3); // a second miss that week breaks it
+  assert.equal(warmupStreak(["2026-03-05", "2026-03-08"], "2026-03-08"), 1); // two missed days in a row break it
+  assert.equal(warmupStreak(["2026-03-01", "2026-03-03", "2026-03-04"], "2026-03-04"), 3); // misses in different weeks: one each
+  const { addDays, localDay, weekOf } = await import("../core/domain/dates.ts");
+  assert.equal(addDays("2026-03-29", 1), "2026-03-30"); // across a clock change
+  assert.equal(addDays("2026-03-01", -1), "2026-02-28");
+  assert.equal(weekOf("2026-03-08"), "2026-03-02");
+  const late = new Date(2026, 2, 10, 23, 30); // half past eleven at night here is the 10th, whatever UTC says
+  assert.equal(localDay(late.toISOString()), "2026-03-10");
 
   assert.equal((await answer("t-choice", [1])).data.exercise.status, "done");
   assert.equal((await answer("t-text", "A full and right answer")).data.exercise.status, "done");
