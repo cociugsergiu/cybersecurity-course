@@ -51,6 +51,7 @@ This is the checkpoint of the phase: one practical challenge over the whole phas
 
 Body text is Markdown: paragraphs, one-level lists, tables, quotes, bold, italic, code blocks where useful. No headings inside a body, no images, no nested lists.${b.course.technical ? "" : " No program code and no terminal commands."}
 Do not name web pages or books; a checker adds verified reading. State only facts you are sure of. Never give medical, legal or financial advice as if it were individual advice.
+Exercise topics: when an exercise tests a topic named in the sessions so far, copy that name exactly, so progress on it adds up.
 tasks: the learner's checklist for the session, 3 to 6 short items, starting with "Clear your review cards" when there are earlier sessions.
 Lengths, in characters, at most: title 80, a task 140, a criterion 220, a hint 300.
 Use the learner's background to choose examples and level, but do not mention personal details in the text.
