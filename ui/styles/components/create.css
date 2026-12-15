@@ -25,3 +25,4 @@ details.phase > summary .pnum{margin-right:6px}
 button.card.excard{color:var(--ink)}
 .coursecard .meter{margin-top:8px;max-width:420px}
 @media (prefers-reduced-motion: reduce){ol.progress li.current .mark{animation:none;border-top-color:var(--accent)}}
+details.card > :not(summary){margin-top:12px}

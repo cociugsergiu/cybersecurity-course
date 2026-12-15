@@ -59,7 +59,8 @@ export function markdown(src: string): string {
     } else if (line.startsWith(">")) {
       const quote: string[] = [];
       for (; i < lines.length && lines[i].startsWith(">"); i++) quote.push(lines[i].replace(/^> ?/, ""));
-      out.push(`<blockquote>${inline(quote.join(" "))}</blockquote>`);
+      const parts = quote.join("\n").split(/\n\s*\n/).map((p) => inline(p.replace(/\n/g, " ").trim())).filter(Boolean);
+      out.push(`<blockquote>${parts.join("<br>")}</blockquote>`);
     } else if (line.startsWith("|") && /^\|[\s:|-]+\|$/.test((lines[i + 1] || "").trim())) {
       const head = tableCells(line);
       const rows: string[] = [];
