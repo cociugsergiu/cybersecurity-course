@@ -68,7 +68,7 @@ export async function dispute(s: Space, body: Json, ai: Ai): Promise<Json> {
   if (objection.length < 10) throw new AppError(400, "Say in a sentence or two what is wrong");
   const before = stateOf(await loadAnswers(s), ex.id);
   if (!canDispute(ex, before)) {
-    throw new AppError(409, (before.disputes ?? []).length >= config.disputes.perExercise ? "This exercise was already checked as often as it can be" : `Try the exercise ${config.disputes.afterAttempts === 1 ? "once" : `${config.disputes.afterAttempts} times`} first, then say what is wrong with it`);
+    throw new AppError(409, (before.disputes ?? []).length >= config.disputes.perExercise ? "This exercise was already checked as often as it can be" : `Try the exercise ${Number(config.disputes.afterAttempts) === 1 ? "once" : `${config.disputes.afterAttempts} times`} first, then say what is wrong with it`);
   }
   const last = before.attempts.filter((a) => a.verdict !== "pending").at(-1);
   let reply: Json;
