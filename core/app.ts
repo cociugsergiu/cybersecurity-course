@@ -24,7 +24,7 @@ export function createApp(options: { packDir: string; dataDir: string; key?: str
   let key = options.key || null;
   const ai = createAi({ key: () => key, settings: settings.read, onUsage: settings.count });
   return {
-    lib, ai, settings, planner: createPlanner(lib, ai), lessons: createLessonDesk(ai),
+    lib, ai, settings, planner: createPlanner(lib, ai), lessons: createLessonDesk(ai, async () => (await settings.read()).prepareAhead),
     hasKey: () => Boolean(key),
     async space(id) {
       if (id) return spaceFor(lib, id);
