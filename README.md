@@ -31,6 +31,21 @@ Then open http://localhost:4310.
 
 For the API, set `ANTHROPIC_API_KEY` in the environment. If the `claude` command is installed somewhere unusual, set `COURSE_CLAUDE_BIN=/path/to/claude`. The AI never gets access to your files or a terminal. The Settings page shows an estimate of what was used.
 
+### What uses the AI, and what does not
+
+| Feature | AI | Notes |
+|---|---|---|
+| Planner, lessons, written-answer grading, work review | Yes | Planning, lessons and reviews use the strong model; quick steps (grading, intake, chat) the fast one. "Economy" in Settings controls this. |
+| Writing the next lesson ahead | Yes, one lesson | Off in Settings if you prefer to wait. Only one lesson ahead, never more. |
+| "Something wrong with this exercise?" | One request | After at least one attempt, twice per exercise at most. |
+| Mentor chat | One request per message | The last 20 messages go along. |
+| Boss fights | One request to build | Playing and replaying cost nothing. |
+| Saved test conversations (`npm run eval`) | Yes | Shows an estimate and asks first. Never part of `npm test`. |
+| Warm-up, skill map, collection, review cards, backups, rank | No | Free. |
+| Speaking instead of typing | No AI, but | The browser does it: Chrome and Edge send the audio to Google or Microsoft, Safari to Apple. The app asks once before the first use. |
+
+With the API key, web searches during planning cost about $0.01 each on top. With the `claude` command, everything counts toward your Claude plan.
+
 ## How a session works
 
 This describes the security course with an AI mentor in Claude Code. In any course you can also stay in the app: it writes the sessions and reviews your work itself. The same guide is in the app under **How it works**.
@@ -97,8 +112,29 @@ The mentor's own instructions are in [course/MENTOR.md](course/MENTOR.md).
 
 ## Change the app
 
-No framework, no packages and no build step. Settings and limits are in [core/config.ts](core/config.ts), colors and fonts in `ui/styles/tokens.css` and `ui/themes/`. Run the tests with:
+No framework, no packages and no build step. Settings and limits are in [core/config.ts](core/config.ts), colors and fonts in `ui/styles/tokens.css` and `ui/themes/`. 
+Every optional feature has its own section in `core/config.ts` with an `enabled` switch; switching one off removes its routes and its menu link:
+
+| Feature | Config | Files |
+|---|---|---|
+| Corrections ("this is wrong") | `disputes` | `core/lessons/dispute.ts` |
+| Backups and shared courses | `transfer` | `core/storage/transfer.ts`, Courses page |
+| Daily warm-up | `warmup` | `core/domain/warmup.ts`, `ui/views/warmup.ts` |
+| Skill map | `skills` (all weights) | `core/domain/skills.ts`, `ui/views/skills.ts` |
+| Collection book | `collection` | `ui/views/collection.ts` |
+| Mentor chat | `chat` | `core/mentor/chat.ts`, `ui/components/chat.ts` |
+| Boss fights | `boss` (lives, steps, unlock share, `requiredForCheckpoint`) | `core/lessons/boss.ts`, `ui/views/boss.ts` |
+| Spoken answers | `course.json` → `speech.lang` | `ui/components/speech.ts`, exercise type `speak` |
+| Models and prices | `ai` (`tier`, `fastModel`, cache prices) | `core/ai/` |
+
+To add a page: a view in `ui/views/`, one line in the `views` table in `ui/app/router.ts`, and a menu link in `ui/index.html`. To add a server action: a function in `core/`, one line in `server/routes/*.ts`. Run the tests with:
 
 ```bash
 npm test
+```
+
+Saved test conversations with the real AI (costs money or plan usage; it asks first):
+
+```bash
+npm run eval
 ```
