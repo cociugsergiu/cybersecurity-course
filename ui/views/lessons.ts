@@ -1,4 +1,4 @@
-import { KINDS } from "../app/labels.js";
+import { kindName, workKinds } from "../app/labels.js";
 import { isDone, nextSlot, phaseDone, slots, state } from "../app/state.js";
 import { desc, esc, pill, statusText } from "../components/html.js";
 import { icon } from "../components/icons.js";
@@ -12,10 +12,10 @@ export function viewLessons(): string {
     const rows = planned.map((s) => {
       const st = isDone(s.id) ? "done" : next && next.id === s.id ? "current" : "pending";
       const title = s.plan.lesson ? `<a href="#lesson/${esc(s.id)}">${esc(s.plan.title)}</a>` : esc(s.plan.title);
-      return `<li><span class="n">${s.index + 1}</span><span class="kind">${esc(KINDS[s.plan.kind] || "")}</span><span>${title}</span>${pill(st, st === "current" ? "Next" : statusText[st], `slot-${s.id}`)}${s.plan.lesson ? "" : `<span class="muted">lesson not written yet</span>`}</li>`;
+      return `<li><span class="n">${s.index + 1}</span><span class="kind">${esc(kindName(s.plan.kind) || "")}</span><span>${title}</span>${pill(st, st === "current" ? "Next" : statusText[st], `slot-${s.id}`)}${s.plan.lesson ? "" : `<span class="muted">lesson not written yet</span>`}</li>`;
     }).join("");
     const rest = mine.length - planned.length;
-    return `<div class="card phase" data-cat="${esc(p.category)}">
+    return `<div class="card phase" data-cat="${p.cat}">
       <div class="phead"><span class="pnum">PHASE ${p.n}</span><h3>${esc(p.name)}</h3><span class="right" data-ticker="lessons-done-${p.n}">${phaseDone(p)} of ${p.sessions} done</span></div>
       ${rows ? `<ul class="slots">${rows}</ul>` : ""}
       ${rest ? `<p class="muted">${rest} ${rows ? "more " : ""}session${rest === 1 ? "" : "s"} outlined when you get there.</p>` : ""}
@@ -25,7 +25,7 @@ export function viewLessons(): string {
   const exDone = ex.filter((e: any) => e.status === "done" || e.status === "shown").length;
   const tasks = slots.reduce((n, s) => n + (s.plan?.exercises?.length || 0), 0);
   const exCard = `<a class="card excard" href="#exercises">${icon("pencil")}
-    <span class="stack"><h3>Exercises</h3><span class="muted" data-ticker="lessons-exercises">${ex.length ? `${exDone} of ${ex.length} lesson exercises finished` : "No lesson exercises yet"} · ${tasks} build and break task${tasks === 1 ? "" : "s"}</span></span>
+    <span class="stack"><h3>Exercises</h3><span class="muted" data-ticker="lessons-exercises">${ex.length ? `${exDone} of ${ex.length} lesson exercises finished` : "No lesson exercises yet"} · ${tasks} ${esc(workKinds())} task${tasks === 1 ? "" : "s"}</span></span>
     <span class="go">Open ${icon("arrow")}</span></a>`;
   return `${pageHead([["lessons"]], "Lessons", desc("Lessons are written one session ahead. Read them here, not in the course folder: the files there contain the answers."))}<div class="stack">${exCard}${cards}</div>`;
 }

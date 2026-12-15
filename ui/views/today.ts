@@ -8,9 +8,9 @@ import { radar } from "../components/radar.js";
 import { rankLine } from "../components/rank.js";
 import { reviewCards } from "../components/review.js";
 import { streakTile } from "../components/streak-tile.js";
-import { KINDS } from "../app/labels.js";
+import { kindName } from "../app/labels.js";
 import { background } from "../effects/page-background.js";
-import { fxBurst } from "../effects/index.js";
+import { fxBurst } from "../effects/stage.js";
 
 export function viewToday(): string {
   const total = slots.length, done = doneCount(), next = nextSlot();
@@ -39,7 +39,7 @@ export function viewToday(): string {
   <div class="card focus">
     <p class="label">Next session · ${next.index + 1} of ${total}</p>
     <h2 data-typed>${esc(slotTitle(next))}</h2>
-    <div class="row"><span class="kind">${esc(KINDS[next.plan?.kind] || "Session")}</span><span class="muted">Phase ${next.phase.n}: <span data-phase-name>${esc(next.phase.name)}</span> · session ${next.k} of ${next.phase.sessions}</span></div>
+    <div class="row"><span class="kind">${esc(kindName(next.plan?.kind) || "Session")}</span><span class="muted">Phase ${next.phase.n}: <span data-phase-name>${esc(next.phase.name)}</span> · session ${next.k} of ${next.phase.sessions}</span></div>
     ${lesson}${tasks}
   </div>
   <details class="card">
@@ -72,7 +72,7 @@ let typedFor = "";
 // Runs after the Today screen is on the page: starts the background and animates whatever changed since last time.
 export function todayEffects() {
   const next = nextSlot(), done = doneCount();
-  view.dataset.cat = currentCategory();
+  view.dataset.cat = String(currentCategory());
   background();
   const last = stored("seen", { done: -1, phase: -1 });
   const seen = last.done >= 0 ? last : null; // null on a first visit

@@ -1,5 +1,3 @@
-
-
 // A small fixed notice at the bottom of the window, so the page layout does not move.
 export function staleNotice(stale: boolean) {
   let box = document.getElementById("stale");

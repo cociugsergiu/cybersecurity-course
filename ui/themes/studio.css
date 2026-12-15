@@ -1,0 +1,22 @@
+/* Studio: art, design, music. Generous, round and colorful. */
+:root[data-style=studio]{
+  --bg:#f7f3f6; --surface:#ffffff; --ink:#221a2a; --muted:#665b70; --line:#e6dce6;
+  --accent:#b0256a; --accent-ink:#ffffff; --accent-soft:#fbe3ee;
+  --warn:#9a5000; --warn-soft:#ffecd2; --ok:#1d7050; --ok-soft:#dcf4e8;
+  --c-1:#b0256a; --c-2:#1c6590; --c-3:#a04a12; --c-4:#6a44bd; --c-5:#1d7050; --c-6:#b02c2c; --seg-ink:#ffffff;
+  --font:"Avenir Next",Avenir,"Segoe UI",Roboto,sans-serif; --label-font:var(--font);
+  --r:18px; --r-s:12px; --r-l:24px; --r-xs:6px; --shadow:60 10 60;
+  --caret:"●"; --tip-mark:"●"; --tip-font:var(--font);
+  --tip-bg:#2b1f38; --tip-edge:transparent; --tip-ink:#f1e6fa; --tip-strong:#fff; --tip-bright:#ff9fcb; --tip-bright-rgb:255 159 203; --tip-code:#ffd27a; --tip-glow:190 110 220; --tip-scan:transparent;
+}
+@media (prefers-color-scheme: dark){
+  :root[data-style=studio]{
+    --bg:#15111a; --surface:#201a28; --ink:#f2ebf7; --muted:#b3a5bf; --line:#392f45;
+    --accent:#ff8fc0; --accent-ink:#2a0d1b; --accent-soft:#452038;
+    --warn:#ffb964; --warn-soft:#402b12; --ok:#7bd8ae; --ok-soft:#173a2c;
+    --c-1:#ff8fc0; --c-2:#83c6f0; --c-3:#ffae7c; --c-4:#bda5ff; --c-5:#7bd8ae; --c-6:#ff9d9d; --seg-ink:#1c1222;
+  }
+}
+:root[data-style=studio] :is(.label,.kind,th,.rank .badge){text-transform:none;letter-spacing:0;font-weight:600;font-size:13px}
+:root[data-style=studio] button:not(.navtoggle){border-radius:var(--r-pill)}
+:root[data-style=studio] .card.focus{border-left-width:1px;background:linear-gradient(120deg,var(--accent-soft),var(--surface) 45%)}

@@ -26,8 +26,10 @@ export async function load() {
   state.course.sessionHours = Number(state.course.sessionHours) || 2.5;
   for (const m of state.course.milestones) m.afterSession = Number(m.afterSession) || 0;
   slots = [];
+  const kinds = Object.keys(state.course.categories);
   for (const phase of state.course.phases) {
     phase.n = Number(phase.n) || 0;
+    phase.cat = Math.max(0, kinds.indexOf(phase.category)) % 6 + 1; // which of the style's six colors it wears
     phase.sessions = Math.max(0, Math.floor(Number(phase.sessions) || 0));
     for (let k = 1; k <= phase.sessions; k++) {
       const id = `${phase.id}-s${k}`;
@@ -89,6 +91,7 @@ export function streak(): { weeks: number; safe: boolean } {
   return { weeks, safe };
 }
 
-export const currentCategory = (): string => (nextSlot() ?? slots[slots.length - 1])?.phase.category || "";
+/** The color number of the phase the learner is in. */
+export const currentCategory = (): number => (nextSlot() ?? slots[slots.length - 1])?.phase.cat ?? 1;
 
 export const aiReady = () => Boolean(state.app?.ai.ready);

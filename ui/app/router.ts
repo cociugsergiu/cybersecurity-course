@@ -2,9 +2,10 @@
 import { applyGeometry } from "../components/html.js";
 import { runTickers, typeOut } from "../components/motion.js";
 import { navPref, placeNav, setNav } from "../components/nav.js";
-import { fxPageRain } from "../effects/index.js";
+import { fxPageRain } from "../effects/stage.js";
 import { background, leaveLesson, lessonBackground } from "../effects/page-background.js";
 import { viewBonus, viewBonusLab } from "../views/bonus.js";
+import { viewCourses } from "../views/courses.js";
 import { viewExercises } from "../views/exercises.js";
 import { viewGaps } from "../views/gaps.js";
 import { viewGuide } from "../views/guide.js";
@@ -19,12 +20,13 @@ import { get } from "./api.js";
 import { stored, store } from "./browser-store.js";
 import { closeLesson, lesson, paintExercise } from "./open-lesson.js";
 import type { Screen } from "./screen.js";
-import { currentCategory, load } from "./state.js";
+import { currentCategory, load, state } from "./state.js";
+import { wear } from "./theme.js";
 import { view } from "./view.js";
 
 const views: Record<string, () => string> = {
   today: viewToday, roadmap: viewRoadmap, lessons: viewLessons, exercises: viewExercises,
-  gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus,
+  gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus, courses: viewCourses,
 };
 
 let renders = 0;
@@ -48,6 +50,7 @@ window.addEventListener("scroll", () => {
 
 export async function render() {
   const turn = ++renders;
+  wear(state.course?.theme ?? null);
   readingLesson = null; // from here on, scrolling is the page being rebuilt, not the learner reading
   const hash = location.hash.slice(1) || "today";
   const [name, arg] = hash.split("/");
@@ -65,10 +68,10 @@ export async function render() {
   view.innerHTML = html;
   applyGeometry(view);
   if (name === "lesson") { delete view.dataset.cat; lessonBackground(arg || ""); }
-  else if (name === "bonus" && arg) { leaveLesson(); fxPageRain(null); view.dataset.cat = currentCategory(); }
+  else if (name === "bonus" && arg) { leaveLesson(); fxPageRain(null); view.dataset.cat = String(currentCategory()); }
   else {
     leaveLesson();
-    view.dataset.cat = currentCategory(); // every page wears the color of the phase you are in
+    view.dataset.cat = String(currentCategory()); // every page wears the color of the phase you are in
     if (section === "today") todayEffects(); else background();
     if (section === "roadmap") roadmapRain(); else fxPageRain(null);
     const heading = view.querySelector<HTMLElement>("h1");

@@ -42,7 +42,7 @@ export async function createBonus(s: Space, ai: Ai): Promise<{ id: string }> {
   try {
     const [progress, answers, bonus, course] = await Promise.all([loadProgress(s), loadAnswers(s), loadBonus(s), loadCourse(s)]);
     const n = bonus.labs.length + 1;
-    if (Math.floor((Number(progress.flagsFound) || 0) / PER_LAB) < n) throw new AppError(409, `Bonus lab ${n} unlocks at ${n * PER_LAB} ${course.labels?.finds ?? "flags"}`);
+    if (Math.floor((Number(progress.flagsFound) || 0) / PER_LAB) < n) throw new AppError(409, `Bonus lab ${n} unlocks at ${n * PER_LAB} ${course.labels.finds}`);
     const studied = studiedSoFar(await loadLessons(s, course), progress, answers);
     if (!studied.length) throw new AppError(409, "Finish your first lesson, then the bonus lab has something to build on.");
     let lab;

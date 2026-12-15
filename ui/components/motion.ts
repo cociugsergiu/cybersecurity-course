@@ -15,7 +15,10 @@ function stage(el: HTMLElement, final: string): HTMLElement {
   return moving;
 }
 
-export function scramble(el: HTMLElement, chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&") {
+let glyphs = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&"; // each style brings its own
+export const setScrambleGlyphs = (chars: string) => { glyphs = chars; };
+
+export function scramble(el: HTMLElement, chars = glyphs) {
   const final = el.textContent || "";
   if (!motionOK() || !final) return;
   const moving = stage(el, final);
