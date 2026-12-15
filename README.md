@@ -2,11 +2,15 @@
 
 A calm, game-like place to learn cybersecurity: you learn by doing, you find things out as you go, and you want to come back tomorrow.
 
+![The Progress page: rank, streak, pace, forecast and the next session, with Hex in the corner](docs/screenshot-progress.png)
+
 It runs on your own computer. You read a lesson, answer its exercises where they appear, collect hidden flags, climb through ranks, keep a weekly streak alive and face a boss at the end of a phase. Hex, a small hooded robot, keeps you company and answers your questions. The course that ships with it takes a web developer to job-ready security work in 244 sessions.
 
 Under the game, Course Studio is an engine. It can plan, write and teach a course on **any** subject, so you can use it as a template for whatever you want to learn next.
 
 One honest note: I made the interface for my own pleasure. The look, the animations, the robot and the wording are my taste, and they are opinionated. If yours is different, fork it and restyle it. Every color, font and background lives in a handful of files (see [CONTRIBUTING.md](CONTRIBUTING.md#add-or-change-a-style)).
+
+![A lesson: what you will be able to do, a private notes box, and the first section](docs/screenshot-lesson.png)
 
 ## What you get
 
