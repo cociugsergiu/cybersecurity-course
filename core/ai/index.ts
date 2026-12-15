@@ -12,6 +12,8 @@ export function createAi(options: {
   key: () => string | null;
   settings: () => Promise<AiSettings>;
   onUsage?: (purpose: string, usage: Usage) => Promise<void>;
+  /** Says why no new request may start (a spending limit), or null. */
+  allowed?: () => Promise<string | null>;
 }): Ai {
   let current: AiSettings = { engine: "auto", model: "", claudeCommand: false, economy: true };
   /** Light work goes to the fast model, unless economy is off. strong is what the engine uses otherwise. */
@@ -39,6 +41,8 @@ export function createAi(options: {
     async ask(a) {
       const { engine, reason } = await choose();
       if (!engine) throw new AiError("setup", reason);
+      const stop = await options.allowed?.();
+      if (stop) throw new AiError("budget", stop);
       let complaint = "", previous = "";
       for (let attempt = 1; ; attempt++) {
         const reply = await engine.ask(complaint ? { ...a, prompt: `${a.prompt}\n\nYour previous reply:\n${previous}\n\nIt was rejected: ${complaint}. Correct that, look for other places with the same mistake, and reply again in full.` } : a);

@@ -272,3 +272,21 @@ test("a locked backup opens only with its password and does not show its content
   // The server never takes a locked file: it is opened in the browser first.
   assert.equal((await app.post("importCourse", { file: locked })).status, 400);
 });
+
+test("a monthly budget stops new AI requests once used up, until raised or allowed for today", async () => {
+  assert.equal((await app.post("settings", { monthlyBudget: -1 })).status, 400);
+  const before = (await app.get("/api/app")).data.budget.spent;
+  await app.post("settings", { monthlyBudget: Math.floor((before + 0.01) * 100) / 100 }); // the stand-in reports $0.01 a request
+  assert.equal((await app.post("chatSend", { text: "first" })).status, 200);
+  const b = (await app.get("/api/app")).data.budget;
+  assert.equal(b.over, true);
+  assert.equal(b.warn, true);
+  const stopped = await app.post("chatSend", { text: "second" });
+  assert.equal(stopped.status, 503);
+  assert.match(stopped.data.error, /budget/);
+  await app.post("settings", { allowToday: true });
+  assert.equal((await app.post("chatSend", { text: "third" })).status, 200);
+  assert.equal((await app.get("/api/app")).data.budget.allowedToday, true);
+  await app.post("settings", { monthlyBudget: 0 });
+  assert.equal((await app.get("/api/app")).data.budget.over, false);
+});

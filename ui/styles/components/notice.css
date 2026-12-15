@@ -3,3 +3,9 @@
   background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn);box-shadow:0 8px 28px rgb(0 0 0 / .25);font-size:14.5px}
 #stale b{color:var(--warn)}
 #stale code{font-family:var(--mono);font-size:.92em}
+
+#budget{position:fixed;left:18px;bottom:18px;z-index:39;max-width:min(360px,70vw);padding:8px 12px;border-radius:var(--r);font-size:13.5px;
+  background:var(--surface);color:var(--ink);border:1px solid var(--warn);box-shadow:0 6px 20px rgb(0 0 0 / .18)}
+#budget.over{background:var(--warn-soft)}
+#budget b{color:var(--warn)}
+@media print{#budget{display:none}}

@@ -1,4 +1,4 @@
-// Settings: which AI does the writing and judging, and what it has used so far.
+// Settings: which AI does the writing and judging, what it has used so far, and the monthly spending limit.
 import { state } from "../app/state.js";
 import { desc, esc, pill } from "../components/html.js";
 import { pageHead } from "../components/page-head.js";
@@ -20,8 +20,20 @@ export function viewSettings(): string {
     <label class="check"><input type="checkbox" name="prepareAhead" ${settings.prepareAhead ? "checked" : ""}> <span>Write the next lesson in advance, while you study, so it is ready when you are. One lesson ahead at most.</span></label>
     <label class="field">Model<select name="model" class="auto"><option value="">Standard</option>${models.map((m: string) => `<option ${m === settings.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <div class="row"><button type="submit">Save</button><span class="error" role="alert"></span></div></form>
+  ${budgetCard()}
   <div class="card"><h2>Used so far</h2>
     <p>${num(usage.input)} tokens read, ${num(usage.output)} written, ${num(usage.searches)} web searches. Estimated at API prices: <b>$${Number(usage.cost).toFixed(2)}</b></p>
     <p class="muted">An estimate for all courses together. Your Anthropic account shows the real amount.</p></div>
   <div class="card"><h2>Look</h2><p class="muted">Every course brings its own look. Light or dark follows your system, and so does reduced motion.</p></div>`;
+}
+
+/** The monthly limit. AI requests stop once it is reached, until it is raised or allowed for the rest of the day. */
+function budgetCard(): string {
+  const b = state.app.budget ?? { limit: 0, spent: 0, share: 0, over: false, allowedToday: false };
+  const status = !b.limit ? "No limit set." : b.over ? pill("warn", "Used up: AI requests are paused") : b.allowedToday ? pill("warn", "Over the limit, allowed for today") : `${Math.round(b.share * 100)}% used.`;
+  return `<form class="card" data-form="budget"><h2>Spending limit</h2>
+    <p>This month: <b>$${Number(b.spent).toFixed(2)}</b>${b.limit ? ` of $${Number(b.limit).toFixed(2)}` : ""}. ${status}</p>
+    <label class="field">Monthly budget in dollars, at API prices<input type="number" name="monthlyBudget" min="0" step="1" value="${esc(b.limit || "")}" placeholder="0 = no limit" class="short"></label>
+    <p class="muted">Counted from what each request reports. With the claude command it is an estimate of what the same work would cost through the API; your plan counts its own way. Every page warns at 80%. At 100%, new AI requests stop; nothing you have is lost.</p>
+    <div class="row"><button type="submit">Save the limit</button>${b.over ? `<button type="button" class="quiet" data-allow-today>Allow AI for the rest of today</button>` : ""}<span class="error" role="alert"></span></div></form>`;
 }

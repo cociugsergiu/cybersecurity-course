@@ -57,6 +57,11 @@ export const config = {
     /** When true, a phase's checkpoint counts as passed only once its boss is beaten too. */
     requiredForCheckpoint: false,
   },
+  /** The monthly AI budget set in Settings, counted at API prices (an estimate with the claude command). */
+  budget: {
+    /** Share of the budget at which every page shows a warning. */
+    warnAt: 0.8,
+  },
   /** The daily warm-up on Today: earlier auto-checked exercises asked again. No AI, so it costs nothing. */
   warmup: {
     enabled: true,
