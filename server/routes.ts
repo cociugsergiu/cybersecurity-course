@@ -8,6 +8,9 @@ import { sendJson, type Guard } from "./http.ts";
 import { appGet, appInfo, appPost } from "./routes/app.ts";
 import { courseGet, coursePost, courseState } from "./routes/course.ts";
 
+/** Actions after which the open session may have changed, so writing ahead is worth a look. */
+const AHEAD_AFTER = new Set(["session", "answer", "workSubmit", "dispute"]);
+
 export type AppContext = { app: App; query: URLSearchParams; body: Json };
 export type Context = AppContext & { space: Space };
 export type Routes = Record<string, (c: Context) => Promise<unknown>>;
@@ -30,5 +33,8 @@ export async function api(app: App, guard: Guard, req: IncomingMessage, res: Ser
   if (!Object.hasOwn(ofCourse, name)) throw new AppError(404, "Unknown action");
   const s = await space();
   if (!s) throw new AppError(404, "There is no course yet");
-  return sendJson(res, await ofCourse[name]({ ...context, space: s }));
+  const out = await ofCourse[name]({ ...context, space: s });
+  // After the learner moved on, the next lesson may be written in advance (Settings decides; it does nothing otherwise).
+  if (post && AHEAD_AFTER.has(name)) void app.lessons.ahead(s);
+  return sendJson(res, out);
 }

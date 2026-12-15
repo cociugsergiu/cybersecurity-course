@@ -36,3 +36,20 @@ test("a dispute needs an attempt and a reason, and a wrong key is corrected only
   await answer("t-flag", "nope");
   assert.equal((await app.post("dispute", { exercise: "t-flag", objection: "This flag cannot be found anywhere." })).status, 409);
 });
+
+test("the next lesson is written ahead once, only while the open one has a lesson, and only when wanted", async () => {
+  const job = async () => { for (let i = 0; i < 200; i++) { const j = (await app.get("/api/lessonJob")).data; if (!j.running) return j; await new Promise((r) => setTimeout(r, 50)); } };
+  const written = async () => (await app.file("my/written/written.json").catch(() => ({ sessions: {} }))).sessions;
+  await app.post("settings", { prepareAhead: false });
+  await app.post("session", { session: "p0-s1", hours: 1 });
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal((await app.get("/api/lessonJob")).data.running, null); // switched off: nothing starts
+  assert.deepEqual(Object.keys(await written()), []);
+  await app.post("settings", { prepareAhead: true });
+  await app.post("session", { session: "p0-s1", hours: 1 }); // p0-s2 is open and written, so p0-s3 is written ahead
+  assert.equal((await job())?.error, null);
+  assert.deepEqual(Object.keys(await written()), ["p0-s3"]);
+  await app.post("session", { session: "p0-s1", hours: 1 }); // nothing left to write ahead: no second job
+  assert.equal((await app.get("/api/lessonJob")).data.running, null);
+  assert.deepEqual(Object.keys(await written()), ["p0-s3"]);
+});
