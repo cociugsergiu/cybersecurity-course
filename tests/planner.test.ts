@@ -17,16 +17,19 @@ async function until<T>(read: () => Promise<T>, ok: (v: T) => boolean): Promise<
 }
 const draft = (id: string) => app.get("/api/draft?id=" + id).then((r) => r.data);
 const settled = (id: string) => until(() => draft(id), (d) => d.status !== "running");
-const about = { background: "I am a nurse called PERSONAL-NAME in a hospital", goal: "Spanish", reason: "patients", hours: 4 };
+const about = { background: "I am a nurse called PERSONAL-NAME in a hospital", goal: "Spanish", reason: "For my job; patients", level: "new", target: "basics", approach: "doing", hours: 4 };
 let id = "", course = "";
 const inCourse = async (method: string, url: string, body?: unknown) => { const r = await app.raw(method, url, body, { "X-Course": course }); return { status: r.status, data: JSON.parse(r.text), text: r.text }; };
 
 test("a plan waits for answers, survives a failure, and passes two rounds of separate reviews", async () => {
-  assert.equal((await app.post("draftCreate", { ...about, background: "x" })).status, 400);
+  assert.equal((await app.post("draftCreate", { ...about, goal: "x" })).status, 400);
+  assert.equal((await app.post("draftCreate", { ...about, level: "" })).status, 400);
+  assert.equal((await app.post("draftCreate", { ...about, goal: "x".repeat(301) })).status, 400);
   id = (await app.post("draftCreate", about)).data.id;
   const asked = await settled(id);
   assert.equal(asked.status, "waiting");
   assert.equal(asked.questions[0].question, "What level?");
+  assert.equal(asked.questions[0].options.length, 3);
   await writeFile(fail, "You are an experienced teacher who designs"); // one of the two reviewers fails
   await app.post("draftAnswer", { id, answers: ["beginner"] });
   const failed = await settled(id);

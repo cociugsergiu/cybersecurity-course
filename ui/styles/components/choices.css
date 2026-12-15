@@ -1,0 +1,29 @@
+/* Cards to pick from, and text fields that say how much they take (components/choices.ts). */
+form.create{gap:28px}
+fieldset.choices{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+fieldset.choices legend{padding:0;margin-bottom:8px;font-weight:700;color:var(--ink)}
+fieldset.choices .help{margin:-8px 0 2px;font-size:13.5px;color:var(--muted)}
+.choicegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px}
+.choicegrid.even{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.choice{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.choice b{display:block;font-size:15px;line-height:1.35}
+.choice .cnote{display:block;margin-top:2px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.choice input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.choice .tick{flex:none;width:18px;height:18px;margin-top:1px;border:2px solid var(--muted);border-radius:50%}
+.choice:has([type=checkbox]) .tick{border-radius:5px}
+.choice:hover{border-color:var(--accent)}
+.choice:has(input:checked){border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.choice:has(input:checked) .cnote{color:var(--ink)}
+.choice:has(input:checked) .tick{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--accent-soft)}
+.choice:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.othertext{display:none}
+fieldset.choices:has([data-other]:checked) .othertext{display:block}
+.textfield{display:flex;flex-direction:column;gap:6px}
+.textfield label{color:var(--ink)}
+.textfield .count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.textfield.full .count{color:var(--warn);font-weight:600}
+.textfield.invalid > :is(input,textarea){border-color:var(--warn)}
+fieldset.invalid .choice{border-color:var(--warn)}
+.fielderror{margin:0;font-size:14px}
+::placeholder{color:var(--muted);opacity:.85;font-style:italic}
+@media (prefers-reduced-motion: reduce){.choice{transition:none}}

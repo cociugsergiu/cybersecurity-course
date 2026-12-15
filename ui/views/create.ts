@@ -2,8 +2,9 @@
 import { call, get } from "../app/api.js";
 import { capital } from "../app/labels.js";
 import type { Screen } from "../app/screen.js";
-import { aiReady } from "../app/state.js";
+import { aiReady, state } from "../app/state.js";
 import { view } from "../app/view.js";
+import { checkForm, choices, picked, textField, type Choice } from "../components/choices.js";
 import { applyGeometry, desc, esc, list, pill } from "../components/html.js";
 import { pageHead } from "../components/page-head.js";
 import { poll, stepList } from "../components/steps.js";
@@ -11,18 +12,29 @@ import { poll, stepList } from "../components/steps.js";
 const head = (sub: string, leaf?: string) => pageHead([["courses", "#courses"], [leaf ?? "new"]], "Create a course", desc(sub));
 const ROLE: Record<string, string> = { field: "Reviewer from the field", teaching: "Teaching reviewer" };
 
+const limits = () => state.app.limits;
+
+// The choices on the first screen. What is picked goes to the planner in these words.
+const WHY = [["For my job", "Do my current work better"], ["A new career", "Get hired in this field"], ["Just for fun", "A hobby I enjoy"], ["An exam or certificate", "Pass something specific"], ["Everyday life", "Travel, family, home, community"], ["My own project", "Make something I have in mind"]];
+const LEVEL = [["Completely new to it", "Start from zero"], ["I have tried it a little", "A few things are familiar"], ["I know the basics", "Skip the first steps"], ["I have real experience", "Fill gaps and go deeper"]];
+const TARGET = [["A short first taste", "See whether I like it"], ["Solid basics", "Manage simple things alone"], ["Confident in practice", "Use it without help"], ["Professional level", "Good enough to be paid for it"]];
+const APPROACH = [["Mostly by doing", "Short lessons, much practice"], ["A balance of both", "Understand it, then use it"], ["Understanding first", "Know the why before the how"]];
+const HOURS = [["2", "1 to 2 hours", "A little at a time"], ["4", "3 to 5 hours", "A few evenings"], ["8", "6 to 10 hours", "A steady pace"], ["15", "More than 10 hours", "A main occupation"]];
+const cards = (list: string[][]): Choice[] => list.map(([title, note]) => ({ value: title, title, note }));
+
 export function viewCreateForm(): string {
-  return `${head("Tell the planner who you are and where you want to get. A few sentences each are enough.")}
+  return `${head("Say what you want to learn and pick what fits you. The plan is built around your answers.")}
   ${aiReady() ? "" : `<div class="card focus"><h2>Connect an AI first</h2><p>The plan and the lessons are written by an AI you connect yourself. <a href="#settings">Open Settings</a></p></div>`}
-  <form class="card" data-form="course">
-    <label class="field">About you<span class="help">Your education, job, skills and hobbies. This decides where the course starts and which examples it uses.</span>
-      <textarea name="background" rows="5" maxlength="4000" required placeholder="I am a nurse in a busy emergency department. I finished school with French, I play guitar, and I travel a lot."></textarea></label>
-    <label class="field">What do you want to learn?<textarea name="goal" rows="3" maxlength="1500" required placeholder="Spanish, well enough to talk with patients and their families"></textarea></label>
-    <label class="field">Why?<span class="help">The reason decides what matters most and when you are done.</span>
-      <textarea name="reason" rows="3" maxlength="1500" required placeholder="Many of my patients speak only Spanish, and I want to work in Spain for a year"></textarea></label>
-    <label class="field">Hours a week<input type="number" name="hours" class="short" min="1" max="60" step="0.5" value="5" required></label>
+  <form class="card create" data-form="course" novalidate>
+    ${textField({ name: "goal", label: "What do you want to learn?", rows: 2, min: limits().goalMin, max: limits().goal, placeholder: "For example: Spanish, to talk with patients at work" })}
+    ${choices({ name: "reason", label: "Why?", help: "Pick all that apply. This decides what matters most.", options: cards(WHY), several: true, other: limits().answer })}
+    ${choices({ name: "level", label: "How much do you know already?", options: cards(LEVEL) })}
+    ${choices({ name: "target", label: "How far do you want to get?", options: cards(TARGET) })}
+    ${choices({ name: "approach", label: "How do you like to learn?", options: cards(APPROACH) })}
+    ${choices({ name: "hours", label: "How much time do you have a week?", options: HOURS.map(([value, title, note]) => ({ value, title, note })) })}
+    ${textField({ name: "background", label: "About you", optional: true, help: "Your job, education, skills or hobbies. Lessons take their examples from the world you know.", rows: 3, max: limits().background, placeholder: "For example: nurse in an emergency department, school French, plays guitar" })}
     <div class="row"><button type="submit" ${aiReady() ? "" : "disabled"}>Make my plan</button><span class="error" role="alert"></span></div>
-    <p class="muted">What you write here goes to the AI you connected, and stays on this computer otherwise. Web searches are only about the subject. Planning takes a while and makes about nine requests. You can close the app and continue later.</p>
+    <p class="muted">Your answers go to the AI you connected, and stay on this computer otherwise. Web searches are only about the subject. Planning takes a while and makes about nine requests. You can close the app and continue later.</p>
   </form>`;
 }
 
@@ -45,8 +57,9 @@ function ready(d: any): string {
       <div class="row"><button type="button" data-draft-accept="${esc(d.id)}">Start this course</button><button type="button" class="quiet" data-draft-remove="${esc(d.id)}">Throw it away</button><span class="error" role="alert"></span></div></div>
     ${d.changes.map((c: any) => `<div class="card"><p class="label">You asked</p><p>${esc(c.request)}</p><p class="muted">${esc(c.answer)}</p></div>`).join("")}
     <div class="stack">${planTable(p)}</div>
-    <form class="card" data-form="draftChange" data-draft-id="${esc(d.id)}"><h2>Something you would change?</h2>
-      <label class="field">Say it in your own words<textarea name="request" rows="3" maxlength="2000" required placeholder="More speaking early on, and less grammar theory"></textarea></label>
+    <form class="card" data-form="draftChange" novalidate data-draft-id="${esc(d.id)}"><h2>Something you would change?</h2>
+      ${choices({ name: "wish", label: "Pick what you would like", options: ["More practice, less theory", "More theory first", "A slower start", "Skip what I know already", "Go deeper", "A shorter course", "Shorter sessions"].map((title) => ({ value: title, title })), several: true, optional: true })}
+      ${textField({ name: "request", label: "In your own words", optional: true, rows: 2, max: limits().request, placeholder: "For example: more speaking early on" })}
       <div class="row"><button type="submit">Change the plan</button><span class="error" role="alert"></span></div></form>
     <h2>How this plan was checked</h2>
     <div class="stack">${d.rounds.map(round).join("")}
@@ -56,8 +69,9 @@ function ready(d: any): string {
 function body(d: any): string {
   const error = `<span class="error" role="alert"></span>`;
   if (d.status === "ready") return ready(d);
-  if (d.status === "waiting") return `<form class="card focus" data-form="draftAnswer" data-draft-id="${esc(d.id)}"><h2>A few questions first</h2><p class="muted">The answers would change the plan. Leave one empty if you do not know.</p>
-    ${d.questions.map((q: any) => `<label class="field"><b>${esc(q.question)}</b><span class="help">${esc(q.why)}</span><textarea name="answer" rows="2" maxlength="1500"></textarea></label>`).join("")}
+  if (d.status === "waiting") return `<form class="card focus" data-form="draftAnswer" novalidate data-draft-id="${esc(d.id)}"><h2>A few questions first</h2><p class="muted">Your answers change the plan.</p>
+    ${d.questions.map((q: any, i: number) => choices({ name: `q${i}`, label: q.question, help: q.why, several: q.several, other: limits().answer,
+      options: [...(q.options ?? []).map((title: string) => ({ value: title, title })), { value: "Not sure; decide for me", title: "Not sure", note: "Decide for me" }] })).join("")}
     <div class="row"><button type="submit">Continue</button>${error}</div></form>`;
   const steps = d.changing ? [...d.steps, { label: "Making the changes you asked for", state: d.status === "running" ? "current" : "pending" }] : d.steps;
   const running = d.status === "running";
@@ -66,7 +80,7 @@ function body(d: any): string {
     <p class="muted">${running ? "You can leave this page or close the app. Finished steps are saved." : "Everything up to the marked steps is saved. Continuing does not repeat them."}</p>
     ${stepList(steps)}
     <div class="row">${running ? `<button type="button" class="quiet" data-draft-stop="${esc(d.id)}">Stop</button>` : `<button type="button" data-draft-resume="${esc(d.id)}">Continue</button><button type="button" class="quiet" data-draft-remove="${esc(d.id)}">Throw it away</button>`}${error}</div></div>
-    <div class="card"><p class="label">You wrote</p><p>${esc(d.about.goal)}</p><p class="muted">${esc(d.about.reason)}</p></div>`;
+    <div class="card"><p class="label">You wrote</p><p>${esc(d.about.goal)}</p><p class="muted">${esc([d.about.reason, d.about.level, d.about.target, d.about.approach].filter(Boolean).join(" · "))}</p></div>`;
 }
 
 export async function viewDraft(id: string): Promise<Screen> {
@@ -110,14 +124,22 @@ async function redraw(id: string) {
 
 /** The forms of these screens. Returns an error to show, or null. */
 export async function createSubmit(form: HTMLFormElement): Promise<string | null> {
-  const fd = new FormData(form), s = (k: string) => String(fd.get(k) ?? "");
+  const missing = checkForm(form);
+  if (missing) return missing;
+  const fd = new FormData(form), s = (k: string) => String(fd.get(k) ?? "").trim();
   if (form.dataset.form === "course") {
-    const { data, error } = await call("draftCreate", { background: s("background"), goal: s("goal"), reason: s("reason"), hours: Number(fd.get("hours")) });
+    const { data, error } = await call("draftCreate", { goal: s("goal"), reason: picked(form, "reason"), level: picked(form, "level"), target: picked(form, "target"), approach: picked(form, "approach"), background: s("background"), hours: Number(fd.get("hours")) });
     if (!error) location.hash = "#create/" + data.id;
     return error;
   }
   const id = form.dataset.draftId!;
-  const { error } = form.dataset.form === "draftAnswer" ? await call("draftAnswer", { id, answers: fd.getAll("answer").map(String) }) : await call("draftChange", { id, request: s("request") });
+  let error: string | null;
+  if (form.dataset.form === "draftAnswer") ({ error } = await call("draftAnswer", { id, answers: [...form.querySelectorAll<HTMLElement>("fieldset.choices")].map((f) => picked(form, f.dataset.name!)) }));
+  else {
+    const request = [picked(form, "wish"), s("request")].filter(Boolean).join(". ");
+    if (!request) return "Pick a card or write what you would change";
+    ({ error } = await call("draftChange", { id, request }));
+  }
   if (!error) { await redraw(id); scrollTo(0, 0); }
   return error;
 }

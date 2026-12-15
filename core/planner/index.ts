@@ -6,6 +6,7 @@ import { readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { AiError, type Ai } from "../ai/engine.ts";
 import { today } from "../domain/dates.ts";
+import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
 import { readJson, saveJson, uniqueId } from "../storage/files.ts";
 import { newSpace, type Library } from "../storage/library.ts";
@@ -20,6 +21,7 @@ const STEPS: [string, string][] = [
   ["review1", "First review, by two separate reviewers"], ["revise1", "Improving the plan"],
   ["review2", "Second review, by two new reviewers"], ["revise2", "Finishing the plan"], ["look", "Choosing the look"],
 ];
+const MAX = config.planner.text;
 const ID = /^[a-z0-9]{4,30}$/;
 
 export type Planner = ReturnType<typeof createPlanner>;
@@ -140,8 +142,12 @@ export function createPlanner(lib: Library, ai: Ai) {
     },
 
     async create(body: Json): Promise<{ id: string }> {
-      const about = { background: text(body.background, 4000, "About you"), goal: text(body.goal, 1500, "What you want to learn"), reason: text(body.reason, 1500, "Why"), hours: num(body.hours, 1, 60, "Hours a week") };
-      if (about.background.length < 20 || about.goal.length < 3) throw new AppError(400, "Say a little more about yourself and what you want to learn");
+      const pick = (v: unknown, name: string) => { const t = text(v, MAX.answer * 5, name); if (!t) throw new AppError(400, `Choose an answer for “${name}”`); return t; };
+      const about = {
+        goal: text(body.goal, MAX.goal, "What you want to learn"), reason: pick(body.reason, "Why"), level: pick(body.level, "How much you know"), target: pick(body.target, "How far you want to get"),
+        approach: pick(body.approach, "How you like to learn"), background: text(body.background ?? "", MAX.background, "About you"), hours: num(body.hours, 1, 60, "Hours a week"),
+      };
+      if (about.goal.length < MAX.goalMin) throw new AppError(400, `Say what you want to learn, in at least ${MAX.goalMin} characters`);
       const status = await ai.status();
       if (!status.ready) throw new AppError(409, "Connect an AI in Settings first");
       const d: Json = { version: 1, id: uniqueId(), created: today(), status: "running", stage: null, about, done: {} };
@@ -153,7 +159,7 @@ export function createPlanner(lib: Library, ai: Ai) {
       idle(d.id);
       if (d.status !== "waiting") throw new AppError(409, "This plan is not waiting for answers");
       const given = Array.isArray(body.answers) ? body.answers : [];
-      d.about.answers = d.done.intake.questions.map((q: Json, i: number) => ({ question: q.question, answer: text(given[i] ?? "", 1500, "An answer") }));
+      d.about.answers = d.done.intake.questions.map((q: Json, i: number) => ({ question: q.question, answer: text(given[i] ?? "", MAX.answer * 6, "An answer") }));
       await run(d);
     },
     async resume(body: Json) {
@@ -166,7 +172,7 @@ export function createPlanner(lib: Library, ai: Ai) {
       const d = await read(body.id);
       idle(d.id);
       if (d.status !== "ready") throw new AppError(409, "This plan is not ready yet");
-      d.request = text(body.request, 2000, "Your wishes");
+      d.request = text(body.request, MAX.request + 400, "Your wishes");
       if (!d.request) throw new AppError(400, "Write what you would like to change");
       await run(d);
     },

@@ -12,7 +12,7 @@ export async function appInfo(app: App): Promise<Json> {
     name: APP_NAME, desktop: app.desktop,
     settings: { engine: settings.engine, model: settings.model, claudeCommand: settings.claudeCommand }, models: config.ai.models,
     ai: { ...ai, hasKey: app.hasKey() }, usage,
-    drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
+    limits: config.planner.text, drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
   };
 }
 

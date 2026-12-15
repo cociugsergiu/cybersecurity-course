@@ -43,7 +43,11 @@ nav a.guide:hover .needle{animation-duration:1.2s}
 
 /* ---------- page header: identical height on every page ----------
    Rows: path 20px, title 38px (one line), description 44px (two lines, clamped). Only on a phone may it grow. */
-.pagehead{display:flex;align-items:center;gap:24px;height:120px;flex:none}
+/* Frosted glass, so the header stays readable while the background moves behind it and still shows through. */
+.pagehead{display:flex;align-items:center;gap:24px;height:152px;flex:none;padding:15px 22px;border-radius:var(--r-l);
+  background:color-mix(in srgb,var(--surface) 60%,transparent);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  -webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25)}
+@media (prefers-reduced-transparency: reduce){.pagehead{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 .ph-main{flex:1;min-width:0;display:grid;grid-template-rows:20px 38px 44px;row-gap:9px}
 .ph-path{font-family:var(--label-font);font-size:12.5px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph-path i{font-style:normal;margin:0 5px;opacity:.6}
@@ -58,7 +62,7 @@ nav a.guide:hover .needle{animation-duration:1.2s}
 .ph-aside{flex:none;display:grid;place-items:center}
 .ph-aside .radar{position:static;width:96px;height:96px;margin:0}
 @media (max-width:760px){
-  .pagehead{height:auto;min-height:120px}
+  .pagehead{height:auto;min-height:152px;padding:14px 16px}
   .ph-main{grid-template-rows:20px auto auto}
   .pagehead h1{white-space:normal;line-height:1.2}
   .ph-aside{display:none}
