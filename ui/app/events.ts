@@ -6,7 +6,7 @@ import { moreHelp, saveWorkDraft, handIn } from "../components/work-form.js";
 import { writerAction } from "../components/session-writer.js";
 import { fieldInput } from "../components/choices.js";
 import { createSubmit, draftAction, planCost } from "../views/create.js";
-import { exportCourse, importCourse, openCourse } from "../views/courses.js";
+import { exportCourse, importCourse, openCourse, unlockImport } from "../views/courses.js";
 import { call, post } from "./api.js";
 import { debounce, exerciseSubmit, lesson, paintExercise } from "./open-lesson.js";
 import { refresh } from "./refresh.js";
@@ -28,7 +28,7 @@ view.addEventListener("input", (ev) => {
 });
 
 view.addEventListener("click", async (ev) => {
-  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make],[data-open-course],[data-draft-accept],[data-draft-stop],[data-draft-resume],[data-draft-remove],[data-write-session],[data-stop-session],[data-work-hint],[data-export]");
+  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make],[data-open-course],[data-draft-accept],[data-draft-stop],[data-draft-resume],[data-draft-remove],[data-write-session],[data-stop-session],[data-work-hint],[data-export],[data-unlock-open]");
   if (!t) return;
   if (t.dataset.bonusMake != null) {
     await buildBonus(t as HTMLButtonElement);
@@ -42,6 +42,13 @@ view.addEventListener("click", async (ev) => {
     (t as HTMLButtonElement).disabled = false;
     const box = t.closest(".row")?.querySelector<HTMLElement>(".error");
     if (error && box) box.textContent = error;
+  } else if (t.matches("[data-unlock-open]")) {
+    (t as HTMLButtonElement).disabled = true;
+    const box = t.closest(".transfer")?.querySelector<HTMLElement>(".error");
+    if (box) box.textContent = "Opening it…";
+    const error = await unlockImport();
+    (t as HTMLButtonElement).disabled = false;
+    if (box) box.textContent = error ?? "";
   } else if (t.dataset.export) {
     (t as HTMLButtonElement).disabled = true;
     const error = await exportCourse(t.dataset.export);

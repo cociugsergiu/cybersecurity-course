@@ -1,5 +1,7 @@
 // The library: every course on this computer, plans still being made, and the way to a new one.
 import { call, get, post } from "../app/api.js";
+import { view } from "../app/view.js";
+import { decryptJson, ENCRYPTED, encryptJson } from "../app/crypto.js";
 import { state } from "../app/state.js";
 import { desc, esc, pill } from "../components/html.js";
 import { icon } from "../components/icons.js";
@@ -36,20 +38,32 @@ function transferCard(): string {
     <div class="row wrap">
       <button type="button" data-export="backup">Download a full backup</button>
       <button type="button" class="quiet" data-export="course">Download the course to share</button></div>
-    <p class="muted">A backup holds the plan and lessons with everything you did: progress, answers, notes, corrections, chat and handed-in work. Keep it private. The course to share holds only the plan and the shared lessons, nothing about you.</p>` : ""}
+    <p class="muted">A backup holds the plan and lessons with everything you did: progress, answers, notes, corrections, chat, boss fights and handed-in work. Keep it private. The course to share holds only the plan and the shared lessons, nothing about you.</p>
+    <details class="lockbackup"><summary>Protect the backup with a password</summary>
+      <div class="row wrap"><label class="field">Password<input type="password" data-backup-pass autocomplete="new-password" minlength="8"></label>
+      <label class="field">Repeat it<input type="password" data-backup-pass2 autocomplete="new-password"></label></div>
+      <p class="muted">The backup is locked in this browser before it is saved (AES-GCM). Without the password nobody can open it, and neither can you: a forgotten password cannot be recovered.</p></details>` : ""}
     <label class="field">Bring in a course or a backup<input type="file" accept="application/json,.json" data-import></label>
+    <div class="row wrap" data-unlock hidden><label class="field">This backup is locked. Password<input type="password" data-unlock-pass autocomplete="current-password"></label><button type="button" data-unlock-open>Open it</button></div>
     <p class="muted">It always becomes a new course next to the others. Nothing you have is replaced.</p>
     <p class="error" role="alert"></p></div>`;
 }
 
 /** Saves the open course as a file. The page builds it from the server's reply, so the download never leaves this computer. */
 export async function exportCourse(kind: string): Promise<string | null> {
-  const data = await get("export?kind=" + encodeURIComponent(kind));
+  const card = view.querySelector(".transfer");
+  const pass = kind === "backup" ? card?.querySelector<HTMLInputElement>("[data-backup-pass]")?.value ?? "" : "";
+  if (pass) {
+    if (pass.length < 8) return "Use a password of at least 8 characters, or leave it empty";
+    if (pass !== card?.querySelector<HTMLInputElement>("[data-backup-pass2]")?.value) return "The two passwords differ";
+  }
+  let data = await get("export?kind=" + encodeURIComponent(kind));
   if (!data) return "The course could not be exported";
-  const slug = String(data.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "course";
+  if (pass) data = { ...(await encryptJson(data, pass)), title: "Locked backup" };
+  const slug = String(pass ? "course" : data.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "course";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-  a.download = `${slug}-${kind}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `${slug}-${pass ? "locked-" : ""}${kind}-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.append(a);
   a.click();
   a.remove();
@@ -62,6 +76,23 @@ export async function importCourse(input: HTMLInputElement): Promise<string | nu
   if (!file) return null;
   let parsed: unknown;
   try { parsed = JSON.parse(await file.text()); } catch { return "This file is not a course file"; }
+  if ((parsed as any)?.format === ENCRYPTED) { locked = parsed; const box = view.querySelector<HTMLElement>("[data-unlock]"); if (box) { box.hidden = false; box.querySelector("input")!.focus(); } return "Enter the backup's password to open it."; }
+  return bringIn(parsed);
+}
+
+let locked: unknown = null;
+/** Opens a locked backup with the password typed under the file field. */
+export async function unlockImport(): Promise<string | null> {
+  const field = view.querySelector<HTMLInputElement>("[data-unlock-pass]");
+  if (!locked || !field) return null;
+  const plain = await decryptJson(locked, field.value);
+  if (!plain) return "Wrong password, or the file was changed.";
+  field.value = "";
+  locked = null;
+  return bringIn(plain);
+}
+
+async function bringIn(parsed: unknown): Promise<string | null> {
   const { data, error } = await call("importCourse", { file: parsed });
   if (error) return error;
   return openCourse(data.id);

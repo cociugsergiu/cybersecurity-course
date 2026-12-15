@@ -259,3 +259,16 @@ test("near-identical topic names count as one topic", async () => {
   assert.ok(!sameTopic("Threat models", "Threat actors"));
   assert.ok(!sameTopic("Rate limiting", "Rate limiting bypass"));
 });
+
+test("a locked backup opens only with its password and does not show its content", async () => {
+  const { encryptJson, decryptJson } = await import("../ui/app/crypto.ts");
+  const backup = { format: "course-studio-course", kind: "backup", files: { "data/progress.json": "PRIVATE-progress" } };
+  const locked: any = await encryptJson(backup, "test-pass-123");
+  assert.doesNotMatch(JSON.stringify(locked), /PRIVATE|progress/);
+  assert.deepEqual(await decryptJson(locked, "test-pass-123"), backup);
+  assert.equal(await decryptJson(locked, "wrong-pass-123"), null);
+  assert.equal(await decryptJson({ ...locked, data: locked.data.slice(0, -4) + "AAAA" }, "test-pass-123"), null); // changed file
+  assert.equal(await decryptJson({ ...locked, iterations: 1 }, "test-pass-123"), null); // a weakened file is refused
+  // The server never takes a locked file: it is opened in the browser first.
+  assert.equal((await app.post("importCourse", { file: locked })).status, 400);
+});
