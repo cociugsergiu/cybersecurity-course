@@ -14,7 +14,7 @@ import { assemble, check, correct, write, type Brief } from "./write.ts";
 /** What the learner said about themselves, for choosing examples and level. Private to this computer and the AI asked. */
 async function profile(s: Space): Promise<string> {
   const about = await readJson(path.join(s.dataDir, "profile.json"));
-  if (about) return [about.background, `Goal: ${about.goal}`, `Why: ${about.reason}`, ...(about.answers ?? []).map((a: Json) => `${a.question} ${a.answer}`)].join("\n").slice(0, 8000);
+  if (about) return [about.background, `Goal: ${about.goal}`, `Why: ${about.reason}`, ...(about.level ? [`Knew at the start: ${about.level}`, `Wants to get to: ${about.target}`, `Likes to learn by: ${about.approach}`] : []), ...(about.answers ?? []).map((a: Json) => `${a.question} ${a.answer}`)].join("\n").slice(0, 8000);
   return (await readFile(path.join(s.dataDir, "profile.md"), "utf8").catch(() => "")).slice(0, 8000);
 }
 

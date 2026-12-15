@@ -3,6 +3,7 @@ import { revealReference, reviewResult } from "../components/review.js";
 import { buildBonus } from "../views/bonus.js";
 import { moreHelp, saveWorkDraft, handIn } from "../components/work-form.js";
 import { writerAction } from "../components/session-writer.js";
+import { fieldInput } from "../components/choices.js";
 import { createSubmit, draftAction } from "../views/create.js";
 import { openCourse } from "../views/courses.js";
 import { call, post } from "./api.js";
@@ -63,6 +64,8 @@ view.addEventListener("click", async (ev) => {
   }
 });
 
+view.addEventListener("input", (ev) => fieldInput(ev.target as HTMLElement)); // counters, and errors that go away once fixed
+
 view.addEventListener("change", async (ev) => {
   const t = ev.target as HTMLInputElement;
   if (t.dataset.task != null) {
@@ -80,7 +83,7 @@ view.addEventListener("submit", async (ev) => {
   const form = ev.target as HTMLFormElement;
   if (await exerciseSubmit(form)) return;
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
-  const errorBox = form.querySelector(".error") as HTMLElement;
+  const errorBox = form.querySelector(".error:not(.fielderror)") as HTMLElement;
   const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
   if (button?.disabled) return;
   if (button) button.disabled = true; // a double click must not add two entries

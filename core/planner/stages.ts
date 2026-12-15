@@ -14,7 +14,8 @@ const web = /^https?:\/\/[^\s<>"]+$/;
 const SOURCE = list(obj({ title: S, url: S }));
 
 const learner = (about: Json, wrap: (s: string) => string) => wrap([
-  `About the learner: ${about.background}`, `Wants to learn: ${about.goal}`, `Why: ${about.reason}`, `Time: ${about.hours} hours a week`,
+  `Wants to learn: ${about.goal}`, `Why: ${about.reason}`, ...(about.level ? [`Knows already: ${about.level}`, `Wants to get to: ${about.target}`, `Likes to learn by: ${about.approach}`] : []),
+  `About the learner: ${about.background || "(nothing more said)"}`, `Time: ${about.hours} hours a week`,
   ...(about.answers ?? []).map((a: Json) => `Asked "${a.question}", the learner said: ${a.answer || "(no answer)"}`),
 ].join("\n"));
 const today = () => `Today is ${new Date().toISOString().slice(0, 10)}.`;
@@ -41,9 +42,11 @@ export async function intake({ ai, about, signal }: Call): Promise<Json> {
     purpose: "intake", signal,
     system: `You prepare a personal course for a self-learner. Before planning starts, decide whether anything important is missing from what they wrote.
 Ask only what would change the plan: a starting level that cannot be guessed, a target or deadline that decides the content, equipment or access the subject depends on, a limit such as health or language. Do not ask about preferences you can decide yourself, and nothing they already said. No questions at all is a good answer.
-At most ${config.planner.maxQuestions} questions, each one short sentence, with a short "why" that tells the learner what it changes. Write in the language the learner wrote in.
+At most ${config.planner.maxQuestions} questions, each one short sentence, with a short "why" that tells the learner what it changes.
+The learner answers by picking cards. options: 3 to 5 answers that differ in what they would mean for the plan, together cover the likely cases, and read like something this learner would say, at most 70 characters each. several: true if more than one can apply. Do not add options such as "other" or "not sure"; the app adds both. Write in the language the learner wrote in.
 ${rule}`,
-    prompt: learner(about, wrap), schema: obj({ questions: list(obj({ question: S, why: S })) }),
+    prompt: learner(about, wrap), schema: obj({ questions: list(obj({ question: S, why: S, options: list(S), several: B })) }),
+    check: (d) => (d.questions.every((q: Json) => strs(q.options, 2, 6, 160)) ? null : "every question needs 3 to 5 options of at most 70 characters"),
   });
   return data.questions.filter((q: Json) => str(q.question, 400)).slice(0, config.planner.maxQuestions);
 }

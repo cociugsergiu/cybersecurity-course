@@ -20,6 +20,8 @@ export const config = {
   planner: {
     /** Follow-up questions asked before planning, at most. */
     maxQuestions: 4,
+    /** Characters. The form shows these, and the server holds to them. */
+    text: { goalMin: 3, goal: 300, background: 1500, answer: 200, request: 1000 },
     maxPhases: 16,
     maxSessions: 400,
   },

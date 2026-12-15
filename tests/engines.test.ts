@@ -70,7 +70,7 @@ test("a search that pauses is continued, and unseen sources are dropped", async 
   });
   const app = await start({ ANTHROPIC_API_KEY: KEY, COURSE_API_URL: api.url });
   try {
-    const { id } = (await app.post("draftCreate", { background: "I am a gardener with time", goal: "piano", reason: "joy", hours: 3 })).data;
+    const { id } = (await app.post("draftCreate", { background: "I am a gardener with time", goal: "piano", reason: "joy", level: "new", target: "fun", approach: "doing", hours: 3 })).data;
     let d: any;
     for (let i = 0; i < 200; i++) { d = (await app.get("/api/draft?id=" + id)).data; if (d.status !== "running") break; await new Promise((r) => setTimeout(r, 50)); }
     assert.equal(d.status, "ready", d.error);

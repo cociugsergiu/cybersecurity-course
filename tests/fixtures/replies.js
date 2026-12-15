@@ -10,7 +10,7 @@ export const plan = (title = "Spanish for the ward") => ({
 const issue = (n) => ({ severity: "must", where: "phase 1", problem: `ISSUE-${n}`, fix: "fix" });
 export function reply(schema, prompt, system) {
   const p = schema.properties, has = (...k) => k.every((x) => x in p);
-  if (has("questions")) return { questions: prompt.includes("NOASK") ? [] : [{ question: "What level?", why: "start" }] };
+  if (has("questions")) return { questions: prompt.includes("NOASK") ? [] : [{ question: "What level?", why: "start", options: ["None", "A little", "Good"], several: false }] };
   if (has("findings")) return { summary: "s", findings: ["a", "b", "c"], sources: [{ title: "Real", url: "https://example.org/a" }, { title: "Bad", url: "javascript:alert(1)" }] };
   if (has("plan", "responses")) return { plan: plan("Spanish revised"), responses: [{ issue: 1, changed: true, answer: "done" }, { issue: 2, changed: false, answer: "kept" }] };
   if (has("plan", "answer")) return { plan: plan("Spanish as wished"), answer: "changed" };
