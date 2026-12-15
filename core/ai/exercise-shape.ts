@@ -90,4 +90,5 @@ ${technical ? `- bug: code (5 to 15 lines), bugLines (one-based line numbers of 
 - output: prompt with the exact command to run, expect (1 to 3 case-insensitive regular expressions the pasted output must match, each with a message saying what is missing), explanation.
 ` : ""}- text or explain: rubric (2 to 4 ideas a good answer covers), context (background for the grader).
 - predict: prompt asks what will happen, reveal (the real result), question (asked after the reveal), rubric.
+Lengths, in characters, at most: title 80, an option, rubric point or item 220, a hint 300, explanation 1000.
 Every exercise: title, prompt (Markdown; separate paragraphs with a blank line), topic (a short noun phrase naming what it tests), hints (2, smallest first; the first must not give the answer away).`;

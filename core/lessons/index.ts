@@ -74,7 +74,7 @@ export function createLessonDesk(ai: Ai) {
       void work(s, b, job).catch((err) => {
         if (err instanceof AiError && err.kind === "stopped") return;
         if (!(err instanceof AiError)) console.error(err);
-        errors.set(s.id, err instanceof AiError ? err.message : "something went wrong in the app; the terminal has the details");
+        errors.set(s.id, err instanceof AiError ? err.message : "something went wrong in the app; the log has the details");
       }).finally(() => jobs.delete(s.id));
       return this.status(s);
     },

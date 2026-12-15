@@ -15,22 +15,25 @@ const RANKS = ["Newcomer", "Apprentice", "Explorer", "Regular", "Practitioner", 
 
 const line = (v: unknown, max: number, otherwise: string) => str(typeof v === "string" ? v.replace(/\s+/g, " ") : v, max) ?? otherwise;
 
+// The longest texts a course may have. The planner checks against the same list, so nothing it accepts is dropped here.
+export const MAX = { title: 120, subject: 80, audience: 250, examplesFrom: 250, portfolioNote: 400, kindName: 40, kindShort: 20, kindWhat: 300, rule: 400 };
+
 export function withDefaults(course: Json): Json {
   const theme = cleanTheme(course.theme), style = STYLES[theme.style];
-  const subject = line(course.subject, 80, "this subject");
+  const subject = line(course.subject, MAX.subject, "this subject");
   return {
     ...course,
     subject, theme,
-    audience: line(course.audience, 120, "self-learners"),
-    examplesFrom: line(course.examplesFrom, 120, "everyday life"),
+    audience: line(course.audience, MAX.audience, "self-learners"),
+    examplesFrom: line(course.examplesFrom, MAX.examplesFrom, "everyday life"),
     /** Whether exercises may use code and a terminal. */
     technical: course.technical === true,
     ranks: strs(course.ranks, 2, 30, 40) ?? RANKS,
     kinds: Object.fromEntries(KIND_IDS.map((k) => [k, {
-      name: line(course.kinds?.[k]?.name, 30, KINDS[k].name), short: line(course.kinds?.[k]?.short, 16, KINDS[k].short), what: line(course.kinds?.[k]?.what, 160, KINDS[k].what),
+      name: line(course.kinds?.[k]?.name, MAX.kindName, KINDS[k].name), short: line(course.kinds?.[k]?.short, MAX.kindShort, KINDS[k].short), what: line(course.kinds?.[k]?.what, MAX.kindWhat, KINDS[k].what),
     }])),
     labels: { find: line(course.labels?.find, 24, style.find), finds: line(course.labels?.finds, 24, style.finds) },
-    rules: strs(course.rules, 1, 6, 240) ?? [],
-    portfolioNote: line(course.portfolioNote, 200, "Nothing yet. Work you finish in this course is listed here."),
+    rules: strs(course.rules, 1, 6, MAX.rule) ?? [],
+    portfolioNote: line(course.portfolioNote, MAX.portfolioNote, "Nothing yet. Work you finish in this course is listed here."),
   };
 }

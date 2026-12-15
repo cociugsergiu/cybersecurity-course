@@ -7,7 +7,7 @@ import { config } from "../config.ts";
 import { cleanTheme, STYLES } from "../domain/theme.ts";
 import type { Json } from "../types.ts";
 import { str, strs } from "../validate.ts";
-import { LOOK, PLAN, planProblem } from "./plan.ts";
+import { LIMITS, LOOK, PLAN, planProblem } from "./plan.ts";
 
 type Call = { ai: Ai; about: Json; signal: AbortSignal };
 const web = /^https?:\/\/[^\s<>"]+$/;
@@ -76,6 +76,7 @@ What makes a good plan here:
 - The checkpoint says what the learner can do that proves the phase.
 - The plan can be shared with other learners, so it must not contain anything personal about this one: no names, employer, health or family details. audience describes the kind of learner in a few words.
 Fields: subject is the plain name of the field, lower case unless it is a proper name. examplesFrom is the world this kind of learner knows, from which examples are taken. technical is true only if the learner will work with program code or a terminal. sessionHours times sessionsPerWeek should match the weekly time given. categories group the phases by theme. portfolioNote is one sentence for an empty page that will list finished work. rules are safety, legal or honesty rules this subject really needs; often there are none.
+${LIMITS}
 Write all texts in the language the learner wrote in, unless they ask for another.`;
 
 const found = (r: Json, wrap: (s: string) => string) => `What the research found:\n${wrap(`${r.summary}\n${r.findings.map((f: string) => `- ${f}`).join("\n")}`)}`;
@@ -152,6 +153,7 @@ ${Object.entries(STYLES).map(([id, s]) => `- ${id}: suits ${s.suits}. Its backgr
 style: the best fit. ownHue: true only if a color is strongly tied to this subject; then hue is its place on the color wheel (0 red, 60 yellow, 120 green, 240 blue). Otherwise false and hue 0.
 texture: 24 to 40 items for the background, at most 40 characters each, correct in the subject, with nothing personal and nothing offensive.
 find, finds: singular and plural name of a small thing to collect that fits the subject, at most 20 characters, lower case.
+Every texture item may be at most 40 characters, find and finds at most 20.
 ranks: one title for each of ${plan.phases.length + 1} steps, from newcomer to mastery. Each is playful, at most 28 characters, and fits what the phase before it taught.`,
     prompt: JSON.stringify({ title: plan.title, subject: plan.subject, audience: plan.audience, phases: plan.phases.map((p: Json) => p.name) }),
     schema: LOOK, check: (d) => (strs(d.ranks, plan.phases.length + 1, 30, 40) ? null : `ranks must have at least ${plan.phases.length + 1} titles of at most 40 characters`),
