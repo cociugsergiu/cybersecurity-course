@@ -2,6 +2,7 @@
 // contrast, and their scenes (ui/effects/) the background. A course chooses one and may turn its hue.
 import { setScrambleGlyphs } from "../components/motion.js";
 import { store } from "./browser-store.js";
+import { esc } from "../components/html.js";
 import { lab } from "../effects/lab.js";
 import { manuscript } from "../effects/manuscript.js";
 import type { Scene } from "../effects/scene.js";
@@ -22,11 +23,26 @@ type Style = {
   findLooks: string;
   sealed: string; opened: string; open: string;
   glyphs: string;
+  /** Draws the rank badge and the line about the next rank. Leave it out for the plain pill. */
+  rank?: (r: RankInfo) => { badge: string; next: string };
 };
+/** level counts finished phases; progress is how far the current phase is, 0 to 1. */
+export type RankInfo = { name: string; nextName: string | null; nextAt: number; level: number; top: number; progress: number };
+// Terminal: the rank is a user id on the course's machine. Every finished phase escalates it; the last one is root.
+const handle = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function terminalRank(r: RankInfo) {
+  const root = r.level >= r.top, uid = root ? 0 : 1000 + r.level, cells = 8, filled = root ? cells : Math.round(r.progress * cells);
+  const badge = `<span class="badge term${root ? " root" : ""}" data-pulse aria-label="Rank ${r.level + 1} of ${r.top + 1}: ${esc(r.name)}">`
+    + `<span aria-hidden="true"><span class="t-key">uid=</span>${uid}<span class="t-key">(</span><b data-ticker="rank">${esc(handle(r.name))}</b><span class="t-key">)</span>`
+    + `<span class="t-priv">${"▰".repeat(filled)}<span class="t-off">${"▱".repeat(cells - filled)}</span></span><i class="t-cur">${root ? "#" : "$"}</i></span></span>`;
+  const next = r.nextName ? `escalates at session ${r.nextAt} → <code>${esc(handle(r.nextName))}</code>` : "root shell obtained. Nothing left to escalate.";
+  return { badge, next };
+}
+
 const PLAIN = { sealed: "Sealed fun fact", opened: "Fun fact unsealed", open: "unseal" };
 const STYLES: Record<string, Style> = {
   terminal: { scene: terminal, hues: [225, 12, 160, 270, 45, 320], root: "~", icon: "flag", tip: (f) => `root@course:~$ man ${f}`, findLooks: "a <code>flag{…}</code>",
-    sealed: "Encrypted fun fact", opened: "Fun fact decrypted", open: "decrypt", glyphs: "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&" },
+    sealed: "Encrypted fun fact", opened: "Fun fact decrypted", open: "decrypt", glyphs: "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&", rank: terminalRank },
   manuscript: { scene: manuscript, hues: [6, 215, 120, 290, 35, 180], root: "❧", icon: "feather", tip: (f) => `On ${f}`, findLooks: "a golden letter", ...PLAIN, glyphs: "abcdefghijklmnopqrstuvwxyz" },
   studio: { scene: studio, hues: [330, 200, 28, 265, 150, 0], root: "◐", icon: "leaf", tip: (f) => `About ${f}`, findLooks: "a small golden star", ...PLAIN, glyphs: "abcdefghijklmnopqrstuvwxyz●○◐" },
   lab: { scene: lab, hues: [188, 255, 140, 20, 310, 45], root: "∴", icon: "flask", tip: (f) => `Note on ${f}`, findLooks: "a golden specimen number", ...PLAIN, glyphs: "0123456789+−×÷=∑∫√πλ" },
