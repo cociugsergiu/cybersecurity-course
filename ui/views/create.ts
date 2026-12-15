@@ -34,7 +34,7 @@ export function viewCreateForm(): string {
     ${choices({ name: "hours", label: "How much time do you have a week?", options: HOURS.map(([value, title, note]) => ({ value, title, note })) })}
     ${textField({ name: "background", label: "About you", optional: true, help: "Your job, education, skills or hobbies. Lessons take their examples from the world you know.", rows: 3, max: limits().background, placeholder: "For example: nurse in an emergency department, school French, plays guitar" })}
     <div class="row"><button type="submit" ${aiReady() ? "" : "disabled"}>Make my plan</button><span class="error" role="alert"></span></div>
-    <p class="muted">Your answers go to the AI you connected, and stay on this computer otherwise. Web searches are only about the subject. Planning takes a while and makes about nine requests. You can close the app and continue later.</p>
+    <p class="muted">Your answers go to the AI you connected, and stay on this computer otherwise. Web searches are only about the subject. A plan takes about nine long requests and often more than half an hour; you can close the app and continue later. At API prices a large plan can cost several dollars. Settings shows what was used.</p>
   </form>`;
 }
 
