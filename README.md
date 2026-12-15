@@ -20,7 +20,7 @@ Then open http://localhost:4310.
 2. Open **Courses**, then **Create a course**. Write a few sentences about yourself, your goal, your reason and your weekly hours. You may get up to four questions back.
 3. Wait. The app researches the subject on the web, drafts a plan, has two separate reviewers check it, improves it, and has two new reviewers check the result. Finished steps are saved, so you can close the app and continue later.
 4. Read the plan, what the reviews changed and the sources. Accept it, or say what you want different.
-5. On **Today**, choose **Write this session** whenever you are ready for the next one. A second agent checks its facts and answer keys first.
+5. On **Progress**, choose **Write this session** whenever you are ready for the next one. A second agent checks its facts and answer keys first.
 
 ## Connect an AI
 
@@ -52,15 +52,15 @@ This describes the security course with an AI mentor in Claude Code. In any cour
 
 **Starting**
 
-1. Run `npm start` and open the **Today** screen. It shows your next session and its checklist.
+1. Run `npm start` and open the **Progress** screen. It shows your next session and its checklist.
 2. Open this folder in Claude Code and say **"start the next session"**.
 3. The mentor reads your progress, writes the lesson and sets any exercises. They appear in the tracker.
 
-Session 1's lesson is already written, so you can open it from the Today screen straight away.
+Session 1's lesson is already written, so you can open it from the Progress screen straight away.
 
 **During**
 
-1. If the Today screen shows review cards, clear those first. They are topics you missed earlier, coming back after 3, 7, 21 and 60 days until you have them right four times in a row.
+1. If the Progress screen shows review cards, clear those first. They are topics you missed earlier, coming back after 3, 7, 21 and 60 days until you have them right four times in a row.
 2. Read the lesson in the tracker and answer its exercises where they appear: written answers, predictions, calculations, classifying, ordering, finding the flawed line. You say how sure you are before sending. A miss on a written answer gets you a new explanation and a follow-up question; after three misses the solution is shown. Instant-check exercises show the solution after two misses. Pasted output and lab flags are never shown.
 3. Ask the mentor anything in the chat.
 4. Save your code and write-ups under `my/work/`. The mentor reviews them there.
@@ -68,7 +68,7 @@ Session 1's lesson is already written, so you can open it from the Today screen 
 **Ending**
 
 1. Tell the mentor you are done and roughly how long it took.
-2. An Understand session logs itself when every exercise in its lesson is finished, and the Today screen asks how long it really took. Build, Break and checkpoint sessions are closed by the mentor, who reviews your work first. The mentor also records notes, knowledge gaps, grades and portfolio items.
+2. An Understand session logs itself when every exercise in its lesson is finished, and the Progress screen asks how long it really took. Build, Break and checkpoint sessions are closed by the mentor, who reviews your work first. The mentor also records notes, knowledge gaps, grades and portfolio items.
 3. The tracker shows what comes next.
 
 | Kind of session | What you do |

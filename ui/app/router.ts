@@ -2,7 +2,7 @@
 import { applyGeometry } from "../components/html.js";
 import { stopPolling } from "../components/steps.js";
 import { runTickers, typeOut } from "../components/motion.js";
-import { navPref, placeNav, setNav } from "../components/nav.js";
+import { placeNav } from "../components/nav.js";
 import { fxPageRain } from "../effects/stage.js";
 import { background, leaveLesson, lessonBackground } from "../effects/page-background.js";
 import { viewBonus, viewBonusLab } from "../views/bonus.js";
@@ -38,7 +38,7 @@ const ANYTIME = ["courses", "create", "settings"];
 // and a link in the menu (ui/index.html) if it should have one. Optional ones are left out when switched off (state.features).
 const views: Record<string, () => string | Screen | Promise<Screen>> = {
   warmup: viewWarmup, skills: viewSkills, collection: viewCollection,
-  today: viewToday, roadmap: viewRoadmap, lessons: viewLessons, exercises: viewExercises,
+  progress: viewToday, roadmap: viewRoadmap, lessons: viewLessons, exercises: viewExercises,
   gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus, courses: viewCourses, create: viewCreateForm, settings: viewSettings,
 };
 
@@ -66,12 +66,13 @@ export async function render() {
   wear(state.course?.theme ?? null);
   readingLesson = null; // from here on, scrolling is the page being rebuilt, not the learner reading
   stopPolling();
-  const asked = (location.hash.slice(1) || "today").split("/"), hasCourse = Boolean(state.course);
+  if (location.hash === "#today") history.replaceState(null, "", "#progress"); // the page was called Today before
+  const asked = (location.hash.slice(1) || "progress").split("/"), hasCourse = Boolean(state.course);
   document.body.classList.toggle("nocourse", !hasCourse);
   const [name, arg] = hasCourse || ANYTIME.includes(asked[0]) ? asked : ["create"];
   const off = state.app?.features?.[name] === false; // a page whose feature is switched off in core/config.ts
-  const section = name === "lesson" ? "lessons" : name === "boss" && arg ? "boss" : Object.hasOwn(views, name) && !off ? name : "today";
-  const navSection = name === "boss" ? "roadmap" : section === "exercises" ? "lessons" : section === "bonus" || section === "warmup" ? "today" : section === "history" ? "settings" : section === "portfolio" ? "lessons" : section === "create" ? "courses" : section; // Exercises and Portfolio live on Lessons, bonus labs on Today, History on Settings
+  const section = name === "lesson" ? "lessons" : name === "boss" && arg ? "boss" : Object.hasOwn(views, name) && !off ? name : "progress";
+  const navSection = name === "boss" ? "roadmap" : section === "exercises" ? "lessons" : section === "bonus" || section === "warmup" ? "progress" : section === "history" ? "settings" : section === "portfolio" ? "lessons" : section === "create" ? "courses" : section; // Exercises and Portfolio live on Lessons, bonus labs on Progress, History on Settings
   document.querySelectorAll("nav a").forEach((a) => {
     const on = a.getAttribute("href") === "#" + navSection;
     a.classList.toggle("on", on);
@@ -88,7 +89,7 @@ export async function render() {
   else {
     leaveLesson();
     view.dataset.cat = String(currentCategory()); // every page wears the color of the phase you are in
-    if (section === "today" && hasCourse) todayEffects(); else background();
+    if (section === "progress" && hasCourse) todayEffects(); else background();
     if (section === "roadmap") roadmapRain(); else fxPageRain(null);
     const heading = view.querySelector<HTMLElement>("h1");
     if (heading && shownSection !== section) typeOut(heading);
@@ -97,8 +98,6 @@ export async function render() {
   const cameFrom = shownSection;
   shownSection = name === "lesson" || (name === "bonus" && arg) ? "lesson" : section; // a bonus lab reads like a lesson
   // Opening a lesson tucks the menu away; leaving it brings back whatever the learner chose last.
-  if (shownSection === "lesson" && cameFrom !== "lesson") setNav(true, false);
-  else if (shownSection !== "lesson" && cameFrom === "lesson") setNav(navPref(), false);
   mounted?.();
   placeNav();
   if (name === "lesson" && lesson) {

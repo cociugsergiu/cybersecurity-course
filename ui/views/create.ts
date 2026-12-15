@@ -115,7 +115,7 @@ export async function draftAction(t: HTMLElement): Promise<string | null> {
   const [name, id] = draftAccept ? ["draftAccept", draftAccept] : draftStop ? ["draftStop", draftStop] : draftResume ? ["draftResume", draftResume] : ["draftRemove", draftRemove];
   const { error } = await call(name, { id });
   if (error) return error;
-  if (draftAccept) { location.hash = "#today"; location.reload(); }
+  if (draftAccept) { location.hash = "#progress"; location.reload(); }
   else if (draftRemove) location.hash = "#courses";
   else redraw(id!);
   return null;

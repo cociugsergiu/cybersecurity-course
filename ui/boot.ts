@@ -3,7 +3,6 @@
 (() => {
   const root = document.documentElement;
   const read = (key: string) => { try { return JSON.parse(localStorage.getItem("course-tracker-" + key) || "null"); } catch { return null; } };
-  if (read("nav-min") === 1) root.classList.add("navmin");
   const look = read("look"); // written by wear() in app/theme.ts
   if (look && typeof look.style === "string" && /^[a-z]+$/.test(look.style)) {
     root.dataset.style = look.style;

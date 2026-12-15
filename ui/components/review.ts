@@ -1,6 +1,6 @@
 // Review cards: a gap comes back, is explained from memory, and is judged by the assessor or the learner.
 import { call } from "../app/api.js";
-import { dueGaps } from "../app/state.js";
+import { dueGaps, state } from "../app/state.js";
 import { view } from "../app/view.js";
 import { fxRipple } from "../effects/stage.js";
 import { esc, pill } from "./html.js";
@@ -27,14 +27,27 @@ export function reviewResult(form: HTMLFormElement, data: any) {
   if (fb) typeOut(fb);
 }
 
+/** What the card says before the learner writes: where the gap came from, the original question, and the points
+ *  the answer is checked against (the same points the assessor gets). */
+function brief(g: any): string {
+  const b = state.reviewBriefs?.[g.id];
+  if (!b) return "";
+  const from = b.session ? `<p class="rfrom">From <a href="#lesson/${esc(b.session)}">${esc(b.lesson)}</a></p>` : "";
+  const question = b.lesson ? `<p class="label">The question you missed</p><p class="rq pre">${esc(b.question)}</p>` : "";
+  const checks = b.open
+    ? `<p class="muted">The exercise is still open in its lesson. Finish it there first; what this answer is checked against shows here once it is done.</p>`
+    : `<p class="label">A complete answer covers</p><ul class="checks">${b.checks.map((c: string) => `<li>${esc(c)}</li>`).join("")}</ul>`;
+  return `${from}${question}${checks}`;
+}
+
 export function reviewCards(): string {
   const due = dueGaps().sort((a: any, b: any) => Number(Boolean(b.priority)) - Number(Boolean(a.priority))).slice(0, 3);
   if (!due.length) return "";
-  return `<div class="card"><h2>Quick review</h2><p class="muted">These topics were shaky earlier. Explain each one from memory before you start something new.</p>
+  return `<div class="card"><h2>Quick review</h2><p class="muted">These topics were shaky earlier. Explain each one from memory, covering every point listed, before you start something new.</p>
     ${due.map((g: any) => `<div class="review">
-      <p><b>${esc(g.topic)}</b> ${g.priority ? pill("warn", "You were certain, and it was wrong") : ""}</p>
+      <p class="rtopic"><b>${esc(g.topic)}</b> ${g.priority ? pill("warn", "You were certain, and it was wrong") : ""}</p>${brief(g)}
       <form data-form="review" data-review="${esc(g.id)}" class="stack">
-        <textarea name="answer" rows="3" placeholder="Explain it in your own words" required aria-label="Your explanation of ${esc(g.topic)}"></textarea>
+        <textarea name="answer" rows="3" placeholder="Explain it in your own words, covering each point above" required aria-label="Your explanation of ${esc(g.topic)}"></textarea>
         <div class="reference" aria-live="polite"></div>
         <div class="row"><button type="submit">Send for assessment</button>
           <button type="button" class="quiet" data-reveal="${esc(g.id)}">Check it myself</button>${micButton()}

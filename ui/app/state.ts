@@ -5,7 +5,7 @@ import { budgetNotice } from "../components/budget-notice.js";
 import { get } from "./api.js";
 import { useDrawer } from "./browser-store.js";
 
-export type State = { courseId: string | null; course: any; progress: any; today: string; lessonExercises: any[]; bonus: any; app: any; serverCode?: string; diskCode?: string };
+export type State = { courseId: string | null; course: any; progress: any; today: string; lessonExercises: any[]; reviewBriefs?: Record<string, any>; bonus: any; app: any; serverCode?: string; diskCode?: string };
 export type Slot = { id: string; phase: any; k: number; index: number; plan: any | null };
 
 export let state: State;
