@@ -27,9 +27,9 @@ Decide:
 
 reason: two to four sentences to the learner as "you", plain text. Say what you checked and why you decided as you did. When the key stands, explain the right answer kindly.
 fixed: only when the learner is right, the whole corrected exercise of the same type, keeping its title and intent, with the flaw removed. Otherwise leave it out.
-${exerciseGuide(course.technical)}`;
+${exerciseGuide(course.technical, Boolean(course.speech))}`;
 
-const SCHEMA = (technical: boolean) => obj({ verdict: oneOf("learner_right", "key_stands"), reason: S, fixed: exerciseSchema(technical) }, ["fixed"]);
+const SCHEMA = (technical: boolean, speech: boolean) => obj({ verdict: oneOf("learner_right", "key_stands"), reason: S, fixed: exerciseSchema(technical, speech) }, ["fixed"]);
 
 /** The lesson text in front of the exercise, where its question comes from. */
 function around(markdown: string, id: string): string {
@@ -50,7 +50,7 @@ export async function judgeDispute(ai: Ai, i: { course: Json; ex: Exercise; less
     `The learner's objection:\n${wrap(objection)}`,
   ].join("\n\n");
   return (await ai.ask({
-    purpose: "dispute", system: system(tag, course, rule), prompt, schema: SCHEMA(course.technical),
+    purpose: "dispute", system: system(tag, course, rule), prompt, schema: SCHEMA(course.technical, Boolean(course.speech)),
     check: (d) => (d.verdict === "learner_right" && !bonusExercise({ ...d.fixed, type: ex.type }, ex.id) ? `the corrected exercise is incomplete for type ${ex.type}` : null),
   })).data;
 }

@@ -7,15 +7,18 @@ import { I, list, N, obj, oneOf, S } from "./schema.ts";
 
 /** Kinds that only make sense where the learner works with code or a terminal. */
 export const TECHNICAL_TYPES = ["bug", "output"];
-export const BONUS_TYPES = ["choice", "number", "classify", "order", "bug", "output", "text", "explain", "predict"];
+export const BONUS_TYPES = ["choice", "number", "classify", "order", "bug", "output", "text", "explain", "predict", "speak"];
+/** Kinds that only make sense in a course with a speech language. */
+export const SPEECH_TYPES = ["speak"];
+const allowed = (technical: boolean, speech: boolean) => BONUS_TYPES.filter((t) => (technical || !TECHNICAL_TYPES.includes(t)) && (speech || !SPEECH_TYPES.includes(t)));
 
-export const exerciseSchema = (technical: boolean) => obj({
-  type: oneOf(...BONUS_TYPES.filter((t) => technical || !TECHNICAL_TYPES.includes(t))), title: S, prompt: S, topic: S, hints: list(S), explanation: S,
-  rubric: list(S), context: S, reveal: S, question: S,
+export const exerciseSchema = (technical: boolean, speech = false) => obj({
+  type: oneOf(...allowed(technical, speech)), title: S, prompt: S, topic: S, hints: list(S), explanation: S,
+  rubric: list(S), context: S, reveal: S, question: S, say: list(S),
   options: list(S), choiceAnswer: list(I), numberAnswer: N, unit: S,
   classifyCategories: list(S), classifyItems: list(obj({ text: S, category: S })), orderItems: list(S),
   ...(technical ? { code: S, bugLines: list(I), expect: list(obj({ pattern: S, message: S })) } : {}),
-}, ["topic", "hints", "explanation", "rubric", "context", "reveal", "question", "options", "choiceAnswer", "numberAnswer", "unit", "classifyCategories", "classifyItems", "orderItems", "code", "bugLines", "expect"]);
+}, ["topic", "hints", "explanation", "rubric", "context", "reveal", "question", "say", "options", "choiceAnswer", "numberAnswer", "unit", "classifyCategories", "classifyItems", "orderItems", "code", "bugLines", "expect"]);
 
 /** Convert one exercise from the model's shape into the lesson format, or null when it does not hold together. */
 export function bonusExercise(raw: any, id: string): Exercise | null {
@@ -31,6 +34,11 @@ export function bonusExercise(raw: any, id: string): Exercise | null {
       const rubric = strs(raw.rubric, 1, 5);
       if (!rubric) return null;
       return { ...ex, rubric, context: str(raw.context, 2000) ?? "" };
+    }
+    case "speak": {
+      const rubric = strs(raw.rubric, 1, 5);
+      if (!rubric) return null;
+      return { ...ex, rubric, say: strs(raw.say, 1, 5, 300) ?? [], context: str(raw.context, 2000) ?? "" };
     }
     case "predict": {
       const rubric = strs(raw.rubric, 1, 5), reveal = str(raw.reveal, 3000), question = str(raw.question, 1000);
@@ -81,7 +89,7 @@ export function bonusExercise(raw: any, id: string): Exercise | null {
 }
 
 /** The part of a writing prompt that explains the fields. */
-export const exerciseGuide = (technical: boolean) => `Exercise fields by type (fill only those of the type you chose):
+export const exerciseGuide = (technical: boolean, speech = false) => `Exercise fields by type (fill only those of the type you chose):
 - choice: options (2 to 5), choiceAnswer (zero-based indexes of the right options; one index for a single answer), explanation.
 - number: numberAnswer, unit, explanation.
 - classify: classifyCategories (2 to 4), classifyItems (3 to 6, each with text and a category copied exactly from classifyCategories), explanation.
@@ -89,6 +97,7 @@ export const exerciseGuide = (technical: boolean) => `Exercise fields by type (f
 ${technical ? `- bug: code (5 to 15 lines), bugLines (one-based line numbers of the flawed line), explanation.
 - output: prompt with the exact command to run, expect (1 to 3 case-insensitive regular expressions the pasted output must match, each with a message saying what is missing), explanation.
 ` : ""}- text or explain: rubric (2 to 4 ideas a good answer covers), context (background for the grader).
-- predict: prompt asks what will happen, reveal (the real result), question (asked after the reveal), rubric.
+${speech ? `- speak: the learner answers aloud (the app turns speech into text). prompt is a situation to respond to or a question to answer by speaking; say (optional, 1 to 3) are model sentences shown after answering; rubric (2 to 4 points about content and words used, never about accent or pronunciation), context. Use 1 or 2 per lesson where speaking is the skill being practised.
+` : ""}- predict: prompt asks what will happen, reveal (the real result), question (asked after the reveal), rubric.
 Lengths, in characters, at most: title 80, an option, rubric point or item 220, a hint 300, explanation 1000.
 Every exercise: title, prompt (Markdown; separate paragraphs with a blank line), topic (a short noun phrase naming what it tests), hints (2, smallest first; the first must not give the answer away).`;

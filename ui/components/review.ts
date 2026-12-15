@@ -4,6 +4,7 @@ import { dueGaps } from "../app/state.js";
 import { view } from "../app/view.js";
 import { fxRipple } from "../effects/stage.js";
 import { esc, pill } from "./html.js";
+import { micButton } from "./speech.js";
 import { scramble, typeOut } from "./motion.js";
 
 export function reviewResult(form: HTMLFormElement, data: any) {
@@ -36,7 +37,7 @@ export function reviewCards(): string {
         <textarea name="answer" rows="3" placeholder="Explain it in your own words" required aria-label="Your explanation of ${esc(g.topic)}"></textarea>
         <div class="reference" aria-live="polite"></div>
         <div class="row"><button type="submit">Send for assessment</button>
-          <button type="button" class="quiet" data-reveal="${esc(g.id)}">Check it myself</button>
+          <button type="button" class="quiet" data-reveal="${esc(g.id)}">Check it myself</button>${micButton()}
           <span class="error" role="alert"></span></div>
       </form></div>`).join("")}</div>`;
 }

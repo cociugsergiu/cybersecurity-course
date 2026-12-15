@@ -137,7 +137,8 @@ test("the mentor chat knows the open lesson but no unfinished answer, keeps its 
   const first = (await app.post("chatSend", { text: "What is this lesson about?", session: "p0-s1" })).data.messages;
   assert.equal(first.length, 2);
   assert.match(first[1].text, /lesson: yes/);
-  assert.match(first[1].text, /Seen: none/); // explanations and keys of unfinished exercises stay on the server
+  assert.doesNotMatch(first[1].text, /SECRET-(bug|order|classify|text)/); // unfinished exercises: no key, no explanation
+  assert.match(first[1].text, /SECRET-choice/); // a finished one may be talked through
   const second = (await app.post("chatSend", { text: "GAP-PLEASE I do not get hash lengths" })).data.messages;
   const reply = second.at(-1);
   assert.equal(reply.gap, "Hash lengths");
@@ -146,4 +147,19 @@ test("the mentor chat knows the open lesson but no unfinished answer, keeps its 
   assert.equal((await app.post("chatGap", { message: reply.id })).status, 409);
   assert.equal((await app.get("/api/chat")).data.messages.length, 4);
   assert.deepEqual((await app.post("chatClear", {})).data.messages, []);
+});
+
+test("a spoken answer is assessed as a transcript, and its model sentences show once it is done", async () => {
+  const { withDefaults } = await import("../core/domain/pack.ts");
+  assert.equal(withDefaults({ speech: { lang: "es-ES" } }).speech.lang, "es-ES");
+  assert.equal(withDefaults({ speech: { lang: "<script>" } }).speech, null);
+  const { exerciseSchema, bonusExercise } = await import("../core/ai/exercise-shape.ts");
+  assert.ok(!exerciseSchema(false).properties.type.enum.includes("speak")); // only where the course has a speech language
+  assert.ok(exerciseSchema(false, true).properties.type.enum.includes("speak"));
+  assert.deepEqual(bonusExercise({ type: "speak", title: "T", prompt: "P", rubric: ["r"], say: ["s"] }, "x")?.say, ["s"]);
+  const before = (await app.get("/api/lesson?session=p0-s2")).data.exercises.find((e: any) => e.id === "t-speak");
+  assert.equal(before.solution, undefined);
+  const done = (await answer("t-speak", "hola, buenos días")).data.exercise;
+  assert.equal(done.status, "done");
+  assert.deepEqual(done.solution.answer, ["SAY-hello there"]);
 });

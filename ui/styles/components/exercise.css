@@ -57,3 +57,13 @@ button:disabled{opacity:.6;cursor:progress}
 .disputeform summary{cursor:pointer;color:var(--muted);font-size:14px}
 .disputeform summary:hover{color:var(--accent)}
 .disputeform form{margin-top:10px}
+
+/* Speaking instead of typing */
+.mic{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
+.mic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.mic.on{color:var(--warn);border-color:var(--warn)}
+.mic.on svg{animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.mic.on svg{animation:none}}
+.heard{font-size:.9rem}
+.speechask{max-width:60ch}
