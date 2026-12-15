@@ -54,7 +54,7 @@ function exerciseBody(v: any): string {
       fields = `${followUp}<textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required>${esc(v.draft)}</textarea>${micButton()}`;
       break;
     case "speak":
-      fields = `${followUp}<p class="muted">${canSpeak() ? "Press Speak and answer aloud. You can correct the text before you send it." : "This browser cannot turn speech into text here, so type what you would say. Chrome, Edge and Safari can."}</p>
+      fields = `${followUp}<p class="muted">${canSpeak() ? "Press Speak and answer aloud. You can correct the text before you send it." : "Say your answer aloud with your computer's dictation (the Speak button shows how), or type what you would say."}</p>
         <textarea name="answer" data-draft="${esc(v.id)}" rows="4" placeholder="Your spoken answer appears here" required>${esc(v.draft)}</textarea>${micButton("Speak")}`;
       break;
     case "predict":
