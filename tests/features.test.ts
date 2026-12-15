@@ -310,3 +310,11 @@ test("a change never overwrites an edit made to the same file meanwhile: it is d
   // Something that keeps changing gives up cleanly instead of overwriting.
   await assert.rejects(locked(async () => { const p = (await readJson(file))!; await writeFile(file, JSON.stringify({ notes: [...p.notes, "x" + Math.random()] })); await saveJson(file, p); }), /kept changing/);
 });
+
+test("lessons are written ahead only for a learner who studied lately", async () => {
+  const { studiedLately } = await import("../core/lessons/index.ts");
+  const now = new Date(2026, 11, 15, 10);
+  assert.equal(studiedLately({ sessions: { a: { date: "2026-12-09" } } }, now), true);
+  assert.equal(studiedLately({ sessions: { a: { date: "2026-12-07" } } }, now), false);
+  assert.equal(studiedLately({ sessions: {} }, now), false);
+});

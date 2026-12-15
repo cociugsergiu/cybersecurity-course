@@ -5,6 +5,7 @@ import path from "node:path";
 import { AiError, type Ai } from "../ai/engine.ts";
 import { loadCourse, loadLessons } from "../domain/course.ts";
 import { openGaps, studiedSoFar } from "../domain/progress.ts";
+import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
 import { locked, readJson, saveJson } from "../storage/files.ts";
 import { loadAnswers, loadProgress, loadWritten, saveWritten, writtenDir, type Space } from "../storage/space.ts";
@@ -41,6 +42,14 @@ async function brief(s: Space, ahead = false): Promise<Brief | null> {
 }
 
 const STEPS = ["Writing the session", "Checking its facts and answers", "Correcting what the check found"];
+/** A session logged within config.writeAhead.activeDays, by this computer's calendar. */
+export function studiedLately(progress: Json, now = new Date()): boolean {
+  const since = new Date(now);
+  since.setDate(since.getDate() - config.writeAhead.activeDays);
+  const from = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, "0")}-${String(since.getDate()).padStart(2, "0")}`;
+  return Object.values(progress.sessions ?? {}).some((x: any) => typeof x?.date === "string" && x.date >= from);
+}
+
 type Job = { session: string; step: number; stop: AbortController; ahead: boolean };
 
 export type LessonDesk = ReturnType<typeof createLessonDesk>;
@@ -93,7 +102,7 @@ export function createLessonDesk(ai: Ai, prepareAhead: () => Promise<boolean> = 
     },
     /** Writes the session after the open one, when the learner wants that. Quietly does nothing otherwise. */
     async ahead(s: Space): Promise<void> {
-      if (jobs.has(s.id) || errors.has(s.id) || !(await prepareAhead())) return;
+      if (jobs.has(s.id) || errors.has(s.id) || !(await prepareAhead()) || !studiedLately(await loadProgress(s))) return;
       await this.start(s, true).catch(() => {});
     },
     stop(s: Space) { jobs.get(s.id)?.stop.abort(); return {}; },
