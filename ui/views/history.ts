@@ -6,7 +6,7 @@ import { streakTile } from "../components/streak-tile.js";
 export function viewHistory(): string {
   const done = slots.filter((s) => isDone(s.id)).map((s) => ({ s, e: state.progress.sessions[s.id] }))
     .sort((a, b) => String(b.e.date).localeCompare(String(a.e.date)) || b.s.index - a.s.index);
-  const head = pageHead([["history"]], "History", desc("Every session you logged, newest first, with its hours, quiz score and notes."));
+  const head = pageHead([["settings", "#settings"], ["history"]], "History", desc("Every session you logged, newest first, with its hours, quiz score and notes."));
   if (!done.length) return `${head}<div class="card"><p>No sessions logged yet. Complete your first session on the <a href="#today">Today</a> screen and it appears here.</p></div>`;
   const quizzes = done.filter((d) => d.e.quiz);
   const avg = quizzes.length ? Math.round((quizzes.reduce((a, d) => a + d.e.quiz.score / d.e.quiz.total, 0) / quizzes.length) * 100) + "%" : "none yet";

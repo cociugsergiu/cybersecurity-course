@@ -1,6 +1,7 @@
 // Everything about the course that is open: its state, its lessons, and the learner's actions in it.
 import { bonusSummary, bonusView, collection, createBonus } from "../../core/domain/bonus.ts";
 import { skillMap } from "../../core/domain/skills.ts";
+import { config } from "../../core/config.ts";
 import { chatClear, chatGap, chatSend, chatView } from "../../core/mentor/chat.ts";
 import { bossAnswer, bossBuild, bossStart, bossView } from "../../core/lessons/boss.ts";
 import { warmupAnswer, warmupView } from "../../core/domain/warmup.ts";
@@ -51,7 +52,7 @@ export const courseGet: Routes = {
   warmup: ({ space }) => warmupView(space),
   chat: ({ space }) => chatView(space),
   boss: ({ space, query }) => bossView(space, query),
-  skills: ({ space }) => skillMap(space),
+  skills: ({ space }) => { if (!config.skills.enabled) throw new AppError(404, "Unknown action"); return skillMap(space); },
   collection: ({ space }) => collection(space),
   export: ({ space, query }) => exportCourse(space, query.get("kind") === "course" ? "course" : "backup"),
 };

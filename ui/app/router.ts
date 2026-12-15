@@ -69,8 +69,9 @@ export async function render() {
   const asked = (location.hash.slice(1) || "today").split("/"), hasCourse = Boolean(state.course);
   document.body.classList.toggle("nocourse", !hasCourse);
   const [name, arg] = hasCourse || ANYTIME.includes(asked[0]) ? asked : ["create"];
-  const section = name === "lesson" ? "lessons" : name === "boss" && arg ? "boss" : Object.hasOwn(views, name) ? name : "today";
-  const navSection = name === "boss" ? "roadmap" : section === "exercises" ? "lessons" : section === "bonus" || section === "warmup" ? "today" : section === "collection" ? "skills" : section === "create" ? "courses" : section; // Exercises lives on Lessons, bonus labs on Today
+  const off = state.app?.features?.[name] === false; // a page whose feature is switched off in core/config.ts
+  const section = name === "lesson" ? "lessons" : name === "boss" && arg ? "boss" : Object.hasOwn(views, name) && !off ? name : "today";
+  const navSection = name === "boss" ? "roadmap" : section === "exercises" ? "lessons" : section === "bonus" || section === "warmup" ? "today" : section === "history" ? "settings" : section === "portfolio" ? "lessons" : section === "create" ? "courses" : section; // Exercises and Portfolio live on Lessons, bonus labs on Today, History on Settings
   document.querySelectorAll("nav a").forEach((a) => {
     const on = a.getAttribute("href") === "#" + navSection;
     a.classList.toggle("on", on);

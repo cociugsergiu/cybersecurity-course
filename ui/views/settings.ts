@@ -2,6 +2,7 @@
 import { state } from "../app/state.js";
 import { desc, esc, pill } from "../components/html.js";
 import { pageHead } from "../components/page-head.js";
+import { hoursLogged, isDone, slots } from "../app/state.js";
 
 export function viewSettings(): string {
   const { settings, ai, usage, models, fastModel } = state.app;
@@ -21,6 +22,7 @@ export function viewSettings(): string {
     <label class="field">Model<select name="model" class="auto"><option value="">Standard</option>${models.map((m: string) => `<option ${m === settings.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <div class="row"><button type="submit">Save</button><span class="error" role="alert"></span></div></form>
   ${budgetCard()}
+  ${historyCard()}
   <div class="card"><h2>Used so far</h2>
     <p>${num(usage.input)} tokens read, ${num(usage.output)} written, ${num(usage.searches)} web searches. Estimated at API prices: <b>$${Number(usage.cost).toFixed(2)}</b></p>
     <p class="muted">An estimate for all courses together. Your Anthropic account shows the real amount.</p></div>
@@ -36,4 +38,14 @@ function budgetCard(): string {
     <label class="field">Monthly budget in dollars, at API prices<input type="number" name="monthlyBudget" min="0" step="1" value="${esc(b.limit || "")}" placeholder="0 = no limit" class="short"></label>
     <p class="muted">Counted from what each request reports. With the claude command it is an estimate of what the same work would cost through the API; your plan counts its own way. Every page warns at 80%. At 100%, new AI requests stop; nothing you have is lost.</p>
     <div class="row"><button type="submit">Save the limit</button>${b.over ? `<button type="button" class="quiet" data-allow-today>Allow AI for the rest of today</button>` : ""}<span class="error" role="alert"></span></div></form>`;
+}
+
+/** History lives here, out of the menu: a short summary with a link to the full log. Only while a course is open. */
+function historyCard(): string {
+  if (!state.course) return "";
+  const done = slots.filter((s) => isDone(s.id)).length;
+  return `<div class="card"><h2>History</h2>
+    <p>${done} session${done === 1 ? "" : "s"} logged, ${hoursLogged()} hours, since ${esc(state.progress.startDate)}.</p>
+    <p class="muted">Every session with its date, hours, quiz score and notes. You can undo a session that was logged by mistake there.</p>
+    <p><a class="phlink" href="#history"><span>Open the history</span></a></p></div>`;
 }

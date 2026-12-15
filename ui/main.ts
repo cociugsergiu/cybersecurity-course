@@ -6,6 +6,7 @@
 //   effects/     the moving background
 //   styles/      how it all looks
 import "./app/events.js";
+import "./effects/circuits.js";
 import { onRefresh } from "./app/refresh.js";
 import { render } from "./app/router.js";
 import { load } from "./app/state.js";

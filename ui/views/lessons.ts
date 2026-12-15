@@ -1,4 +1,5 @@
 import { kindName, workKinds } from "../app/labels.js";
+import { portfolioLink } from "../components/portfolio-link.js";
 import { isDone, nextSlot, phaseDone, slots, state } from "../app/state.js";
 import { desc, esc, pill, statusText } from "../components/html.js";
 import { icon } from "../components/icons.js";
@@ -27,5 +28,5 @@ export function viewLessons(): string {
   const exCard = `<a class="card excard" href="#exercises">${icon("pencil")}
     <span class="stack"><h3>Exercises</h3><span class="muted" data-ticker="lessons-exercises">${ex.length ? `${exDone} of ${ex.length} lesson exercises finished` : "No lesson exercises yet"} · ${tasks} ${esc(workKinds())} task${tasks === 1 ? "" : "s"}</span></span>
     <span class="go">Open ${icon("arrow")}</span></a>`;
-  return `${pageHead([["lessons"]], "Lessons", desc("Lessons are written one session at a time, so each can build on the last. Read them here: the files on disk contain the answers."))}<div class="stack">${exCard}${cards}</div>`;
+  return `${pageHead([["lessons"]], "Lessons", desc("Lessons are written one session at a time, so each can build on the last. Read them here: the files on disk contain the answers."), portfolioLink())}<div class="stack">${exCard}${cards}</div>`;
 }
