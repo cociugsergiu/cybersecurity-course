@@ -65,3 +65,26 @@ a.tile.lit,a.card.lit,.tile.sessions.lit[data-level]{border-color:rgb(var(--matr
 .circuits circle.via{fill:none;stroke:var(--matrix);stroke-width:1}
 .circuits.on circle{opacity:.95}
 @media (prefers-reduced-motion: reduce){.circuits{display:none}}
+/* Knowledge gaps: a calm list. The topic, then what is unclear in readable text, then one quiet line of details. */
+h2 .count{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--muted);margin-left:6px}
+.gaplist{list-style:none;margin:0;padding:0}
+.gaplist .gap{padding:18px 0;border-top:1px solid var(--line)}
+.gaplist .gap:first-child{border-top:0;padding-top:6px}
+.gaplist .gap:last-child{padding-bottom:0}
+.gaphead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.gaphead h3{margin:0;font-size:16.5px;line-height:1.4;font-weight:600;color:var(--ink)}
+.gaphead button{flex:none;margin-top:-4px}
+.gap .gaptext{margin:8px 0 0;max-width:72ch;font-size:15.5px;line-height:1.65;color:var(--ink)}
+.gap .flag{margin:6px 0 0;font-size:13px;color:var(--warn)}
+.gap .gapmeta{margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:13px;color:var(--muted)}
+.gap .gapmeta i{font-style:normal;margin:0 8px;opacity:.6}
+.gap .gapmeta a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
+.gap .gapmeta a:hover{color:var(--accent)}
+.gap .when.due{color:var(--warn);font-weight:500}
+.gaplist.done .gap{padding:12px 0}
+.gaplist.done h3{font-size:15px;font-weight:500;color:var(--muted)}
+.gaplist.done .gapmeta{margin-top:4px}
+/* Where a trace meets a neighbouring card, a short stretch of its border lights up: drawn above the cards, on the line. */
+.circuits.touches{z-index:3;filter:drop-shadow(0 0 3px rgb(var(--matrix-rgb) / .8))}
+.circuits.touches path{stroke-width:1.6;stroke-dasharray:none;stroke-dashoffset:0;opacity:0;transition:opacity .18s ease-out}
+.circuits.touches.on path{opacity:1}

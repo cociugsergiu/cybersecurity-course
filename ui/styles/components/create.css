@@ -27,3 +27,21 @@ button.card.excard{color:var(--ink)}
 @media (prefers-reduced-motion: reduce){ol.progress li.current .mark{animation:none;border-top-color:var(--accent)}}
 details.card > :not(summary){margin-top:12px}
 .create .cost{color:var(--muted);font-size:14px}
+/* Password field (ui/components/password.ts): an eye to show it, and for a new one a strength bar and what is missing. */
+.field.pw{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);flex:1 1 240px;max-width:34rem}
+.pwbox{position:relative;display:block}
+.pwbox input{padding-right:44px}
+.pweye{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:34px;height:30px;padding:0;
+  background:transparent;border:0;border-radius:var(--r-s);color:var(--muted)}
+.pweye:hover{color:var(--ink);background:color-mix(in srgb,var(--line) 50%,transparent)}
+.pweye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pweye[aria-pressed="true"] .slash{display:none}
+.pwmeter{display:block;height:4px;margin-top:8px;border-radius:2px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.pwmeter > span{display:block;height:100%;width:0;border-radius:2px;background:var(--warn);transition:width .25s ease,background-color .25s ease}
+.pw[data-strength="fair"] .pwmeter > span{background:color-mix(in srgb,var(--warn) 50%,var(--matrix))}
+.pw[data-strength="good"] .pwmeter > span,.pw[data-strength="strong"] .pwmeter > span{background:var(--matrix)}
+.pwword{min-height:1.2em;font-size:12.5px}
+.pwrules{margin:2px 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.6;color:var(--muted)}
+.pwrules li::marker{color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.pwpair{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-start;margin-top:12px}
+.lockbackup .note{margin-top:14px}
