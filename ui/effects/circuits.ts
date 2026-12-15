@@ -6,7 +6,7 @@
 import { view } from "../app/view.js";
 
 const SVG = "http://www.w3.org/2000/svg";
-const CARDS = "a.tile, a.card"; // only cards that lead somewhere
+const CARDS = ".tiles > a.tile"; // only the Today tiles that lead somewhere: Sessions and Knowledge gaps
 const NEAR = ".tile, .card, .pagehead, .rank, nav"; // what the traces go around
 const REACH = 130; // how far from the card a trace may wander, in pixels
 const CLEAR = 4; // how close a trace may pass along another card's border

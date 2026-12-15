@@ -16,8 +16,9 @@ ol.progress li.current .mark{border-color:var(--accent);border-top-color:transpa
 .card > .reviewlist{padding:0}
 .reviewlist li{display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:start}
 .reviewlist .pill{justify-self:start}
-.engine,.check{display:flex;gap:10px;align-items:baseline;cursor:pointer}
-.engine input,.check input{accent-color:var(--accent)}
+.engine,.check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:4px 0}
+.engine input{margin-top:2px}
+.check input{margin-top:1px}
 details.phase > summary{color:var(--ink)}
 details.phase > summary .pnum{margin-right:6px}
 .work{display:flex;flex-direction:column;gap:14px;border-top:2px solid var(--line);padding-top:20px;margin-top:10px;outline:none}

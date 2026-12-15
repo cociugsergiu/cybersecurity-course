@@ -16,7 +16,7 @@
 
 ul.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 ul.tasks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-ul.tasks input{margin-top:5px;accent-color:var(--accent)}
+ul.tasks input{margin-top:2px}
 ul.tasks input:checked + span{color:var(--muted);text-decoration:line-through}
 
 details.card > summary{cursor:pointer;font-weight:600;color:var(--muted)}
@@ -51,8 +51,8 @@ a.tile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
    the gaps around the cards near it (ui/effects/circuits.ts). They sit behind the page, so they never cover text. */
 :root{--matrix:#3df58a;--matrix-rgb:61 245 138}
 @media (prefers-color-scheme: light){:root{--matrix:#10894a;--matrix-rgb:16 137 74}}
-a.tile,a.card{transition:border-color .2s ease,box-shadow .2s ease}
-a.tile.lit,a.card.lit,.tile.sessions.lit[data-level]{border-color:rgb(var(--matrix-rgb) / .7);box-shadow:0 0 14px rgb(var(--matrix-rgb) / .18)}
+.tiles > a.tile{transition:border-color .2s ease,box-shadow .2s ease}
+.tiles > a.tile.lit,.tile.sessions.lit[data-level]{border-color:rgb(var(--matrix-rgb) / .7);box-shadow:0 0 14px rgb(var(--matrix-rgb) / .18)}
 .circuits{position:absolute;z-index:-1;pointer-events:none;overflow:visible;opacity:0;transition:opacity .15s ease-out;
   filter:drop-shadow(0 0 2.5px rgb(var(--matrix-rgb) / .7))}
 .circuits.on{opacity:1}

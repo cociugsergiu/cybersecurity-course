@@ -15,5 +15,5 @@ article.sheet > .row{justify-content:space-between}
 .sheet .prose pre,.sheet .prose code{background:var(--bg)}
 .sheet .prose pre code{background:none}
 .sheet .card{background:var(--bg)}
-.sheet .card input[type=text],.sheet .card input[type=number],.sheet .card textarea,.sheet .card select{background:var(--surface)}
+.sheet .card input[type=text],.sheet .card input[type=number],.sheet .card textarea,.sheet .card select{background-color:var(--surface)} /* the color only: a select keeps its chevron */
 @media (max-width:760px){article.sheet{padding:20px 16px 28px;border-radius:var(--r)}}
