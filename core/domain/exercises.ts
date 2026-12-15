@@ -7,9 +7,9 @@
 
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import vm from "node:vm";
 import { config } from "../config.ts";
 import { inside } from "../paths.ts";
+import { compilePattern, MAX_STATES, PatternError } from "./pattern.ts";
 import type { ExState } from "../types.ts";
 
 export type { Attempt, ExState } from "../types.ts";
@@ -27,7 +27,8 @@ export type Exercise =
   | (Base & { type: "speak"; say?: string[] })
   | (Base & { type: "predict"; question: string; reveal: string })
   | (Base & { type: "choice"; options: string[]; answer: number | number[] })
-  | (Base & { type: "number"; answer: number; tolerance?: number; unit?: string })
+  /** tolerance: relative share of the answer (default 0.02). within: absolute margin, in the answer's unit. Either suffices. */
+  | (Base & { type: "number"; answer: number; tolerance?: number; within?: number; unit?: string })
   | (Base & { type: "classify"; categories: string[]; items: { text: string; answer: string }[] })
   | (Base & { type: "order"; items: string[] })
   | (Base & { type: "output"; expect?: OutputPattern[] })
@@ -44,8 +45,13 @@ const TYPES = new Set(["text", "explain", "predict", "speak", "choice", "number"
 export const NO_CONFIDENCE = new Set(["flag", "output"]);
 /** Types with an instant check and one right answer that can be shown: what warm-ups and boss fights ask. */
 export const CHECKED_TYPES = ["choice", "number", "classify", "order", "bug"] as const;
-/** The smallest difference a number answer may have, so an answer of 0 still accepts rounding noise. */
+/** The smallest difference a number answer may have, so floating-point noise is never marked wrong. */
 export const MIN_TOLERANCE = 1e-6;
+/** The margin around an answer of 0 when the exercise sets no "within": a share of 0 is 0, so a relative tolerance alone
+ *  would demand an exact 0. 0.005 accepts any value that rounds to 0.00 at two decimals; an exercise whose learners may
+ *  round more coarsely sets "within" itself. */
+export const ZERO_WITHIN = 0.005;
+const DEFAULT_TOLERANCE = 0.02;
 const BLOCK = /^```exercise\n([\s\S]*?)\n```$/gm;
 
 export function emptyState(): ExState {
@@ -62,7 +68,11 @@ export async function loadLesson(courseDir: string, relPath: string): Promise<{ 
     if (!/^[a-z0-9-]{3,40}$/.test(ex.id ?? "") || !TYPES.has(ex.type)) throw new Error(`Bad exercise in ${relPath}: ${ex.id}`);
     if (exercises.some((e) => e.id === ex.id)) throw new Error(`Duplicate exercise id ${ex.id}`);
     if (ex.type === "bug" && ![ex.answer].flat().every((n) => Number.isInteger(n))) throw new Error(`The answer of ${ex.id} must be line numbers`);
-    if (ex.type === "output" && !(Array.isArray(ex.expect ?? []) && (ex.expect ?? []).every(pattern))) throw new Error(`An expected pattern of ${ex.id} is not usable`);
+    if (ex.type === "number") { const why = numberProblem(ex); if (why) throw new Error(`The number exercise ${ex.id} ${why}`); }
+    if (ex.type === "output") {
+      const why = expectProblem(ex.expect ?? []);
+      if (why) throw new Error(`The output exercise ${ex.id}: ${why}`);
+    }
     exercises.push(ex);
     return `@@exercise:${ex.id}@@`;
   });
@@ -71,33 +81,50 @@ export async function loadLesson(courseDir: string, relPath: string): Promise<{ 
   return { markdown, exercises };
 }
 
-// Output patterns come from lesson files, which can come from someone else, and a short pattern such as ^(\w+\s?)*$ can
-// backtrack for minutes on an ordinary answer. So a pattern must be short, compile and repeat no group that itself repeats
-// (caught when the lesson loads), and every match runs under a hard time limit: a match that takes too long is not met.
-// Residual risk: other slow shapes ((a|ab)*, overlapping alternatives) pass the load check; the time limit bounds them.
-const MAX_PATTERN = 300, MATCH_MS = 50;
-/** Whether a repeated group repeats something inside it, like (x+)+ or (a(b*))*: the shape of most catastrophic patterns. */
-export function nestedRepeat(source: string): boolean {
-  let s = source.replace(/\\./g, "\u0001").replace(/\[[^\]]*\]/g, "\u0001"); // escapes and character classes are one plain item
-  const repeats = /[*+]|\{\d*,\d*\}|\{\d{2,}\}/;
-  for (let m; (m = /\(([^()]*)\)([*+{]?)/.exec(s)); ) {
-    const inner = repeats.test(m[1]) || m[1].includes("\u0002"); // \u0002 marks a group already found to repeat
-    if (inner && m[2]) return true;
-    s = s.slice(0, m.index) + (inner ? "\u0002" : "\u0001") + s.slice(m.index + m[0].length - m[2].length);
-  }
-  return false;
+/** Why the answer and margins of a number exercise do not hold together, or null when they do. ex may come straight from a
+ *  lesson file or an AI reply. Margins are capped at the size of the answer (or 1, for small answers): wider would accept
+ *  nearly anything. */
+export function numberProblem(ex: any): string | null {
+  if (typeof ex?.answer !== "number" || !Number.isFinite(ex.answer)) return "needs a number as its answer";
+  const cap = Math.max(1, Math.abs(ex.answer));
+  if (ex.tolerance != null && !(typeof ex.tolerance === "number" && ex.tolerance >= 0 && ex.tolerance <= 1)) return "has a tolerance that is not a share from 0 to 1";
+  if (ex.within != null && !(typeof ex.within === "number" && ex.within >= 0 && ex.within <= cap)) return `has a "within" that is not a number from 0 to ${cap}`;
+  return null;
 }
-const pattern = (e: any) => { // e comes straight from a lesson file, so anything is possible
-  if (typeof e?.pattern !== "string" || e.pattern.length > MAX_PATTERN || (e.flags != null && (typeof e.flags !== "string" || !/^[imsu]{0,4}$/.test(e.flags)))) return false;
-  try { new RegExp(e.pattern, e.flags ?? "i"); } catch { return false; }
-  return !nestedRepeat(e.pattern);
-};
-const sandbox = vm.createContext({}), test = new vm.Script("new RegExp(p, f).test(s)");
-const matches = (e: OutputPattern, answer: string) => {
-  if (!pattern(e)) return false;
-  Object.assign(sandbox, { p: e.pattern, f: e.flags ?? "i", s: String(answer) });
-  try { return test.runInContext(sandbox, { timeout: MATCH_MS }) === true; } catch { return false; } // a timeout ends a runaway match
-};
+
+/** Whether a number is close enough: within the relative tolerance or the absolute margin, whichever is wider. */
+export function numberClose(ex: { answer: number; tolerance?: number; within?: number }, answer: number): boolean {
+  const relative = Math.abs(ex.answer) * (ex.tolerance ?? DEFAULT_TOLERANCE);
+  const absolute = ex.within ?? (ex.answer === 0 ? ZERO_WITHIN : 0);
+  return Math.abs(answer - ex.answer) <= Math.max(relative, absolute, MIN_TOLERANCE);
+}
+
+// Output patterns come from lesson files, which can come from someone else, and from AI replies. They run on the linear-time
+// matcher in pattern.ts: no backtracking, and the work of one check is bounded by the states of its patterns times the
+// answer's length (at most 6000 characters). The caps below keep that small: one exercise's patterns together may have at
+// most MAX_STATES states, so the worst check of a whole exercise costs about as much as one pattern at the cap.
+const MAX_PATTERN = 300, MAX_EXPECT = 8;
+/** Why an expected pattern cannot be used, or null when it can. e comes straight from a lesson file, so anything is possible. */
+export function patternProblem(e: any): string | null {
+  if (typeof e?.pattern !== "string") return "it has no pattern";
+  if (e.pattern.length > MAX_PATTERN) return `it is longer than ${MAX_PATTERN} characters`;
+  if (e.flags != null && (typeof e.flags !== "string" || !/^[imsu]{0,4}$/.test(e.flags))) return "its flags can only be i, m, s and u";
+  try { compilePattern(e.pattern, e.flags ?? "i"); } catch (err) { return err instanceof PatternError ? err.message : "it does not compile"; }
+  return null;
+}
+/** Why an output exercise's list of expected patterns cannot be used, or null when it can. */
+export function expectProblem(list: unknown): string | null {
+  if (!Array.isArray(list)) return "the expected patterns must be a list";
+  if (list.length > MAX_EXPECT) return `at most ${MAX_EXPECT} expected patterns are allowed`;
+  let states = 0;
+  for (const e of list) {
+    const why = patternProblem(e);
+    if (why) return `an expected pattern is not usable: ${why}`;
+    states += compilePattern(e.pattern, e.flags ?? "i").size;
+  }
+  return states > MAX_STATES ? "the expected patterns are too large together; use fewer or smaller counts in braces" : null;
+}
+const matches = (e: OutputPattern, answer: string) => !patternProblem(e) && compilePattern(e.pattern, e.flags ?? "i").test(String(answer));
 
 /** Types a checker can correct: a flag's answer is only a hash, so there is nothing to show it. */
 export const DISPUTABLE = new Set(["text", "explain", "predict", "speak", "choice", "number", "classify", "order", "output", "bug"]);
@@ -206,9 +233,7 @@ export function check(ex: Exercise, answer: any): { verdict: "correct" | "incorr
         : { verdict: "incorrect", feedback: Array.isArray(ex.answer) ? "Not yet. Check each option on its own: is it true or not?" : "Not yet. Think about what each option would actually change." };
     }
     case "number": {
-      // Relative to the answer, with an absolute floor: an answer of 0 would otherwise need an exact match.
-      const tolerance = Math.max(Math.abs(ex.answer) * (ex.tolerance ?? 0.02), MIN_TOLERANCE);
-      if (Math.abs(answer - ex.answer) <= tolerance) return right;
+      if (numberClose(ex, answer)) return right;
       return { verdict: "incorrect", feedback: `Not yet. Your number is too ${answer > ex.answer ? "high" : "low"}. Check the units and each step of the calculation.` };
     }
     case "classify": {

@@ -32,10 +32,7 @@ const file = (s: Space) => path.join(s.dataDir, "chat.json");
 const load = (s: Space) => loadJson(file(s), () => ({ version: 1, messages: [] as ChatMessage[] }));
 const busy = new Set<string>();
 
-const on = () => { if (!C.enabled) throw new AppError(404, "Unknown action"); };
-
 export async function chatView(s: Space) {
-  on();
   return { messages: (await load(s)).messages };
 }
 
@@ -94,7 +91,6 @@ function allowed(kind: string, f: Facts): ChatMessage["action"] | null {
 }
 
 export async function chatSend(s: Space, body: Json, ai: Ai) {
-  on();
   const question = text(body.text, C.maxChars, "Your message");
   if (!question) throw new AppError(400, "Write a question first");
   if (busy.has(s.id)) throw new AppError(409, "The mentor is still answering");
@@ -151,7 +147,6 @@ ${c.rule}`,
 
 /** Adds the gap a reply suggested, once. */
 export async function chatGap(s: Space, body: Json) {
-  on();
   return locked(async () => {
     const chat = await load(s);
     const m = chat.messages.find((x): x is ChatMessage & { gap: string } => x.id === body.message && Boolean(x.gap));
@@ -167,6 +162,5 @@ export async function chatGap(s: Space, body: Json) {
 }
 
 export async function chatClear(s: Space) {
-  on();
   return locked(async () => { await saveJson(file(s), { version: 1, messages: [] }); return { messages: [] }; });
 }

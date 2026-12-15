@@ -69,7 +69,6 @@ function todaysSet(w: WarmupLog, all: Map<string, Exercise>, answers: Answers): 
 
 /** Today's warm-up. Reading it changes nothing on disk. */
 export async function warmupView(s: Space) {
-  if (!config.warmup.enabled) throw new AppError(404, "Unknown action");
   const all = await exercises(s);
   const [progress, answers] = await Promise.all([loadProgress(s), loadAnswers(s)]);
   const w = { ...blank(), ...progress.warmup }, t = todaysSet(w, all, answers);
@@ -81,7 +80,6 @@ export async function warmupView(s: Space) {
 }
 
 export async function warmupAnswer(s: Space, body: Json) {
-  if (!config.warmup.enabled) throw new AppError(404, "Unknown action");
   const all = await exercises(s), ex = all.get(String(body.exercise));
   if (!ex) throw new AppError(404, "Unknown exercise");
   let answer: unknown = null; // a written one's second step only says whether the learner had it

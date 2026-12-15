@@ -54,7 +54,7 @@ The key stays in the server's memory: it is never written to a file, and it is r
 | Feature | AI | Notes |
 |---|---|---|
 | Planner, lessons, written-answer grading, work review | Yes | Planning, lessons and reviews use the strong model; light steps (grading, intake, research, chat) the fast one. "Save on light work" in Settings controls this. |
-| Writing the next lesson ahead | Yes, one lesson | Only one lesson ahead, and only if you logged a session in the last 7 days. Off in Settings if you prefer to wait. |
+| Writing the next lesson ahead | Yes, one lesson | Off until you switch it on in Settings. Then only one lesson ahead, and only if you logged a session in the last 7 days. |
 | "Something wrong with this exercise?" | One request | After at least two attempts, twice per exercise at most. |
 | Mentor chat | One request per message | The last 20 messages go along. |
 | Bonus labs and boss fights | One request to build | Playing and replaying cost nothing. |

@@ -24,7 +24,6 @@ const CHECKED: readonly string[] = CHECKED_TYPES;
 const file = (s: Space) => path.join(s.dataDir, "boss.json");
 const load = (s: Space) => loadJson(file(s), (): BossFile => ({ version: 1, bosses: {}, runs: {} }));
 const building = new Set<string>();
-const on = () => { if (!B.enabled) throw new AppError(404, "Unknown action"); };
 
 /** Hits still needed from each step: the shortest path to "win" over hit links. Unreachable steps get Infinity. */
 export function distances(nodes: Record<string, Pick<BossNode, "hit">>): Record<string, number> {
@@ -88,7 +87,6 @@ function runView(map: BossMap, run: BossRun | undefined, won: BossWin | null): J
 }
 
 export async function bossView(s: Space, query: URLSearchParams) {
-  on();
   const id = String(query.get("phase") ?? "");
   const { phase, progress, done, unlocked } = await phaseOf(s, id);
   const data = await load(s), map = data.bosses[id];
@@ -97,7 +95,6 @@ export async function bossView(s: Space, query: URLSearchParams) {
 }
 
 export async function bossBuild(s: Space, body: Json, ai: Ai) {
-  on();
   const id = String(body.phase ?? "");
   const { course, phase, progress, unlocked } = await phaseOf(s, id);
   if (!unlocked) throw new AppError(409, "Finish more of this phase first");
@@ -146,7 +143,6 @@ ${c.rule}`,
 
 /** Starts the fight over: full lives, from the first step. Costs nothing. */
 export async function bossStart(s: Space, body: Json) {
-  on();
   const id = String(body.phase ?? "");
   await locked(async () => {
     const all = await load(s), map = all.bosses[id];
@@ -158,7 +154,6 @@ export async function bossStart(s: Space, body: Json) {
 }
 
 export async function bossAnswer(s: Space, body: Json) {
-  on();
   const id = String(body.phase ?? "");
   await locked(async () => {
     const all = await load(s), map = all.bosses[id], run = all.runs[id];

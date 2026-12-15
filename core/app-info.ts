@@ -11,6 +11,10 @@ export const features = () => ({
   collection: config.collection.enabled, disputes: config.disputes.enabled, transfer: config.transfer.enabled,
 });
 export type Feature = keyof ReturnType<typeof features>;
+/** The one answer to "is this part on?". The route table (FEATURE_OF in server/routes.ts) asks it before any action of
+ *  an optional part runs, so the part's functions in core/ do not check again. Code that reaches such a function without
+ *  going through a route must ask here first. */
+export const featureOn = (f: Feature): boolean => features()[f];
 
 /** Never includes the key, only whether there is one. */
 export async function appInfo(app: App): Promise<Json> {

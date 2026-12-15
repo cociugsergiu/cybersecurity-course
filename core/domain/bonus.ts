@@ -37,7 +37,6 @@ export async function bonusView(s: Space, id: string | null) {
 
 /** The collection book: every lab's card, with its fun fact once the lab is finished, and how far the next unlock is. */
 export async function collection(s: Space) {
-  if (!config.collection.enabled) throw new AppError(404, "Unknown action");
   const [bonus, progress, answers] = await Promise.all([loadBonus(s), loadProgress(s), loadAnswers(s)]);
   const flags = Number(progress.flagsFound) || 0, unlocked = Math.floor(flags / PER_LAB);
   const cards = bonus.labs.map((l) => {

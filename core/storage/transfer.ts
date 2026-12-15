@@ -39,7 +39,6 @@ async function walk(root: string, rel = ""): Promise<string[]> {
 }
 
 export async function exportCourse(s: Space, kind: Kind): Promise<Json> {
-  if (!config.transfer.enabled) throw new AppError(404, "Unknown action");
   const files: Record<string, string> = {};
   let total = 0;
   const add = async (key: string, file: string) => {
@@ -66,7 +65,6 @@ export async function exportCourse(s: Space, kind: Kind): Promise<Json> {
 
 /** Checks a file someone handed in, and makes a new course from it. */
 export async function importCourse(lib: Library, file: Json): Promise<{ id: string; title: string }> {
-  if (!config.transfer.enabled) throw new AppError(404, "Unknown action");
   if (!file || file.format !== FORMAT) throw new AppError(400, "This is not a course file from this app");
   if (file.version !== 1) throw new AppError(400, "This course file comes from a newer version of the app");
   if (!["backup", "course"].includes(file.kind)) throw new AppError(400, "Unknown kind of course file");

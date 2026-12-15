@@ -1,7 +1,7 @@
 // Matches a request to its handler. Handlers return data; they never touch the response themselves.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { App } from "../core/app.ts";
-import { appInfo, features, type Feature } from "../core/app-info.ts";
+import { appInfo, featureOn, type Feature } from "../core/app-info.ts";
 import { courseState } from "../core/course-state.ts";
 import { AppError } from "../core/errors.ts";
 import { config } from "../core/config.ts";
@@ -17,7 +17,8 @@ const BIG_BODY = new Set(["importCourse"]);
 /** Actions after which the open session may have changed, so writing ahead is worth a look. */
 const AHEAD_AFTER = new Set(["session", "answer", "workSubmit", "dispute"]);
 
-/** Actions that belong to an optional part of the app: with that part switched off in core/config.ts, they do not exist. */
+/** Actions that belong to an optional part of the app: with that part switched off in core/config.ts, they do not exist.
+ *  This is the only place that turns actions off; the core functions behind them trust it and do not check again. */
 export const FEATURE_OF: Record<string, Feature> = {
   chat: "chat", chatSend: "chat", chatGap: "chat", chatClear: "chat",
   boss: "boss", bossBuild: "boss", bossStart: "boss", bossAnswer: "boss",
@@ -35,7 +36,7 @@ export type AppRoutes = Record<string, (c: AppContext) => Promise<unknown>>;
 export async function api(app: App, guard: Guard, req: IncomingMessage, res: ServerResponse, url: URL, extra: () => Promise<Json>) {
   const name = url.pathname.slice("/api/".length), post = req.method === "POST";
   const part = featureOf(name);
-  if (part && !features()[part]) throw new AppError(404, "Unknown action");
+  if (part && !featureOn(part)) throw new AppError(404, "Unknown action");
   const body = post ? await guard.readBody(req, BIG_BODY.has(name) ? config.transfer.maxBytes + 1024 * 1024 : undefined) : {};
   const context = { app, query: url.searchParams, body };
   // A page says which course it shows, so an old tab cannot write into a course opened later.
