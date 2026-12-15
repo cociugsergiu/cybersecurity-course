@@ -1,0 +1,27 @@
+/* Creating a course, settings, and handing in work. */
+.field .help{font-size:13.5px;color:var(--muted)}
+.field > b{color:var(--ink)}
+.card > form,form.card{gap:16px}
+input.short{width:160px}
+ol.progress{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+ol.progress li{display:flex;gap:12px;align-items:center;color:var(--muted)}
+ol.progress .mark{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:50%}
+ol.progress li:not(.done) .mark{border:2px solid var(--line)}
+ol.progress li.done{color:var(--ink)} ol.progress li.done .gi{stroke:var(--ok)}
+ol.progress li.current{color:var(--ink);font-weight:600}
+ol.progress li.current .mark{border-color:var(--accent);border-top-color:transparent;animation:turn 1.1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.dots::after{content:"…"}
+.reviewlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.card > .reviewlist{padding:0}
+.reviewlist li{display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:start}
+.reviewlist .pill{justify-self:start}
+.engine,.check{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.engine input,.check input{accent-color:var(--accent)}
+details.phase > summary{color:var(--ink)}
+details.phase > summary .pnum{margin-right:6px}
+.work{display:flex;flex-direction:column;gap:14px;border-top:2px solid var(--line);padding-top:20px;margin-top:10px;outline:none}
+.work .pre{white-space:pre-wrap;overflow-wrap:anywhere}
+button.card.excard{color:var(--ink)}
+.coursecard .meter{margin-top:8px;max-width:420px}
+@media (prefers-reduced-motion: reduce){ol.progress li.current .mark{animation:none;border-top-color:var(--accent)}}

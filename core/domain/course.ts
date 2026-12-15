@@ -15,9 +15,10 @@ export async function loadCourse(s: Space): Promise<Json> {
   const course = withDefaults(JSON.parse(await readFile(path.join(s.packDir, "course.json"), "utf8")));
   const written = (await loadWritten(s)).sessions;
   for (const p of course.phases) {
-    const own = Object.entries(written).filter(([id]) => id.startsWith(p.id + "-s")).map(([id, entry]) => ({ ...(entry as Json), id, own: true }));
-    const shared = (p.plan ?? []).filter((e: Json) => e.lesson || !own.some((o) => o.id === e.id)); // a shared lesson always wins
-    p.plan = [...shared, ...own.filter((o) => !shared.some((e: Json) => e.id === o.id))];
+    // What the work is judged by, and hints not asked for yet, never leave the server: see core/lessons/work.ts.
+    const own = Object.entries(written).filter(([id]) => id.startsWith(p.id + "-s")).map(([id, { criteria, hints, ...entry }]: [string, any]) => ({ ...entry, id, own: true }));
+    // A lesson is only written here while the plan has none, so the learner's answers belong to their own copy.
+    p.plan = [...(p.plan ?? []).filter((e: Json) => !own.some((o) => o.id === e.id)), ...own];
   }
   return course;
 }

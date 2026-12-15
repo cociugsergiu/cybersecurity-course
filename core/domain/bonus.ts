@@ -48,7 +48,7 @@ export async function createBonus(s: Space, ai: Ai): Promise<{ id: string }> {
     let lab;
     try { lab = await writeBonus(ai, { course, n, studied, gaps: openGaps(progress), previous: bonus.labs.map((l: Json) => String(l.title)) }); }
     catch (err) {
-      if (err instanceof AiError) throw new AppError(503, `The lab could not be built (${err.message}). Try again, or ask your mentor in chat to write it.`);
+      if (err instanceof AiError) throw new AppError(503, `The lab could not be built (${err.message}). Try again in a moment.`);
       throw err;
     }
     return await locked(async () => {

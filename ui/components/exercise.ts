@@ -7,10 +7,10 @@ export const TYPE_LABEL: Record<string, string> = {
   classify: "Classify", order: "Put in order", output: "Paste your output", bug: "Find the bug", flag: "Capture the flag",
 };
 const VERDICT: Record<string, [string, string]> = {
-  correct: ["done", "Correct"], partly: ["warn", "Partly right"], incorrect: ["warn", "Not yet"], pending: ["pending", "Waiting for your mentor"],
+  correct: ["done", "Correct"], partly: ["warn", "Partly right"], incorrect: ["warn", "Not yet"], pending: ["pending", "Not assessed yet"],
 };
 export const EX_STATUS: Record<string, [string, string]> = {
-  todo: ["pending", "To do"], doing: ["current", "In progress"], pending: ["warn", "Waiting for mentor"], done: ["done", "Done"], shown: ["warn", "Solution shown"],
+  todo: ["pending", "To do"], doing: ["current", "In progress"], pending: ["warn", "Not assessed yet"], done: ["done", "Done"], shown: ["warn", "Solution shown"],
 };
 export const AI_KINDS = ["text", "explain", "predict"];
 const CONFIDENCE: [string, string][] = [["low", "Guessing"], ["medium", "Fairly sure"], ["high", "Certain"]];

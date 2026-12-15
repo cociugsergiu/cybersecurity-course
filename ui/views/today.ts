@@ -7,6 +7,7 @@ import { pageHead } from "../components/page-head.js";
 import { radar } from "../components/radar.js";
 import { rankLine } from "../components/rank.js";
 import { reviewCards } from "../components/review.js";
+import { mountWriter, writerSlot } from "../components/session-writer.js";
 import { streakTile } from "../components/streak-tile.js";
 import { kindName } from "../app/labels.js";
 import { background } from "../effects/page-background.js";
@@ -30,10 +31,10 @@ export function viewToday(): string {
   const tasks = next.plan?.tasks?.length
     ? `<ul class="tasks">${next.plan.tasks.map((t: string, i: number) =>
         `<li><label><input type="checkbox" data-task="${i}" data-session="${esc(next.id)}" ${checks[i] ? "checked" : ""}><span>${esc(t)}</span></label></li>`).join("")}</ul>`
-    : `<p class="muted">This session has no outline yet. Your mentor prepares it when you start the session.</p>`;
+    : "";
   const lesson = next.plan?.lesson
     ? `<p><a href="#lesson/${esc(next.id)}">Open the lesson</a></p>`
-    : `<p class="muted">The lesson is written when you start this session with your mentor.</p>`;
+    : writerSlot();
 
   return `${head}${tiles}${autoCompletedCards()}${reviewCards()}
   <div class="card focus">
@@ -44,7 +45,7 @@ export function viewToday(): string {
   </div>
   <details class="card">
     <summary>Log this session yourself</summary>
-    <p class="muted">You rarely need this. Your mentor records the session for you when you finish. Use this form only when you studied without a mentor, or to log time your mentor was not part of. Any block of time counts; enter the hours you really spent.</p>
+    <p class="muted">You rarely need this. Sessions are logged for you when their exercises are finished or your work is accepted. Use this form when you studied away from this app. Any block of time counts; enter the hours you really spent.</p>
     <form class="grid" data-form="session" data-session="${esc(next.id)}">
       <label class="field">Date<input type="date" name="date" id="log-date" value="${esc(state.today)}" required></label>
       <label class="field">Hours<input type="number" name="hours" id="log-hours" value="${state.course.sessionHours}" min="0.25" max="24" step="0.25" required></label>
@@ -60,7 +61,7 @@ export function viewToday(): string {
 function autoCompletedCards(): string {
   return slots.filter((s) => state.progress.sessions[s.id]?.auto).map((s) => `<div class="card">
     <h2>Session ${s.index + 1} is complete</h2>
-    <p>Every exercise in “${esc(slotTitle(s))}” is done, so the session was logged for you. How long did it really take?</p>
+    <p>You finished “${esc(slotTitle(s))}”, so the session was logged for you. How long did it really take?</p>
     <form data-form="hours" data-session="${esc(s.id)}" class="row">
       <label class="field">Hours<input type="number" name="hours" value="${esc(state.progress.sessions[s.id].hours)}" min="0.25" max="24" step="0.25" required class="short"></label>
       <button type="submit">Save hours</button><span class="error" role="alert"></span>
@@ -74,6 +75,7 @@ export function todayEffects() {
   const next = nextSlot(), done = doneCount();
   view.dataset.cat = String(currentCategory());
   background();
+  mountWriter();
   const last = stored("seen", { done: -1, phase: -1 });
   const seen = last.done >= 0 ? last : null; // null on a first visit
   const now = { done, phase: next ? next.phase.n : -1 };

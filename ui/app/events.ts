@@ -1,14 +1,19 @@
 // Clicks, typing and forms, caught once for the whole page and handed to the part they belong to.
 import { revealReference, reviewResult } from "../components/review.js";
 import { buildBonus } from "../views/bonus.js";
+import { moreHelp, saveWorkDraft, handIn } from "../components/work-form.js";
+import { writerAction } from "../components/session-writer.js";
+import { createSubmit, draftAction } from "../views/create.js";
 import { openCourse } from "../views/courses.js";
 import { call, post } from "./api.js";
 import { debounce, exerciseSubmit, lesson, paintExercise } from "./open-lesson.js";
 import { refresh } from "./refresh.js";
+import { load } from "./state.js";
 import { view } from "./view.js";
 
 view.addEventListener("input", (ev) => {
   const t = ev.target as HTMLTextAreaElement;
+  if (t.dataset.workDraft != null) saveWorkDraft(t);
   if (t.dataset.draft) debounce("d" + t.dataset.draft, () => call("draft", { exercise: t.dataset.draft, text: t.value }));
   if (t.dataset.note && lesson) {
     const session = lesson.session;
@@ -21,10 +26,20 @@ view.addEventListener("input", (ev) => {
 });
 
 view.addEventListener("click", async (ev) => {
-  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make],[data-open-course]");
+  const t = (ev.target as HTMLElement).closest<HTMLElement>("[data-hint],[data-move],[data-selfgrade],[data-reveal],[data-bonus-make],[data-open-course],[data-draft-accept],[data-draft-stop],[data-draft-resume],[data-draft-remove],[data-write-session],[data-stop-session],[data-work-hint]");
   if (!t) return;
   if (t.dataset.bonusMake != null) {
     await buildBonus(t as HTMLButtonElement);
+  } else if (t.dataset.workHint != null) {
+    await moreHelp(t as HTMLButtonElement);
+  } else if (t.dataset.writeSession != null || t.dataset.stopSession != null) {
+    await writerAction(t);
+  } else if (t.dataset.draftAccept || t.dataset.draftStop || t.dataset.draftResume || t.dataset.draftRemove) {
+    (t as HTMLButtonElement).disabled = true;
+    const error = await draftAction(t);
+    (t as HTMLButtonElement).disabled = false;
+    const box = t.closest(".row")?.querySelector<HTMLElement>(".error");
+    if (error && box) box.textContent = error;
   } else if (t.dataset.openCourse) {
     const error = await openCourse(t.dataset.openCourse);
     if (error) alert(error);
@@ -77,6 +92,20 @@ view.addEventListener("submit", async (ev) => {
     });
   } else if (form.dataset.form === "gapAdd") {
     err = await post("gapAdd", { topic: data.topic, notes: data.notes });
+  }
+  else if (["course", "draftAnswer", "draftChange"].includes(form.dataset.form ?? "")) {
+    const error = await createSubmit(form);
+    if (button) button.disabled = false;
+    if (error) errorBox.textContent = error;
+    return; // these screens redraw themselves
+  } else if (form.dataset.form === "work") {
+    const error = await handIn(form);
+    if (button) button.disabled = false;
+    errorBox.textContent = error ?? "";
+    return;
+  } else if (form.dataset.form === "settings") {
+    err = await post("settings", { engine: data.engine, model: data.model, claudeCommand: data.claudeCommand != null });
+    if (!err) await load();
   }
   if (button) button.disabled = false;
   if (err) errorBox.textContent = err;

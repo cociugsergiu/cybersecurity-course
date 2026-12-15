@@ -97,7 +97,7 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
       answer, prediction: ex.type === "predict" ? before.prediction : undefined,
     });
     return record(before.attempts.length, (st, progress) => {
-      if (!result) return { verdict: "pending", feedback: `Saved. It could not be assessed here (${reason}). Ask your mentor in chat to check your answers.` };
+      if (!result) return { verdict: "pending", feedback: `Saved. It could not be assessed yet (${reason}). Send it again later, or ask your mentor if you have one.` };
       const now = result.covered.map((i) => remaining[i]).filter((i) => i !== undefined);
       st.covered = [...new Set([...(st.covered ?? []), ...now])].sort((a, b) => a - b);
       const complete = result.verdict === "correct" || (rubric.length > 0 && st.covered.length === rubric.length);

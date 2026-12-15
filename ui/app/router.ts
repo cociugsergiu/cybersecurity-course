@@ -1,11 +1,13 @@
 // Which screen is open. The address after # names it, so the back button and links work as in any page.
 import { applyGeometry } from "../components/html.js";
+import { stopPolling } from "../components/steps.js";
 import { runTickers, typeOut } from "../components/motion.js";
 import { navPref, placeNav, setNav } from "../components/nav.js";
 import { fxPageRain } from "../effects/stage.js";
 import { background, leaveLesson, lessonBackground } from "../effects/page-background.js";
 import { viewBonus, viewBonusLab } from "../views/bonus.js";
 import { viewCourses } from "../views/courses.js";
+import { viewCreateForm, viewDraft } from "../views/create.js";
 import { viewExercises } from "../views/exercises.js";
 import { viewGaps } from "../views/gaps.js";
 import { viewGuide } from "../views/guide.js";
@@ -14,6 +16,7 @@ import { viewLesson } from "../views/lesson.js";
 import { checkFinished } from "../views/lesson-finished.js";
 import { viewLessons } from "../views/lessons.js";
 import { viewPortfolio } from "../views/portfolio.js";
+import { viewSettings } from "../views/settings.js";
 import { roadmapRain, viewRoadmap } from "../views/roadmap.js";
 import { todayEffects, viewToday } from "../views/today.js";
 import { get } from "./api.js";
@@ -24,9 +27,12 @@ import { currentCategory, load, state } from "./state.js";
 import { wear } from "./theme.js";
 import { view } from "./view.js";
 
+// What works before there is any course.
+const ANYTIME = ["courses", "create", "settings"];
+
 const views: Record<string, () => string> = {
   today: viewToday, roadmap: viewRoadmap, lessons: viewLessons, exercises: viewExercises,
-  gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus, courses: viewCourses,
+  gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus, courses: viewCourses, create: viewCreateForm, settings: viewSettings,
 };
 
 let renders = 0;
@@ -52,17 +58,19 @@ export async function render() {
   const turn = ++renders;
   wear(state.course?.theme ?? null);
   readingLesson = null; // from here on, scrolling is the page being rebuilt, not the learner reading
-  const hash = location.hash.slice(1) || "today";
-  const [name, arg] = hash.split("/");
+  stopPolling();
+  const asked = (location.hash.slice(1) || "today").split("/"), hasCourse = Boolean(state.course);
+  document.body.classList.toggle("nocourse", !hasCourse);
+  const [name, arg] = hasCourse || ANYTIME.includes(asked[0]) ? asked : ["create"];
   const section = name === "lesson" ? "lessons" : Object.hasOwn(views, name) ? name : "today";
-  const navSection = section === "exercises" ? "lessons" : section === "bonus" ? "today" : section; // Exercises lives on Lessons, bonus labs on Today
+  const navSection = section === "exercises" ? "lessons" : section === "bonus" ? "today" : section === "create" ? "courses" : section; // Exercises lives on Lessons, bonus labs on Today
   document.querySelectorAll("nav a").forEach((a) => {
     const on = a.getAttribute("href") === "#" + navSection;
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   closeLesson();
-  const screen: Screen = name === "lesson" ? await viewLesson(arg || "") : name === "bonus" && arg ? await viewBonusLab(arg) : views[section]();
+  const screen: Screen = name === "lesson" ? await viewLesson(arg || "") : name === "bonus" && arg ? await viewBonusLab(arg) : name === "create" && arg ? await viewDraft(arg) : views[section]();
   if (turn !== renders) return; // a newer navigation started while this lesson was loading
   const { html, mounted } = typeof screen === "string" ? { html: screen, mounted: undefined } : screen;
   view.innerHTML = html;
@@ -72,7 +80,7 @@ export async function render() {
   else {
     leaveLesson();
     view.dataset.cat = String(currentCategory()); // every page wears the color of the phase you are in
-    if (section === "today") todayEffects(); else background();
+    if (section === "today" && hasCourse) todayEffects(); else background();
     if (section === "roadmap") roadmapRain(); else fxPageRain(null);
     const heading = view.querySelector<HTMLElement>("h1");
     if (heading && shownSection !== section) typeOut(heading);
