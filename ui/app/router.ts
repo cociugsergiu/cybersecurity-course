@@ -126,6 +126,8 @@ document.addEventListener("visibilitychange", async () => {
     if (!lesson && !typing()) await render();
     return;
   }
+  // The warm-up and a boss fight are not lessons: nothing outside this page changes them.
+  if (current.session === "warmup" || current.session.startsWith("boss:")) return;
   // Inside a lesson, leave what is being typed alone; only refresh answers the mentor has assessed meanwhile.
   await load();
   const bonus = current.session.startsWith("bonus-");
