@@ -25,8 +25,7 @@ export function viewSettings(): string {
   ${historyCard()}
   <div class="card"><h2>Used so far</h2>
     <p>${num(usage.input)} tokens read, ${num(usage.output)} written, ${num(usage.searches)} web searches. Estimated at API prices: <b>$${Number(usage.cost).toFixed(2)}</b></p>
-    <p class="muted">An estimate for all courses together. Your Anthropic account shows the real amount.</p></div>
-  <div class="card"><h2>Look</h2><p class="muted">Every course brings its own look. Light or dark follows your system, and so does reduced motion.</p></div>`;
+    <p class="muted">An estimate for all courses together. Your Anthropic account shows the real amount.</p></div>`;
 }
 
 /** The monthly limit. AI requests stop once it is reached, until it is raised or allowed for the rest of the day. */
