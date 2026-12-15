@@ -8,6 +8,7 @@ import { radar } from "../components/radar.js";
 import { rankLine } from "../components/rank.js";
 import { reviewCards } from "../components/review.js";
 import { mountWriter, writerSlot } from "../components/session-writer.js";
+import { mountWarmupCard, warmupSlot } from "./warmup.js";
 import { streakTile } from "../components/streak-tile.js";
 import { kindName } from "../app/labels.js";
 import { background } from "../effects/page-background.js";
@@ -36,7 +37,7 @@ export function viewToday(): string {
     ? `<p><a href="#lesson/${esc(next.id)}">Open the lesson</a></p>`
     : writerSlot();
 
-  return `${head}${tiles}${autoCompletedCards()}${reviewCards()}
+  return `${head}${tiles}${autoCompletedCards()}${reviewCards()}${state.app?.features?.warmup === false ? "" : warmupSlot()}
   <div class="card focus">
     <p class="label">Next session · ${next.index + 1} of ${total}</p>
     <h2 data-typed>${esc(slotTitle(next))}</h2>
@@ -76,6 +77,7 @@ export function todayEffects() {
   view.dataset.cat = String(currentCategory());
   background();
   mountWriter();
+  mountWarmupCard();
   const last = stored("seen", { done: -1, phase: -1 });
   const seen = last.done >= 0 ? last : null; // null on a first visit
   const now = { done, phase: next ? next.phase.n : -1 };

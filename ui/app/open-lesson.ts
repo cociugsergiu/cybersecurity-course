@@ -4,6 +4,7 @@ import { AI_KINDS, renderExercise } from "../components/exercise.js";
 import { scramble, typeOut } from "../components/motion.js";
 import { checkFinished } from "../views/lesson-finished.js";
 import { reviewResult } from "../components/review.js";
+import { warmupProgress } from "../views/warmup.js";
 import { call } from "./api.js";
 import { refresh } from "./refresh.js";
 import { view } from "./view.js";
@@ -101,7 +102,11 @@ export async function exerciseSubmit(form: HTMLFormElement): Promise<boolean> {
     out = await call("answer", { exercise: form.dataset.ex, prediction: String(fd.get("prediction") ?? "") });
   } else if (kind === "answer") {
     if (AI_KINDS.includes(form.dataset.type || "")) button.textContent = "Assessing… this can take a few seconds";
-    out = await call("answer", { exercise: form.dataset.ex, answer: collect(form, form.dataset.type || ""), confidence: fd.get("confidence") });
+    const answer = collect(form, form.dataset.type || "");
+    if (lesson?.session === "warmup") { // the warm-up keeps its own record, apart from the lesson's
+      out = await call("warmupAnswer", { exercise: form.dataset.ex, answer });
+      if (!out.error) { paintExercise(out.data.exercise, true); warmupProgress(out.data); return true; }
+    } else out = await call("answer", { exercise: form.dataset.ex, answer, confidence: fd.get("confidence") });
   } else if (kind === "dispute") {
     button.textContent = "Checking… this can take a minute";
     out = await call("dispute", { exercise: form.dataset.ex, objection: String(fd.get("objection") ?? "") });

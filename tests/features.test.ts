@@ -86,3 +86,47 @@ test("a backup brings back the course with its progress; a shared course carries
   assert.equal((await bad({ "pack/course.json": plan, "data/progress.json": "{}" }, "course")).status, 400);
   assert.equal((await app.post("importCourse", { file: { format: "other" } })).status, 400);
 });
+
+test("the warm-up asks finished exercises again, keeps its own record and counts days in a row", async () => {
+  const { pickWarmup, warmupStreak } = await import("../core/domain/warmup.ts");
+  const ex = (id: string) => ({ id, type: "number" }) as any, st = (n: number, revealed = false, at = "2026-01-01") => ({ attempts: Array.from({ length: n }, () => ({ at })), revealed });
+  // Missed or shown ones first, then the oldest; nothing seen in the last few days.
+  assert.deepEqual(pickWarmup([{ ex: ex("a"), st: st(1) }, { ex: ex("b"), st: st(3) }, { ex: ex("c"), st: st(1, true) }, { ex: ex("d"), st: st(1) }], { d: "2026-03-09" }, "2026-03-10"), ["c", "b", "a"]);
+  assert.equal(warmupStreak(["2026-03-08", "2026-03-09", "2026-03-10"], "2026-03-10"), 3);
+  assert.equal(warmupStreak(["2026-03-08", "2026-03-09"], "2026-03-10"), 2); // today not done yet: the run still stands
+  assert.equal(warmupStreak(["2026-03-07"], "2026-03-10"), 0);
+
+  assert.equal((await answer("t-choice", [1])).data.exercise.status, "done");
+  const w = (await app.get("/api/warmup")).data;
+  assert.ok(w.ids.includes("t-choice") && w.ids.length <= 5);
+  assert.deepEqual((await app.get("/api/warmup")).data.ids, w.ids); // the same all day
+  for (const e of w.exercises) assert.equal(e.answer, undefined); // no keys before answering
+  const right = (await app.post("warmupAnswer", { exercise: "t-choice", answer: [1] })).data;
+  assert.equal(right.exercise.attempts[0].verdict, "correct");
+  assert.equal((await app.post("warmupAnswer", { exercise: "t-choice", answer: [1] })).status, 409);
+  assert.equal((await app.post("warmupAnswer", { exercise: "t-text", answer: "x" })).status, 409); // not in today's set
+  const shapes: Record<string, (e: any) => unknown> = { choice: () => [0], number: () => 0, classify: (e) => e.items.map(() => e.categories[0]), order: (e) => e.items.map((i: any) => i.key), bug: () => 1 };
+  let last: any;
+  for (const e of w.exercises.filter((e: any) => e.id !== "t-choice")) last = (await app.post("warmupAnswer", { exercise: e.id, answer: shapes[e.type](e) })).data;
+  last ??= right;
+  assert.equal(last.done, true);
+  assert.equal(last.streak, 1);
+  const lesson = (await app.get("/api/lesson?session=p0-s1")).data.exercises.find((e: any) => e.id === "t-choice");
+  assert.equal(lesson.attempts.length, 1); // the lesson's own record is untouched
+});
+
+test("the skill map scores topics from answers and gaps, and lets them fade when they rest", async () => {
+  const { strength } = await import("../core/domain/skills.ts");
+  assert.equal(strength([], []), null);
+  assert.equal(strength([{ value: 1, rightOn: "2026-03-01" }], [], "2026-03-10"), 1);
+  assert.ok(strength([{ value: 1, rightOn: "2026-03-01" }], [{ resolved: null, streak: 0 }], "2026-03-10")! < 1); // an open gap counts against it
+  const faded = strength([{ value: 1, rightOn: "2025-01-01" }], [], "2026-03-10")!;
+  assert.ok(faded < 1 && faded >= 0.6);
+  const map = (await app.get("/api/skills")).data;
+  const topics = map.phases.flatMap((p: any) => p.topics);
+  assert.ok(topics.length > 0);
+  assert.ok(topics.some((t: any) => t.strength != null), "answered topics have a strength");
+  for (const t of topics) assert.ok(t.strength == null || (t.strength >= 0 && t.strength <= 1));
+  const book = (await app.get("/api/collection")).data;
+  assert.ok(Array.isArray(book.cards) && typeof book.toNext === "number");
+});

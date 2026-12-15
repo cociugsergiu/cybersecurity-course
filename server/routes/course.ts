@@ -1,5 +1,7 @@
 // Everything about the course that is open: its state, its lessons, and the learner's actions in it.
-import { bonusSummary, bonusView, createBonus } from "../../core/domain/bonus.ts";
+import { bonusSummary, bonusView, collection, createBonus } from "../../core/domain/bonus.ts";
+import { skillMap } from "../../core/domain/skills.ts";
+import { warmupAnswer, warmupView } from "../../core/domain/warmup.ts";
 import { exerciseActions } from "../../core/domain/answers.ts";
 import { loadCourse, loadLessons, stateOf } from "../../core/domain/course.ts";
 import { today } from "../../core/domain/dates.ts";
@@ -44,6 +46,9 @@ export const courseGet: Routes = {
   work: ({ space, query }) => workView(space, query.get("session")),
   lessonJob: async ({ space, app }) => app.lessons.status(space),
   bonus: ({ space, query }) => bonusView(space, query.get("id")),
+  warmup: ({ space }) => warmupView(space),
+  skills: ({ space }) => skillMap(space),
+  collection: ({ space }) => collection(space),
   export: ({ space, query }) => exportCourse(space, query.get("kind") === "course" ? "course" : "backup"),
 };
 
@@ -65,4 +70,5 @@ export const coursePost: Routes = {
   workDraft: ({ space, body }) => workDraft(space, body),
   bonusCreate: ({ space, app }) => createBonus(space, app.ai),
   dispute: ({ space, body, app }) => dispute(space, body, app.ai),
+  warmupAnswer: ({ space, body }) => warmupAnswer(space, body),
 };
