@@ -1,4 +1,4 @@
-// The API engine against recorded replies, and the rules of a desktop window.
+// The API engine against recorded replies.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
@@ -77,32 +77,4 @@ test("a search that pauses is continued, and unseen sources are dropped", async 
     assert.deepEqual(d.sources, []); // example.org was never opened; only seen.example was
     assert.ok(api.seen.some((s) => s.body.messages.length === 2 && s.body.messages[1].role === "assistant"));
   } finally { await app.stop(); api.close(); }
-});
-
-test("a desktop window gets in with its one-time token, and nobody else does", async () => {
-  const data = await mkdtemp(path.join(os.tmpdir(), "course-desk-")), token = "t".repeat(40);
-  const child = spawn(process.execPath, ["server/main.ts"], { cwd: REPO, stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, COURSE_SHELL: "macos", COURSE_DATA_DIR: data, COURSE_PACK_DIR: path.join(data, "none"), PORT: "0" } });
-  try {
-    child.stdin.write(JSON.stringify({ token }) + "\n");
-    const { port } = JSON.parse(await new Promise<string>((r) => child.stdout.once("data", (c) => r(String(c)))));
-    const at = `http://127.0.0.1:${port}`, get = (p: string, cookie = "") => fetch(at + p, { redirect: "manual", headers: cookie ? { cookie } : {} });
-    assert.equal((await get("/")).status, 403);
-    assert.equal((await get("/api/state")).status, 403);
-    assert.equal((await get("/?token=" + "x".repeat(40))).status, 403);
-    const first = await get("/?token=" + token);
-    assert.equal(first.status, 303);
-    assert.match(first.headers.get("set-cookie")!, /HttpOnly; SameSite=Strict/);
-    const cookie = first.headers.get("set-cookie")!.split(";")[0];
-    assert.equal((await get("/?token=" + token)).status, 403); // once only
-    const s: any = await (await get("/api/state", cookie)).json();
-    assert.equal(s.courseId, null);
-    assert.equal(s.app.settings.claudeCommand, false);
-    assert.equal(s.app.ai.ready, false);
-    child.stdin.write(JSON.stringify({ key: KEY }) + "\n");
-    await new Promise((r) => setTimeout(r, 200));
-    assert.equal((await (await get("/api/state", cookie)).json() as any).app.ai.engine, "api");
-    const gone = new Promise((r) => child.once("exit", r));
-    child.stdin.end();
-    await gone; // the window closed, so the core stops
-  } finally { child.kill(); await rm(data, { recursive: true, force: true }); }
 });

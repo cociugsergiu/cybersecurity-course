@@ -7,7 +7,6 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node server/main.ts",
-    "build:mac": "platforms/macos/build.sh",
     "test": "node --test tests/*.test.ts"
   }
 }

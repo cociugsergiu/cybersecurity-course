@@ -9,7 +9,7 @@ import type { AppContext, AppRoutes } from "../routes.ts";
 export async function appInfo(app: App): Promise<Json> {
   const [settings, ai, usage, spaces, drafts] = await Promise.all([app.settings.read(), app.ai.status(), app.settings.usage(), listSpaces(app.lib), app.planner.list()]);
   return {
-    name: APP_NAME, desktop: app.desktop,
+    name: APP_NAME,
     settings: { engine: settings.engine, model: settings.model, claudeCommand: settings.claudeCommand }, models: config.ai.models,
     ai: { ...ai, hasKey: app.hasKey() }, usage,
     limits: config.planner.text, drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
