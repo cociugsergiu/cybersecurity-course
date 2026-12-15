@@ -3,6 +3,7 @@ import { applyGeometry } from "../components/html.js";
 import { stopPolling } from "../components/steps.js";
 import { runTickers, typeOut } from "../components/motion.js";
 import { placeNav } from "../components/nav.js";
+import { arrive, backLink } from "./trail.js";
 import { fxPageRain } from "../effects/stage.js";
 import { background, leaveLesson, lessonBackground } from "../effects/page-background.js";
 import { viewBonus, viewBonusLab } from "../views/bonus.js";
@@ -83,6 +84,8 @@ export async function render() {
   if (turn !== renders) return; // a newer navigation started while this lesson was loading
   const { html, mounted } = typeof screen === "string" ? { html: screen, mounted: undefined } : screen;
   view.innerHTML = html;
+  arrive(location.hash || "#progress", view.querySelector("h1")?.getAttribute("title") || view.querySelector("h1")?.textContent?.trim() || "the last page");
+  backLink(view);
   applyGeometry(view);
   if (name === "lesson") { delete view.dataset.cat; lessonBackground(arg || ""); }
   else if (name === "bonus" && arg) { leaveLesson(); fxPageRain(null); view.dataset.cat = String(currentCategory()); }
