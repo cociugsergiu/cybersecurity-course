@@ -10,7 +10,9 @@ import { onRefresh } from "./app/refresh.js";
 import { render } from "./app/router.js";
 import { load } from "./app/state.js";
 import { view } from "./app/view.js";
+import { mountChat } from "./components/chat.js";
 import { esc } from "./components/html.js";
 
 onRefresh(render);
+mountChat();
 load().then(render).catch((e) => { view.innerHTML = `<p class="error">${esc(e.message)}. Is the server still running?</p>`; });

@@ -130,3 +130,20 @@ test("the skill map scores topics from answers and gaps, and lets them fade when
   const book = (await app.get("/api/collection")).data;
   assert.ok(Array.isArray(book.cards) && typeof book.toNext === "number");
 });
+
+test("the mentor chat knows the open lesson but no unfinished answer, keeps its history and turns a suggestion into a gap", async () => {
+  assert.deepEqual((await app.get("/api/chat")).data.messages, []);
+  assert.equal((await app.post("chatSend", { text: "" })).status, 400);
+  const first = (await app.post("chatSend", { text: "What is this lesson about?", session: "p0-s1" })).data.messages;
+  assert.equal(first.length, 2);
+  assert.match(first[1].text, /lesson: yes/);
+  assert.match(first[1].text, /Seen: none/); // explanations and keys of unfinished exercises stay on the server
+  const second = (await app.post("chatSend", { text: "GAP-PLEASE I do not get hash lengths" })).data.messages;
+  const reply = second.at(-1);
+  assert.equal(reply.gap, "Hash lengths");
+  const added = (await app.post("chatGap", { message: reply.id })).data;
+  assert.ok(added.progress.gaps.some((g: any) => g.topic === "Hash lengths" && g.source === "chat"));
+  assert.equal((await app.post("chatGap", { message: reply.id })).status, 409);
+  assert.equal((await app.get("/api/chat")).data.messages.length, 4);
+  assert.deepEqual((await app.post("chatClear", {})).data.messages, []);
+});

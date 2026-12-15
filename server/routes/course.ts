@@ -1,6 +1,7 @@
 // Everything about the course that is open: its state, its lessons, and the learner's actions in it.
 import { bonusSummary, bonusView, collection, createBonus } from "../../core/domain/bonus.ts";
 import { skillMap } from "../../core/domain/skills.ts";
+import { chatClear, chatGap, chatSend, chatView } from "../../core/mentor/chat.ts";
 import { warmupAnswer, warmupView } from "../../core/domain/warmup.ts";
 import { exerciseActions } from "../../core/domain/answers.ts";
 import { loadCourse, loadLessons, stateOf } from "../../core/domain/course.ts";
@@ -47,6 +48,7 @@ export const courseGet: Routes = {
   lessonJob: async ({ space, app }) => app.lessons.status(space),
   bonus: ({ space, query }) => bonusView(space, query.get("id")),
   warmup: ({ space }) => warmupView(space),
+  chat: ({ space }) => chatView(space),
   skills: ({ space }) => skillMap(space),
   collection: ({ space }) => collection(space),
   export: ({ space, query }) => exportCourse(space, query.get("kind") === "course" ? "course" : "backup"),
@@ -71,4 +73,7 @@ export const coursePost: Routes = {
   bonusCreate: ({ space, app }) => createBonus(space, app.ai),
   dispute: ({ space, body, app }) => dispute(space, body, app.ai),
   warmupAnswer: ({ space, body }) => warmupAnswer(space, body),
+  chatSend: ({ space, body, app }) => chatSend(space, body, app.ai),
+  chatGap: ({ space, body }) => chatGap(space, body),
+  chatClear: ({ space }) => chatClear(space),
 };

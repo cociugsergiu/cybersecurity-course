@@ -1,5 +1,6 @@
 // The page's copy of the course and progress, and everything worked out from it.
 import { staleNotice } from "../components/stale-notice.js";
+import { showChat } from "../components/chat.js";
 import { get } from "./api.js";
 import { useDrawer } from "./browser-store.js";
 
@@ -16,6 +17,7 @@ export async function load() {
   state = fresh;
   courseId = state.courseId;
   useDrawer(courseId);
+  showChat();
   // Optional parts switched off in core/config.ts lose their menu link.
   const on = state.app?.features ?? {};
   document.querySelectorAll<HTMLElement>("nav [data-feature]").forEach((a) => { a.hidden = on[a.dataset.feature!] === false; });

@@ -37,6 +37,15 @@ export const config = {
   bonus: {
     findsPerLab: 20,
   },
+  /** The mentor chat beside every page. History is kept per course in chat.json. */
+  chat: {
+    enabled: true,
+    /** Messages kept on disk, and the most recent ones sent along with a new question. */
+    keep: 200, send: 20,
+    maxChars: 4000,
+    /** How much of the open lesson's text goes along as context. */
+    lessonChars: 14_000,
+  },
   /** The daily warm-up on Today: earlier auto-checked exercises asked again. No AI, so it costs nothing. */
   warmup: {
     enabled: true,
