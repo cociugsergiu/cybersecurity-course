@@ -5,6 +5,7 @@ import { aiReady, isDone } from "../app/state.js";
 import { view } from "../app/view.js";
 import { debounce } from "../app/open-lesson.js";
 import { checkFinished } from "../views/lesson-finished.js";
+import { hexAnswer } from "./hex-scene.js";
 import { esc, pill } from "./html.js";
 
 export const workSlot = (session: string) => `<section class="work" data-work="${esc(session)}" tabindex="-1"></section>`;
@@ -53,6 +54,7 @@ export async function handIn(form: HTMLFormElement): Promise<string | null> {
   if (error) return error;
   if (!at.isConnected) return null;
   paint(at, data.work);
+  hexAnswer(Boolean(data.work.attempts.at(-1)?.accepted));
   at.focus({ preventScroll: true });
   at.scrollIntoView({ behavior: "smooth" });
   checkFinished();

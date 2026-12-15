@@ -5,6 +5,7 @@ import { openLesson } from "../app/open-lesson.js";
 import { view } from "../app/view.js";
 import { desc, esc, pill } from "../components/html.js";
 import { inline, markdown } from "../components/markdown.js";
+import { hexAnswer } from "../components/hex-scene.js";
 import { micButton } from "../components/speech.js";
 import { pageHead } from "../components/page-head.js";
 
@@ -38,6 +39,7 @@ async function selfStep(id: string, body: object, errorAt: HTMLElement | null) {
   if (error) { if (errorAt) errorAt.textContent = error; return; }
   const box = view.querySelector<HTMLElement>(`[data-self="${CSS.escape(id)}"]`);
   if (box) { box.innerHTML = selfCard(data.exercise); box.focus({ preventScroll: true }); }
+  if ("self" in body) hexAnswer(data.exercise.verdict === "correct");
   warmupProgress(data);
 }
 
