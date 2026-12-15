@@ -21,4 +21,4 @@
 .ctip-bar{color:var(--tip-bright);letter-spacing:.5px}
 
 @media (prefers-reduced-motion: reduce){.bonusbtn,.bonusbtn.fresh,.ctip-head::after,.ctip.side::after{animation:none}.ctip{transition:none}}
-@media (max-width:620px){.ctip:not(.side){right:auto;left:-8px;width:min(330px,86vw)}.ctip:not(.side)::before{right:auto;left:26px}}
+@media (max-width:620px){.has-ctip:not(nav *){position:static}:has(> .has-ctip):not(nav *){position:relative}.ctip:not(.side){left:0;right:0;width:auto}.ctip:not(.side)::before{right:auto;left:26px}}

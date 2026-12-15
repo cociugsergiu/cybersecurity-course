@@ -15,7 +15,7 @@ For the AI mentor (Claude Code or similar) working with a learner in this reposi
 ## Starting a session
 
 1. Read `my/profile.md` if it exists, then `my/progress.json` to find the next session (the first slot id not present in `sessions`), open gaps, and recent notes.
-2. Find or create that session's entry in the `plan` array of its phase in `course/course.json`:
+2. The learner may already have had the app write this session: then it is in `my/written/written.json` (its lesson in `my/written/lessons/`) and it counts instead of anything in `course/`. Teach from that one and do not write another. Otherwise, find or create that session's entry in the `plan` array of its phase in `course/course.json`:
    `{ "id": "p1-s3", "kind": "understand" | "build" | "break", "title": "...", "tasks": ["..."], "lesson": "lessons/01-linux-and-the-command-line/03-permissions.md", "exercises": [...] }`
    Slot ids are `p<phase number>-s<1..sessions>`.
 3. If the lesson file doesn't exist yet, write it in `course/lessons/<phase slug>/`. Write it for any learner with a web development background: no references to this learner's answers, mistakes or personal details. The app renders headings, lists, code blocks, tables, quotes, links, bold and italic.
@@ -48,12 +48,12 @@ How the app treats answers:
 - Written answers: a miss produces a re-explanation and a follow-up question on the rubric points still missing. Points shown in earlier attempts stay credited. After three misses the solution is shown and a gap is recorded.
 - Instant-check exercises: two misses show the solution and record a gap. `output` and `flag` exercises never show a solution; the learner keeps trying.
 - A `predict` exercise offers no hints until the prediction is locked.
-- An Understand session logs itself, with `"auto": true`, when every exercise in its lesson is finished. Build, Break and checkpoint sessions never do: you close those after reviewing the work. Do not put graded exercises with hints into a checkpoint lesson; checkpoints are done without AI help.
+- An Understand session logs itself, with `"auto": true`, when every exercise in its lesson is finished. Build, Break and checkpoint sessions are closed when their work is accepted: by you, or by the app when the learner hands the work in there. Do not put graded exercises with hints into a checkpoint lesson; checkpoints are done without AI help.
 - Exercise ids must be unique across the whole course. A lesson that reuses one, or that contains a mistyped `exercise` fence, is refused by the app.
 
 ## Answers waiting for you
 
-Written answers are assessed in the app through the Claude Code command line. When that is not available, the attempt is stored in `my/answers.json` with `"verdict": "pending"`. At the start of a session, and whenever the learner asks you to check their answers:
+Written answers are assessed in the app by the AI connected in its Settings. When that is not available, the attempt is stored in `my/answers.json` with `"verdict": "pending"`. At the start of a session, and whenever the learner asks you to check their answers:
 
 1. Find every attempt with `"verdict": "pending"` in `my/answers.json`.
 2. Read the exercise's `rubric` and `context` in the lesson file and assess the answer.
@@ -66,7 +66,7 @@ The app shows the result as soon as the learner returns to it.
 
 The learner collects hidden flags in the app (`flagsFound` in `my/progress.json`). Every 20 flags unlock a bonus lab: a 15 to 25 minute mission of 2 to 4 exercises on material already studied, aimed first at open gaps, framed by a playful twist (a heist, a trip to a famous incident, a detective case), and ending with a true, well-documented fun fact from security history that decrypts when every exercise is finished.
 
-The app builds the lab itself through the Claude Code command line when the learner clicks "Build my lab". When that is not available, the learner asks you to write it. Labs are private, because they are built from this learner's gaps: they live in `my/bonus.json`, never in `course/`.
+The app builds the lab itself when the learner clicks "Build my lab". When no AI is connected, the learner asks you to write it. Labs are private, because they are built from this learner's gaps: they live in `my/bonus.json`, never in `course/`.
 
 ```json
 { "version": 1, "labs": [ { "id": "bonus-1", "n": 1, "created": "YYYY-MM-DD", "title": "...", "story": "Markdown briefing that sets up the twist",
@@ -85,7 +85,7 @@ The last session of a phase is its checkpoint: practical challenge, quiz, mock i
 
 ## Ending a session
 
-Update `my/progress.json`. If it does not exist, ask the learner to run `npm start` once. If the session's entry already exists with `"auto": true`, the app logged it: keep its date, set the real hours, add your quiz score and notes, and delete `auto`. Build, Break and checkpoint sessions are always closed by you. Leave `flagsFound` alone: the app counts the hidden flags the learner clicks, and they unlock bonus labs.
+Update `my/progress.json`. If it does not exist, ask the learner to run `npm start` once. If the session's entry already exists with `"auto": true`, the app logged it: keep its date, set the real hours, add your quiz score and notes, and delete `auto`. Build, Break and checkpoint sessions are closed by you, unless the app already reviewed and accepted the work (the reviews are in `my/work.json`). Leave `flagsFound` alone: the app counts the hidden flags the learner clicks, and they unlock bonus labs.
 
 - `sessions["p1-s3"] = { "date": "YYYY-MM-DD", "hours": 2.5, "quiz": { "score": 4, "total": 5 }, "notes": "..." }`
 - `gaps`: add `{ "id": "g-...", "topic": "...", "notes": "...", "noted": "YYYY-MM-DD", "source": "p1-s3 quiz", "reviewDue": "YYYY-MM-DD", "resolved": null }` for anything shaky, with `reviewDue` 3 days out. The app runs the schedule from there: it adds `streak` (correct reviews in a row) and moves `reviewDue` to 7, 21 and 60 days, then sets `resolved` after the fourth correct review. A miss sets `streak` to 0 and brings the gap back the next day. `priority: true` marks a gap the learner was certain about and got wrong. To reopen a gap by hand, set `resolved` to null, `streak` to 0 and a new `reviewDue`.
