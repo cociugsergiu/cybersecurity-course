@@ -25,7 +25,7 @@ function body(d: any): string {
   if (d.state === "ready") return `<div class="card bosscard"><h2>${esc(d.boss)}</h2><p>${inline(d.intro)}</p><p class="muted">${d.lives} lives. Answers are checked at once.</p>${again}</div>`;
   const status = `<div class="card bossbar">${hearts(d.livesLeft, d.lives)}${health(d)}</div>`;
   if (d.state === "playing") return `${status}${log(d)}<div class="card bossstep"><p class="story" data-story>${inline(d.step.story)}</p></div><div class="ex card" id="ex-${esc(d.step.exercise.id)}" tabindex="-1" aria-live="polite"></div>`;
-  return `${status}<div class="card bossend ${d.state}"><h2>${d.state === "won" ? "Victory" : "Defeated"}</h2><p data-story>${inline(d.ending)}</p>${again}</div>${log(d)}`;
+  return `${status}<div class="card bossend ${d.state}"><h2>${d.state === "won" ? "Victory" : d.livesLeft > 0 ? "It got away" : "Defeated"}</h2><p data-story>${inline(d.ending)}</p>${again}</div>${log(d)}`;
 }
 
 let current: any = null;

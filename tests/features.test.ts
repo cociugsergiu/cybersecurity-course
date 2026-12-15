@@ -176,10 +176,10 @@ test("a boss fight shows one step at a time, never its map or answers, and a win
   const ex = (n: number) => ({ type: "number", title: "T", prompt: "P", numberAnswer: n });
   const step = (onHit: number, onMiss: number) => ({ story: "s", hitText: "h", missText: "m", onHit, onMiss, exercise: ex(1) });
   const shell = { boss: "B", intro: "i", victory: "v", defeat: "d" };
-  assert.ok(toMap({ ...shell, steps: [step(2, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 4)] }, false).map);
-  assert.match(toMap({ ...shell, steps: [step(2, 2), step(3, 3), step(0, 1), step(5, 5), step(4, 4)] }, false).problem!, /can still be reached/); // 4 and 5 loop forever
-  assert.match(toMap({ ...shell, steps: [step(1, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 4)] }, false).problem!, /onHit/); // a step pointing at itself
-  assert.match(toMap({ ...shell, steps: [step(0, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 4)] }, false).problem!, /3 hits/);
+  assert.ok(toMap({ ...shell, steps: [step(2, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 0)] }, false).map);
+  assert.match(toMap({ ...shell, steps: [step(2, 2), step(3, 3), step(4, 4), step(5, 3), step(0, 0)] }, false).problem!, /forward/); // a miss leading back
+  assert.match(toMap({ ...shell, steps: [step(1, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 0)] }, false).problem!, /forward/); // a step pointing at itself
+  assert.match(toMap({ ...shell, steps: [step(0, 2), step(3, 3), step(4, 4), step(5, 5), step(0, 0)] }, false).problem!, /3 hits/);
   assert.deepEqual(distances({ a: { hit: "b" }, b: { hit: "win" } }), { a: 2, b: 1 });
 
   assert.equal((await app.post("bossBuild", { phase: "p0" })).status, 409); // too little of the phase done
@@ -196,15 +196,24 @@ test("a boss fight shows one step at a time, never its map or answers, and a win
   let v = await hit(1, 10);
   assert.equal(v.health, 4);
   assert.equal((await app.post("bossAnswer", { phase: "p0", step: "s1", answer: 10 })).status, 409); // that step is over
-  v = await hit(2, 20); v = await hit(3, 30); v = await hit(4, 40);
-  v = await hit(5, 1); // a miss: a life lost, back to step 4
+  v = await hit(2, 20); v = await hit(3, 30);
+  v = await hit(4, 1); // a miss: a life lost, the story moves on, the boss keeps its health
   assert.equal(v.livesLeft, 2);
-  assert.match(v.step.exercise.prompt, /BOSS-4/);
-  v = await hit(4, 40); v = await hit(5, 50);
+  assert.equal(v.health, 2);
+  assert.match(v.step.exercise.prompt, /BOSS-5/);
+  assert.equal(v.log.at(-1).explanation, ""); // explanations wait until the fight is over
+  v = await hit(5, 50);
   assert.equal(v.state, "won");
   assert.equal(v.health, 0);
   assert.equal(v.won.livesLeft, 2);
-  assert.equal((await app.file("my/progress.json").catch(() => null))?.bosses?.p0?.wins ?? (await app.get("/api/state")).data.progress.bosses.p0.wins, 1);
+  assert.match(v.log.find((l: any) => !l.hit).explanation, /BOSS-KEY-4/);
+  // Missing the final blow lets the boss escape, whatever lives are left.
+  await app.post("bossStart", { phase: "p0" });
+  for (const n of [1, 2, 3, 4]) v = await hit(n, n * 10);
+  v = await hit(5, 1);
+  assert.equal(v.state, "lost");
+  assert.equal(v.livesLeft, 2);
+  assert.equal((await app.get("/api/state")).data.progress.bosses.p0.wins, 1);
 });
 
 test("leaked keys are spotted in text, but not values the question itself gives", async () => {
