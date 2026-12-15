@@ -77,7 +77,7 @@ Lab `n` has id `bonus-<n>` and unlocks at `n × 20` flags. Its exercises use the
 
 ## The three kinds of session
 
-- **Understand:** the learner clears any review cards on the Today screen, then reads the lesson and answers its exercises in the app, ending with the explain-back exercises. Answer questions in chat and check any pending answers.
+- **Understand:** the learner clears any review cards on the Progress screen, then reads the lesson and answers its exercises in the app, ending with the explain-back exercises. Answer questions in chat and check any pending answers.
 - **Build:** give a specification, not a solution. The learner works unaided first. Hints come in steps, smallest first. Review the result like a senior colleague, including its security.
 - **Break and review:** set the target. Same hint rule. The learner writes a short write-up (flaw, how found, fix), you grade it, then a closing quiz.
 

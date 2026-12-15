@@ -1,0 +1,141 @@
+/* Hex, the mentor (components/hex.ts): a puppet of cut-out parts in one SVG. Every pose has its own loop here; lengths
+   are in the artwork's own units, so the movement scales with him. Changing from pose to pose is done in the script.
+   Sizes: s his face beside a reply, l in the chat header, xl greeting an empty chat, go the corner launcher. */
+.hex{--hex-size:96px;--hex-look-x:0px;--hex-look-y:0px;--hex-gold:#ffb92e;--hex-cyan:#22d3f5;
+  display:inline-block;flex:none;width:var(--hex-size);height:var(--hex-size);line-height:0;vertical-align:middle;user-select:none;pointer-events:none}
+.hex svg{width:100%;height:100%;overflow:visible}
+.hex-s{--hex-size:40px} .hex-l{--hex-size:84px} .hex-xl{--hex-size:220px} .hex-go{--hex-size:132px}
+@media (max-width:600px){.hex-go{--hex-size:92px}.hex-xl{--hex-size:180px}
+  body:has(.chattoggle:not([hidden])) :is(#budget,#stale){bottom:122px}} /* notices sit above him, not under him */
+.hx-stage{transform-origin:260px 311px}
+.hx-shadow{fill:var(--ink);opacity:.14}
+
+/* The face: ASCII characters glowing on the visor. They lean toward the pointer. */
+.hx-char{fill:none;stroke:#a5f6ff;stroke-width:5.4;stroke-linejoin:miter}
+.hx-face{transform:translate(var(--hex-look-x),var(--hex-look-y));transition:transform .16s ease-out;filter:drop-shadow(0 0 5px rgba(34,190,255,.75))}
+.hx-cheek{fill:#19ecff}
+
+/* Around him. Ink follows the theme, so it shows on light and dark pages. */
+.hx-ink{stroke:var(--ink)}
+.hx-sparks polygon{fill:var(--hex-gold);stroke:var(--hex-gold);stroke-width:3;stroke-linejoin:round}
+.hx-screen rect{fill:color-mix(in srgb,var(--hex-cyan) 24%,transparent);stroke:var(--hex-cyan);stroke-width:2.5}
+.hx-screen path{fill:none;stroke:color-mix(in srgb,var(--hex-cyan) 70%,var(--ink));stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.hx-bits .hx-char{stroke:var(--hex-cyan)}
+.hx-glow{fill:#b6fbff;opacity:0}
+.hx-bulb path{fill:none;stroke:var(--hex-gold);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.hx-sleeve-line,.hx-sleeve,.hx-sleeve-shade{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hx-sleeve-line{stroke:#05070d;stroke-width:35} .hx-sleeve{stroke:#fdb92f;stroke-width:27} .hx-sleeve-shade{stroke:#d9822a;stroke-width:8}
+.hx-cuff{fill:none;stroke:#141a2e;stroke-width:28}
+.hx-arm-far .hx-sleeve{stroke:#e79a26} .hx-arm-far .hx-sleeve-shade{stroke:#b9651d}
+.hx-puff path{fill:var(--surface);stroke:var(--ink);stroke-width:4.5}
+.hx-vein path{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round}
+.hx-burst{opacity:0}
+.hx-burst .hx-char{stroke:var(--hex-cyan)} .hx-burst g:nth-child(even) .hx-char{stroke:var(--hex-gold)}
+
+@media (prefers-reduced-motion:no-preference){
+/* Changing pose: characters fly out from behind the change. */
+.hx-burst{animation:hx-burst-fade .7s ease-out both}
+.hx-burst g:nth-child(1){--a:20deg}.hx-burst g:nth-child(2){--a:65deg}.hx-burst g:nth-child(3){--a:110deg}.hx-burst g:nth-child(4){--a:155deg}.hx-burst g:nth-child(5){--a:200deg}.hx-burst g:nth-child(6){--a:245deg}.hx-burst g:nth-child(7){--a:290deg}.hx-burst g:nth-child(8){--a:335deg}
+.hx-burst g{transform-origin:260px 180px;animation:hx-burst .7s cubic-bezier(.1,.7,.3,1) both}
+@keyframes hx-burst-fade{0%,45%{opacity:1}100%{opacity:0}}
+@keyframes hx-burst{from{transform:rotate(var(--a)) translateX(50px) scale(.5)}to{transform:rotate(var(--a)) translateX(165px) scale(1.1)}}
+
+/* Noticing you: a wave, a tilt of the head, and the marks flash. */
+.hx-hello .hx-body{transform-origin:262px 308px;animation:hx-breathe 2.4s ease-in-out infinite}
+.hx-hello .hx-head{transform-origin:262px 200px;animation:hx-hello-head 4.8s ease-in-out infinite}
+.hx-hello .hx-arm{transform-origin:234px 216px;animation:hx-wave 4.8s ease-in-out infinite}
+.hx-hello .hx-sparks{transform-origin:340px 100px;animation:hx-notice 4.8s ease-out infinite}
+@keyframes hx-breathe{0%,100%{transform:none}50%{transform:scaleY(1.015)}}
+@keyframes hx-hello-head{0%,55%,100%{transform:none}12%,42%{transform:translateY(-3px) rotate(4deg)}75%{transform:translateY(-2px) rotate(-2deg)}}
+@keyframes hx-wave{0%,52%,100%{transform:none}10%,22%,34%{transform:rotate(112deg)}16%,28%,40%{transform:rotate(82deg)}}
+@keyframes hx-notice{0%,4%{opacity:0;transform:scale(.4)}9%{opacity:1;transform:scale(1.15)}13%,40%{opacity:1;transform:none}50%,100%{opacity:0;transform:scale(1.1)}}
+
+/* Asleep: slow breathing, and z after z drifting up. */
+.hx-sleep .hx-head{transform-origin:215px 300px;animation:hx-sleep-head 3.6s ease-in-out infinite}
+.hx-sleep .hx-body{transform-origin:360px 303px;animation:hx-sleep-body 3.6s ease-in-out infinite}
+@keyframes hx-sleep-head{0%,100%{transform:none}50%{transform:translateY(-3px) rotate(-1.2deg) scale(1.012)}}
+@keyframes hx-sleep-body{0%,100%{transform:none}50%{transform:scale(1.02,1.05)}}
+.hx-z{opacity:0;transform-origin:358px 140px;animation:hx-z 3.6s linear infinite}
+.hx-z:nth-child(2){animation-delay:1.2s}.hx-z:nth-child(3){animation-delay:2.4s}
+@keyframes hx-z{0%{opacity:0;transform:scale(.4)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(66px,-92px) rotate(10deg) scale(1.25)}}
+
+/* Thinking: head on one side, then the other, tapping his chin. */
+.hx-think .hx-body{transform-origin:262px 308px;animation:hx-breathe 2.6s ease-in-out infinite}
+.hx-think .hx-head{transform-origin:250px 195px;animation:hx-think-head 5.2s ease-in-out infinite}
+.hx-think .hx-hand{transform-origin:280px 220px;animation:hx-tap 1.3s ease-in-out infinite}
+.hx-query{transform-origin:362px 95px;animation:hx-query 2.6s ease-in-out infinite}
+@keyframes hx-think-head{0%,100%{transform:none}20%,42%{transform:rotate(-3.5deg)}60%,84%{transform:translateY(2px) rotate(3deg)}}
+@keyframes hx-tap{0%,40%,100%{transform:none}10%,30%{transform:rotate(7deg)}20%{transform:rotate(-1deg)}}
+@keyframes hx-query{0%,100%{transform:rotate(-7deg)}50%{transform:translateY(-8px) rotate(9deg) scale(1.06)}}
+
+/* Hacking: quick hands, a flickering laptop, screens and bits floating around. */
+.hx-hack .hx-head{transform-origin:262px 212px;animation:hx-hack-head 2.4s ease-in-out infinite}
+.hx-hack .hx-hand{transform-origin:212px 262px;animation:hx-type .26s ease-in-out infinite alternate}
+.hx-hack .hx-glow{animation:hx-flicker 1.9s steps(1) infinite}
+.hx-screen{animation:hx-hover 3.2s ease-in-out infinite}
+.hx-screen-2{animation-delay:-1.1s}.hx-screen-3{animation-delay:-2s}
+.hx-screen path{stroke-dasharray:46 4;animation:hx-code 2.2s steps(12) infinite}
+.hx-bits g{animation:hx-bit 2.4s ease-out infinite}
+.hx-bits g:nth-child(2){animation-delay:.6s}.hx-bits g:nth-child(3){animation-delay:1.2s}.hx-bits g:nth-child(4){animation-delay:1.8s}
+@keyframes hx-hack-head{0%,100%{transform:none}30%{transform:translateY(2.5px) rotate(1.2deg)}65%{transform:translateY(-1.5px) rotate(-1.2deg)}}
+@keyframes hx-type{from{transform:translateY(-3px) rotate(-5deg)}to{transform:translateY(1px) rotate(3deg)}}
+@keyframes hx-flicker{0%,100%{opacity:0}18%{opacity:.16}24%{opacity:.03}60%{opacity:.12}68%{opacity:.22}74%{opacity:.04}}
+@keyframes hx-hover{0%,100%{transform:translateY(3px)}50%{transform:translateY(-6px)}}
+@keyframes hx-code{from{stroke-dashoffset:50}60%,to{stroke-dashoffset:0}}
+@keyframes hx-bit{0%{opacity:0;transform:translateY(16px)}25%{opacity:1}100%{opacity:0;transform:translateY(-54px)}}
+
+/* Reading: nodding along, feet swinging, until the light comes on. */
+.hx-read .hx-head{transform-origin:270px 200px;animation:hx-read-head 5.8s ease-in-out infinite}
+.hx-read .hx-book{transform-origin:290px 250px;animation:hx-book 2.9s ease-in-out infinite}
+.hx-read .hx-footl{transform-origin:212px 300px;animation:hx-foot 1.45s ease-in-out infinite alternate}
+.hx-read .hx-footr{transform-origin:332px 300px;animation:hx-foot 1.45s ease-in-out infinite alternate-reverse}
+.hx-bulb{transform-origin:388px 84px;animation:hx-idea 5.8s ease-out infinite}
+.hx-rays{animation:hx-rays .7s ease-in-out infinite alternate}
+@keyframes hx-read-head{0%,48%,100%{transform:none}12%,36%{transform:translateY(2px) rotate(-2deg)}24%{transform:translateY(3px) rotate(2deg)}56%,88%{transform:translateY(-4px) rotate(2.5deg)}}
+@keyframes hx-book{0%,100%{transform:rotate(-1.2deg)}50%{transform:translateY(-2px) rotate(1.2deg)}}
+@keyframes hx-foot{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes hx-idea{0%,46%{opacity:0;transform:scale(.3)}53%{opacity:1;transform:scale(1.2)}58%,92%{opacity:1;transform:none}100%{opacity:0;transform:scale(.8)}}
+@keyframes hx-rays{from{opacity:.35}to{opacity:1}}
+
+/* After the cursor: he hops and runs toward it. Once he has it, he hangs on to it and kicks his legs. The arms are
+   placed by the script. */
+.hx-chase .hx-all{transform-origin:255px 300px;animation:hx-leap 1.2s cubic-bezier(.35,0,.4,1) infinite}
+.hx-chase .hx-head{transform-origin:235px 195px;animation:hx-chase-head .6s ease-in-out infinite alternate}
+.hx-chase .hx-legf{transform-origin:262px 252px;animation:hx-run-front .6s ease-in-out infinite}
+.hx-chase .hx-legb{transform-origin:234px 250px;animation:hx-run-back .6s ease-in-out infinite}
+.hx-chase.has-cursor .hx-all{animation:none}
+.hx-chase.has-cursor .hx-head{animation-duration:1.1s}
+.hx-chase.has-cursor :is(.hx-legf,.hx-legb){animation-name:hx-kick;animation-duration:.9s}
+.hx-chase.has-cursor .hx-legb{animation-delay:-.45s}
+@keyframes hx-leap{0%,100%{transform:translate(-4px,2px)}45%{transform:translate(6px,-16px) rotate(3deg)}80%{transform:translate(0,2px) scale(1.03,.96)}}
+@keyframes hx-chase-head{from{transform:rotate(-2deg)}to{transform:rotate(2.5deg)}}
+@keyframes hx-run-front{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-38deg)}}
+@keyframes hx-run-back{0%,100%{transform:rotate(-42deg)}50%{transform:rotate(8deg)}}
+@keyframes hx-kick{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(12deg)}}
+
+/* Grumpy: trembling, tapping a foot, letting off steam. */
+.hx-grumpy .hx-head{transform-origin:270px 188px;animation:hx-tremble 2.4s linear infinite}
+.hx-grumpy .hx-body{transform-origin:265px 306px;animation:hx-breathe 1.2s ease-in-out infinite}
+.hx-grumpy .hx-foot{transform-origin:290px 306px;animation:hx-stomp .6s ease-in-out infinite}
+.hx-vein{transform-origin:364px 35px;animation:hx-throb .6s ease-in-out infinite alternate}
+.hx-puff{transform-origin:150px 134px;animation:hx-puff 2.4s ease-out infinite}
+@keyframes hx-tremble{0%,30%,100%{transform:translateY(1px) rotate(1deg)}34%,42%,50%{transform:translate(-2px,-2px) rotate(-1.2deg)}38%,46%,54%{transform:translate(2px,-2px) rotate(1.2deg)}62%{transform:none}}
+@keyframes hx-stomp{0%,55%,100%{transform:none}25%{transform:rotate(-13deg)}}
+@keyframes hx-throb{from{transform:scale(.88)}to{transform:scale(1.14)}}
+@keyframes hx-puff{0%,30%{opacity:0;transform:translateX(22px) scale(.2)}48%{opacity:1;transform:none}75%{opacity:.9;transform:translate(-8px,-6px) scale(1.06)}100%{opacity:0;transform:translate(-18px,-16px) scale(1.2)}}
+}
+
+/* Switched off in Settings (components/hex-motion.ts): everything stands still. */
+html[data-hex-still] .hex *{animation:none;transition:none}
+html[data-hex-still] .hx-z:first-child{opacity:1}
+
+/* ---- The corner launcher: Hex himself, with a speech bubble beside him ----- */
+.chattoggle{position:fixed;right:30px;bottom:16px;z-index:40;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);cursor:pointer}
+.chattoggle[hidden]{display:none}
+.chattoggle .hex{pointer-events:auto;cursor:default} /* an arrow is what he grabs */
+.chattoggle .say{order:-1;padding:8px 14px;border-radius:14px 14px 4px 14px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;line-height:1.2;
+  box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 18%,transparent);translate:0 -12px;transition:translate .2s ease,box-shadow .2s ease}
+.chattoggle:hover .say,.chattoggle:focus-visible .say{translate:0 -15px;box-shadow:0 8px 26px color-mix(in srgb,var(--accent) 40%,transparent)}
+.chattoggle:focus-visible{outline:none}
+.chattoggle:focus-visible .say{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.chattoggle .say,.hx-face{transition:none}.hx-z:first-child{opacity:1}}

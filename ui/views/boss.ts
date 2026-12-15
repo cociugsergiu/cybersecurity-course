@@ -7,6 +7,7 @@ import { aiReady } from "../app/state.js";
 import { view } from "../app/view.js";
 import { applyGeometry, desc, esc, pill } from "../components/html.js";
 import { inline } from "../components/markdown.js";
+import { hexAnswer } from "../components/hex-scene.js";
 import { scramble, typeOut } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
 import { fxRipple } from "../effects/stage.js";
@@ -68,6 +69,8 @@ export async function bossAnswer(answer: unknown): Promise<string | null> {
   const { data, error } = await call("bossAnswer", { phase: current.phase.id, step: current.step.id, answer });
   if (error) return error;
   paint(data);
+  const last = data.log?.at(-1);
+  if (last) hexAnswer(last.hit);
   const say = view.querySelector<HTMLElement>("[data-boss-say]");
   if (say) { say.textContent = ""; setTimeout(() => (say.textContent = outcome(data)), 50); }
   return null;

@@ -5,6 +5,7 @@ import { openLesson } from "../app/open-lesson.js";
 import { view } from "../app/view.js";
 import { desc, esc, pill } from "../components/html.js";
 import { inline, markdown } from "../components/markdown.js";
+import { hexAnswer } from "../components/hex-scene.js";
 import { micButton } from "../components/speech.js";
 import { pageHead } from "../components/page-head.js";
 
@@ -12,7 +13,7 @@ const streakText = (d: any) => d.streak ? `${d.streak} day${d.streak === 1 ? "" 
 
 export async function viewWarmup(): Promise<Screen> {
   const d = await get("warmup");
-  const head = pageHead([["today", "#today"], ["warm-up"]], "Warm-up", desc("Five minutes of recall from earlier lessons. A right answer to a topic that is due counts as its review."));
+  const head = pageHead([["progress", "#progress"], ["warm-up"]], "Warm-up", desc("Five minutes of recall from earlier lessons. A right answer to a topic that is due counts as its review."));
   if (!d) return `${head}<p class="muted">The warm-up is not available.</p>`;
   if (!d.ids.length) return `${head}<div class="card"><h2>Nothing to warm up yet</h2><p class="muted">Finish a lesson first. Its exercises come back here a few days later.</p></div>`;
   const html = `${head}<div class="card row warmstate"><span data-warm-streak>${esc(streakText(d))}</span><span data-warm-done>${d.done ? pill("done", "Done for today") : ""}</span></div>
@@ -38,6 +39,7 @@ async function selfStep(id: string, body: object, errorAt: HTMLElement | null) {
   if (error) { if (errorAt) errorAt.textContent = error; return; }
   const box = view.querySelector<HTMLElement>(`[data-self="${CSS.escape(id)}"]`);
   if (box) { box.innerHTML = selfCard(data.exercise); box.focus({ preventScroll: true }); }
+  if ("self" in body) hexAnswer(data.exercise.verdict === "correct");
   warmupProgress(data);
 }
 
@@ -64,7 +66,7 @@ export function warmupProgress(data: any) {
   if (done && data.done) done.innerHTML = pill("done", "Done for today");
 }
 
-/** The card on Today. Filled in after the page is up, so Today never waits for it. */
+/** The card on Progress. Filled in after the page is up, so Progress never waits for it. */
 export const warmupSlot = () => `<div data-warmup-card></div>`;
 export async function mountWarmupCard() {
   const box = view.querySelector<HTMLElement>("[data-warmup-card]");

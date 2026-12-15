@@ -6,8 +6,9 @@ import { chatClear, chatGap, chatSend, chatView } from "../../core/mentor/chat.t
 import { bossAnswer, bossBuild, bossStart, bossView } from "../../core/lessons/boss.ts";
 import { warmupAnswer, warmupView } from "../../core/domain/warmup.ts";
 import { exerciseActions } from "../../core/domain/answers.ts";
-import { loadCourse, loadLessons, stateOf } from "../../core/domain/course.ts";
+import { bonusLessons, loadCourse, loadLessons, stateOf } from "../../core/domain/course.ts";
 import { today } from "../../core/domain/dates.ts";
+import { dueBriefs } from "../../core/domain/review-brief.ts";
 import { publicView, status } from "../../core/domain/exercises.ts";
 import { actions, completeFinishedSessions } from "../../core/domain/progress.ts";
 import { workDraft, workHint, workSubmit, workView } from "../../core/lessons/work.ts";
@@ -31,7 +32,12 @@ async function state(s: Space): Promise<Json> {
     const st = stateOf(answers, e.id);
     return { session: l.session, id: e.id, title: e.title ?? "Exercise", type: e.type, status: status(e, st), attempts: st.attempts.length, hints: st.hints };
   }));
-  return { courseId: s.id, course, progress, today: today(), lessonExercises, bonus: bonusSummary(s, bonus, progress, answers) };
+  // Bonus labs are read only when a due gap came from one: most days none does.
+  const known = new Set(lessons.flatMap((l) => l.exercises.map((e) => e.id)));
+  const due = progress.gaps.filter((g: Json) => !g.resolved && (!g.reviewDue || g.reviewDue <= today()));
+  const source = due.some((g: Json) => g.source && !known.has(g.source)) ? [...lessons, ...(await bonusLessons(s))] : lessons;
+  const reviewBriefs = dueBriefs(progress, source, answers, today());
+  return { courseId: s.id, course, progress, today: today(), lessonExercises, reviewBriefs, bonus: bonusSummary(s, bonus, progress, answers) };
 }
 
 export const courseState = state;

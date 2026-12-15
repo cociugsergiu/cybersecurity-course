@@ -101,6 +101,6 @@ async function bringIn(parsed: unknown): Promise<string | null> {
 export async function openCourse(id: string): Promise<string | null> {
   const error = await post("openCourse", { id });
   // A full reload: every part of the page, its remembered state and its look belong to one course.
-  if (!error) { location.hash = "#today"; location.reload(); }
+  if (!error) { location.hash = "#progress"; location.reload(); }
   return error;
 }
