@@ -92,6 +92,14 @@ Update `my/progress.json`. If it does not exist, ask the learner to run `npm sta
 - `exercises["ex-id"] = { "status": "todo" | "doing" | "done", "solution": "my/work/...", "grade": "...", "feedback": "..." }`
 - `portfolio`: add `{ "title": "...", "type": "tool" | "write-up" | "report", "phase": 1, "location": "...", "published": false }`
 
+The app keeps a few more things of its own. Read them for context; leave them to the app:
+- `warmup` and `bosses` in `my/progress.json`: the daily warm-up (days in a row) and the boss fights won per phase.
+- `my/fixes.json`: exercises corrected for this learner after they said the key was wrong and a checker agreed. A corrected exercise is marked in the lesson. If you think a correction is itself wrong, tell the learner rather than editing the file.
+- `my/chat.json`: the learner's conversation with the mentor chat in the app. Gaps it suggested carry `"source": "chat"`.
+- `my/boss.json`: the boss fights' maps and the current run. It holds the answers, so never show it to the learner.
+
+The app writes these files while it runs. Ask the learner to close any open answer first, and make your changes in one go, so the two of you do not overwrite each other.
+
 The learner's work goes under `my/work/<phase slug>/`.
 
 ## Rules that do not bend
