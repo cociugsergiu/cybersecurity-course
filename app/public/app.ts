@@ -348,7 +348,9 @@ function lessonBackground(id: string, justFinished = false) {
   const first = Boolean(slot?.plan?.lesson) && markOpened(id);
   if (!slot || !isDone(id)) {
     partyFor = "";
-    if (first) { fxToday(view, doneCount(), slots.length, CAT_HUE[slot!.phase.category] ?? 150, null, true); fxFadeOut(3000); }
+    // First visit: three seconds of the flashing background. Later visits: the plain grey one. Either way it fades out.
+    // No flag can be caught meanwhile: the first one is never placed sooner than 20 seconds in.
+    if (slot) { fxToday(view, doneCount(), slots.length, CAT_HUE[slot.phase.category] ?? 150, null, first); fxFadeOut(3000); }
     else fxStop();
     return;
   }
@@ -360,15 +362,14 @@ function lessonBackground(id: string, justFinished = false) {
   }
   partyFor = id;
 }
-// A bonus lab is read like a lesson: no flags and no everyday background. The first visit gets the three-second
-// welcome; once every exercise is finished, the flashing background of a finished lesson stays for good.
+// A bonus lab is read like a lesson: no flags, and the background fades out after three seconds (flashing on the
+// first visit, plain grey after that); once every exercise is finished, the flashing background stays for good.
 function bonusBackground(id: string, complete: boolean, justFinished = false) {
   const first = markOpened(id);
   const hue = CAT_HUE[currentCategory()] ?? 150;
-  if (complete || first) fxToday(view, doneCount(), slots.length, hue, null, true);
+  fxToday(view, doneCount(), slots.length, hue, null, complete || first);
   if (complete) { if (justFinished) fxBurst(); }
-  else if (first) fxFadeOut(3000);
-  else fxStop();
+  else fxFadeOut(3000); // the flashing welcome on a first visit, the plain grey background after that
 }
 let bonusComplete = false;
 
@@ -1350,7 +1351,9 @@ setNav(navPref(), false);
 function roadmapRain() {
   const phases = [...view.querySelectorAll<HTMLElement>("article.phase")];
   if (!phases.length) return;
-  const passed = phases.filter((p) => p.getBoundingClientRect().top < innerHeight / 2).length;
+  // The last phase may never reach the middle of the window, so the end of the page counts as all of them passed.
+  const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  const passed = atEnd ? phases.length : phases.filter((p) => p.getBoundingClientRect().top < innerHeight / 2).length;
   fxPageRain(passed / phases.length);
 }
 window.addEventListener("scroll", () => { if (shownSection === "roadmap") roadmapRain(); }, { passive: true });
