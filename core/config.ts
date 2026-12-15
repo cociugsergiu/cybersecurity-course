@@ -61,6 +61,8 @@ export const config = {
   warmup: {
     enabled: true,
     size: 5,
+    /** Written exercises added on top, checked by the learner against the model points: no AI, so no cost. */
+    written: 1,
     /** An exercise comes back in a warm-up no sooner than this many days after the last time. */
     restDays: 3,
   },

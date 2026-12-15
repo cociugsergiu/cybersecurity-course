@@ -1,9 +1,11 @@
 // The daily warm-up: a handful of earlier exercises, asked again. Answers here never change the lesson's own record.
-import { get } from "../app/api.js";
+import { call, get } from "../app/api.js";
 import type { Screen } from "../app/screen.js";
 import { openLesson } from "../app/open-lesson.js";
 import { view } from "../app/view.js";
 import { desc, esc, pill } from "../components/html.js";
+import { inline, markdown } from "../components/markdown.js";
+import { micButton } from "../components/speech.js";
 import { pageHead } from "../components/page-head.js";
 
 const streakText = (d: any) => d.streak ? `${d.streak} day${d.streak === 1 ? "" : "s"} in a row${d.best > d.streak ? ` · best ${d.best}` : ""}` : d.best ? `Best run: ${d.best} days` : "Start a run today";
@@ -14,9 +16,46 @@ export async function viewWarmup(): Promise<Screen> {
   if (!d) return `${head}<p class="muted">The warm-up is not available.</p>`;
   if (!d.ids.length) return `${head}<div class="card"><h2>Nothing to warm up yet</h2><p class="muted">Finish a lesson first. Its exercises come back here a few days later.</p></div>`;
   const html = `${head}<div class="card row warmstate"><span data-warm-streak>${esc(streakText(d))}</span><span data-warm-done>${d.done ? pill("done", "Done for today") : ""}</span></div>
-    <div class="stack warmup">${d.exercises.map((e: any) => `<div class="ex card" id="ex-${esc(e.id)}" tabindex="-1" aria-live="polite"></div>`).join("")}</div>`;
-  return { html, mounted: () => openLesson({ session: "warmup", exercises: d.exercises }) };
+    <div class="stack warmup">${d.exercises.map((e: any) => e.selfCheck ? `<div class="card selfcheck" data-self="${esc(e.id)}" tabindex="-1" aria-live="polite">${selfCard(e)}</div>` : `<div class="ex card" id="ex-${esc(e.id)}" tabindex="-1" aria-live="polite"></div>`).join("")}</div>`;
+  return { html, mounted: () => openLesson({ session: "warmup", exercises: d.exercises.filter((e: any) => !e.selfCheck) }) };
 }
+
+/** A written exercise: write from memory, then compare with the model points and say honestly whether you had them. */
+function selfCard(e: any): string {
+  const head = `<p class="label">Check it yourself · from an earlier lesson</p><h3>${esc(e.title)}</h3><div class="prompt">${markdown(e.prompt)}</div>`;
+  if (!e.reference) return `${head}<form data-form="warmself" data-ex="${esc(e.id)}" class="stack">
+      <textarea name="answer" rows="4" required placeholder="Answer from memory, in a few sentences" aria-label="Your answer to ${esc(e.title)}"></textarea>
+      <div class="row"><button type="submit">Show the model points</button>${micButton()}<span class="error" role="alert"></span></div></form>`;
+  const ref = e.reference;
+  const model = `<div class="reference"><p class="label">What a good answer covers</p><ul>${ref.points.map((p: string) => `<li>${inline(p)}</li>`).join("")}</ul>${ref.say?.length ? `<p class="label">Model sentences</p><ul>${ref.say.map((p: string) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}${ref.explanation ? `<p class="muted">${inline(ref.explanation)}</p>` : ""}</div>`;
+  const mine = `<div class="locked"><p class="label">Your answer</p><p class="pre">${esc(e.text)}</p></div>`;
+  if (e.verdict === "self") return `${head}${mine}${model}<div class="row" role="group" aria-label="Did you have it?"><span>Did you cover these?</span><button type="button" data-warm-self="right" data-ex="${esc(e.id)}">I had it</button><button type="button" class="quiet" data-warm-self="wrong" data-ex="${esc(e.id)}">Not yet</button><span class="error" role="alert"></span></div>`;
+  return `${head}${mine}${model}<p>${e.verdict === "correct" ? pill("done", "You had it") : pill("warn", "Not yet: it comes back")}</p>`;
+}
+
+async function selfStep(id: string, body: object, errorAt: HTMLElement | null) {
+  const { data, error } = await call("warmupAnswer", { exercise: id, ...body });
+  if (error) { if (errorAt) errorAt.textContent = error; return; }
+  const box = view.querySelector<HTMLElement>(`[data-self="${CSS.escape(id)}"]`);
+  if (box) { box.innerHTML = selfCard(data.exercise); box.focus({ preventScroll: true }); }
+  warmupProgress(data);
+}
+
+/** The write step. Returns true when it took the form. */
+export async function warmupSubmit(form: HTMLFormElement): Promise<boolean> {
+  if (form.dataset.form !== "warmself") return false;
+  const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  button.disabled = true;
+  await selfStep(form.dataset.ex!, { answer: String(new FormData(form).get("answer") ?? "") }, form.querySelector(".error"));
+  button.disabled = false;
+  return true;
+}
+document.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-warm-self]");
+  if (!b) return;
+  b.disabled = true;
+  selfStep(b.dataset.ex!, { self: b.dataset.warmSelf }, b.parentElement!.querySelector(".error"));
+});
 
 /** After an answer: the run so far, and a word once all of today's are answered. */
 export function warmupProgress(data: any) {
