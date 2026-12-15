@@ -5,6 +5,7 @@
   "description": "Local tracker for the cybersecurity course. Course content is in course/, personal progress in my/ (not shared).",
   "engines": { "node": ">=24" },
   "scripts": {
-    "start": "node app/server.ts"
+    "start": "node app/server.ts",
+    "test": "node --test tests/*.test.ts"
   }
 }
