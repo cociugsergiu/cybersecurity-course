@@ -1,8 +1,6 @@
-// The page's copy of the course and progress, and everything worked out from it.
-import { staleNotice } from "../components/stale-notice.js";
-import { showChat } from "../components/chat.js";
-import { budgetNotice } from "../components/budget-notice.js";
-import { get } from "./api.js";
+// The page's copy of the course and progress, and everything worked out from it. Plain data: nothing here touches the
+// page. What the page does when new data arrives (the chat, the notices, the menu) listens with onLoad (see main.ts).
+import { get, onProgress, useCourse } from "./api.js";
 import { useDrawer } from "./browser-store.js";
 
 export type State = { courseId: string | null; course: any; progress: any; today: string; lessonExercises: any[]; reviewBriefs?: Record<string, any>; bonus: any; app: any; serverCode?: string; diskCode?: string };
@@ -12,23 +10,31 @@ export let state: State;
 export let slots: Slot[] = [];
 export let courseId: string | null = null;
 
+// A reply that carries progress updates the page's copy.
+onProgress((progress) => { if (state) state.progress = progress; });
+
+const loaded: ((s: State) => void)[] = [];
+/** Runs after every load, once the data is ready. */
+export const onLoad = (fn: (s: State) => void) => { loaded.push(fn); };
+/** A server started before its code was last changed sends old-shaped data (or no fingerprint at all). */
+export const staleServer = () => Boolean(state?.course) && (!state.serverCode || state.serverCode !== state.diskCode);
+
 export async function load() {
   const fresh = await get("state");
   if (!fresh) throw new Error("Could not load the course data");
   state = fresh;
   courseId = state.courseId;
+  useCourse(courseId);
   useDrawer(courseId);
-  showChat();
-  budgetNotice(state.app?.budget);
-  // Optional parts switched off in core/config.ts lose their menu link.
-  const on = state.app?.features ?? {};
-  document.querySelectorAll<HTMLElement>("nav [data-feature]").forEach((a) => { a.hidden = on[a.dataset.feature!] === false; });
+  normalize();
+  for (const fn of loaded) fn(state);
+}
+
+function normalize() {
   if (!state.course) { slots = []; return; } // nothing to study yet: only the screens that make a course work
-  // A server started before its code was last changed sends old-shaped data (or no fingerprint at all).
-  // Fill the gaps so nothing breaks, and say once, plainly, that it needs a restart.
+  // Old-shaped data from a server that needs a restart: fill the gaps so nothing breaks (staleServer() says so).
   const flags = Number(state.progress?.flagsFound) || 0;
   state.bonus ??= { perLab: 20, unlocked: Math.floor(flags / 20), labs: [], generating: false, missing: true };
-  staleNotice(!state.serverCode || state.serverCode !== state.diskCode);
   // course.json is shared between learners, so nothing from it is trusted as markup. Numbers are forced to numbers here;
   // every text field goes through esc() where it is used.
   state.course.sessionHours = Number(state.course.sessionHours) || 2.5;

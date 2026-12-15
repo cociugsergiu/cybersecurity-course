@@ -39,9 +39,13 @@ export type Ai = { ask(a: Ask): Promise<Reply>; status(): Promise<AiStatus> };
 /** A failure worth explaining. kind lets the app tell "fix your key" from "try again". */
 export class AiError extends Error {
   kind: "setup" | "busy" | "network" | "reply" | "declined" | "stopped" | "budget";
-  constructor(kind: AiError["kind"], message: string) { super(message); this.kind = kind; }
+  /** What the failed request still used, and is billed for: a cut-off, refused or unreadable reply costs as much as a good one. */
+  usage?: Usage;
+  constructor(kind: AiError["kind"], message: string, usage?: Usage) { super(message); this.kind = kind; if (usage) this.usage = usage; }
 }
 
+/** Whether a request used anything worth counting. */
+export const used = (u: Usage | undefined): u is Usage => Boolean(u && (u.input || u.output || u.searches || u.cost));
 export const noUsage = (): Usage => ({ input: 0, output: 0, searches: 0, cost: 0 });
 /** Which model a request goes to: the strong one, or the fast one for light work (see config.ai.tier). */
 export type ModelFor = (purpose: Purpose) => string;

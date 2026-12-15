@@ -1,19 +1,28 @@
 /* Hex, the mentor (components/hex.ts): a puppet of cut-out parts in one SVG. Every pose has its own loop here; lengths
    are in the artwork's own units, so the movement scales with him. Changing from pose to pose is done in the script.
    Sizes: s his face beside a reply, l in the chat header, xl greeting an empty chat, go the corner launcher. */
-.hex{--hex-size:96px;--hex-look-x:0px;--hex-look-y:0px;--hex-gold:#ffb92e;--hex-cyan:#22d3f5;
+.hex{--hex-size:96px;--hex-look-x:0px;--hex-look-y:0px; /* his colors: --hex-* in tokens.css */
   display:inline-block;flex:none;width:var(--hex-size);height:var(--hex-size);line-height:0;vertical-align:middle;user-select:none;pointer-events:none}
 .hex svg{width:100%;height:100%;overflow:visible}
-.hex-s{--hex-size:40px} .hex-l{--hex-size:84px} .hex-xl{--hex-size:220px} .hex-go{--hex-size:132px}
-@media (max-width:600px){.hex-go{--hex-size:92px}.hex-xl{--hex-size:180px}
-  body:has(.chattoggle:not([hidden])) :is(#budget,#stale){bottom:122px}} /* notices sit above him, not under him */
+/* --hex-launcher: how tall the corner launcher is, for anything that has to sit above it (the notices, notice.css).
+   Smaller on a phone, so he leaves room for the page and the notices. */
+:root{--hex-launcher:132px}
+@media (max-width:760px){:root{--hex-launcher:84px}}
+@media (max-width:600px){:root{--hex-launcher:72px}}
+.hex-s{--hex-size:40px} .hex-l{--hex-size:84px} .hex-xl{--hex-size:220px} .hex-go{--hex-size:var(--hex-launcher)}
+@media (max-width:600px){.hex-xl{--hex-size:180px}}
+/* Notices sit above him, not under him, between 601 and 760px. Under 600px notice.css takes over: the restart notice
+   moves to the top there and the budget notice stacks on --hex-launcher, so this rule must not reach those widths
+   (a bottom here plus notice.css's top would stretch #stale over the whole page). */
+@media (min-width:601px) and (max-width:760px){
+  :where(body:has(.chattoggle:not([hidden]))) #budget,:where(body:has(.chattoggle:not([hidden]))) #stale{bottom:calc(var(--hex-launcher) + 28px)}}
 .hx-stage{transform-origin:260px 311px}
 .hx-shadow{fill:var(--ink);opacity:.14}
 
 /* The face: ASCII characters glowing on the visor. They lean toward the pointer. */
-.hx-char{fill:none;stroke:#a5f6ff;stroke-width:5.4;stroke-linejoin:miter}
-.hx-face{transform:translate(var(--hex-look-x),var(--hex-look-y));transition:transform .16s ease-out;filter:drop-shadow(0 0 5px rgba(34,190,255,.75))}
-.hx-cheek{fill:#19ecff}
+.hx-char{fill:none;stroke:var(--hex-char);stroke-width:5.4;stroke-linejoin:miter}
+.hx-face{transform:translate(var(--hex-look-x),var(--hex-look-y));transition:transform .16s ease-out;filter:drop-shadow(0 0 5px rgb(var(--hex-glow-rgb) / .75))}
+.hx-cheek{fill:var(--hex-cheek)}
 
 /* Around him. Ink follows the theme, so it shows on light and dark pages. */
 .hx-ink{stroke:var(--ink)}
@@ -21,12 +30,12 @@
 .hx-screen rect{fill:color-mix(in srgb,var(--hex-cyan) 24%,transparent);stroke:var(--hex-cyan);stroke-width:2.5}
 .hx-screen path{fill:none;stroke:color-mix(in srgb,var(--hex-cyan) 70%,var(--ink));stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .hx-bits .hx-char{stroke:var(--hex-cyan)}
-.hx-glow{fill:#b6fbff;opacity:0}
+.hx-glow{fill:var(--hex-glow);opacity:0}
 .hx-bulb path{fill:none;stroke:var(--hex-gold);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .hx-sleeve-line,.hx-sleeve,.hx-sleeve-shade{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.hx-sleeve-line{stroke:#05070d;stroke-width:35} .hx-sleeve{stroke:#fdb92f;stroke-width:27} .hx-sleeve-shade{stroke:#d9822a;stroke-width:8}
-.hx-cuff{fill:none;stroke:#141a2e;stroke-width:28}
-.hx-arm-far .hx-sleeve{stroke:#e79a26} .hx-arm-far .hx-sleeve-shade{stroke:#b9651d}
+.hx-sleeve-line{stroke:var(--hex-outline);stroke-width:35} .hx-sleeve{stroke:var(--hex-sleeve);stroke-width:27} .hx-sleeve-shade{stroke:var(--hex-sleeve-shade);stroke-width:8}
+.hx-cuff{fill:none;stroke:var(--hex-cuff);stroke-width:28}
+.hx-arm-far .hx-sleeve{stroke:var(--hex-sleeve-far)} .hx-arm-far .hx-sleeve-shade{stroke:var(--hex-sleeve-far-shade)}
 .hx-puff path{fill:var(--surface);stroke:var(--ink);stroke-width:4.5}
 .hx-vein path{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round}
 .hx-burst{opacity:0}
@@ -140,3 +149,5 @@ html[data-hex-still] .hx-z:first-child{opacity:1}
 .chattoggle:focus-visible{outline:none}
 .chattoggle:focus-visible .say{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.chattoggle .say,.hx-face{transition:none}.hx-z:first-child{opacity:1}}
+@media (max-width:760px){.chattoggle{right:12px;bottom:10px}.chattoggle .say{padding:6px 11px;font-size:13px;translate:0 -6px}
+  .chattoggle:hover .say,.chattoggle:focus-visible .say{translate:0 -8px}}

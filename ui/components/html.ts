@@ -14,6 +14,14 @@ export function list(items: string[]): string {
   return `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
 }
 
+/** A part of the path line at the top of a page, in words: "phase-2" reads "Phase 2", "session-4" "Session 4",
+ *  "lessons" "Lessons". Text that is already in words is left as it is. */
+export function crumbLabel(part: string): string {
+  const t = part.trim(), n = /^([a-z]+)-(\d+)$/.exec(t);
+  if (n) return `${n[1][0].toUpperCase()}${n[1].slice(1)} ${n[2]}`;
+  return /^[a-z]/.test(t) ? t[0].toUpperCase() + t.slice(1) : t;
+}
+
 export const desc = (text: string) => `<p class="muted">${esc(text)}</p>`;
 
 /** Positions and widths come from data attributes because inline styles are blocked. */

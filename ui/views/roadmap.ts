@@ -27,7 +27,7 @@ export function viewRoadmap(): string {
     from = b;
     const passed = state.progress.checkpointsPassed.includes(p.n);
     return `<article class="card phase ${st === "current" ? "current" : ""}" id="phase-${p.n}" data-cat="${p.cat}" data-pulse>
-      <div class="phead"><span class="pnum">PHASE ${p.n}</span><h3>${esc(p.name)}</h3>${pill(st, statusText[st] + (passed ? ", checkpoint passed" : ""), `phase-${p.n}`)}
+      <div class="phead"><span class="pnum">Phase ${p.n}</span><h2>${esc(p.name)}</h2>${pill(st, statusText[st] + (passed ? ", checkpoint passed" : ""), `phase-${p.n}`)}
         <span class="right">sessions ${a} to ${b} · <span data-ticker="phase-done-${p.n}">${phaseDone(p)} of ${p.sessions} done</span> · ${p.sessions * c.sessionHours} h</span></div>
       <p class="muted">${esc(p.why)}</p>
       <div class="cols">

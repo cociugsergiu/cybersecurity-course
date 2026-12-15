@@ -55,7 +55,8 @@ export const findButton = () => findWaiting()
 const TIP_HOSTS = ".has-ctip, nav a, .navtoggle";
 const tipShown = (host: HTMLElement) => {
   const tip = host.querySelector<HTMLElement>(":scope > .ctip");
-  return Boolean(tip) && getComputedStyle(tip!).visibility === "visible";
+  // Visible and drawn: on a phone the menu's tooltips are display:none while their style still says visible.
+  return Boolean(tip) && getComputedStyle(tip!).visibility === "visible" && tip!.getClientRects().length > 0;
 };
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;

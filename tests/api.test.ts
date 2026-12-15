@@ -53,7 +53,7 @@ test("written answers are assessed, and a prediction is locked first", async () 
   assert.equal((await answer("t-predict", "because")).data.exercise.status, "done");
 });
 
-test("a gap comes back after 7, 21 and 60 days and closes after four reviews", async () => {
+test("a gap comes back after 3, 7, 21 and 60 days and closes after four reviews", async () => {
   const { data } = await app.post("gapAdd", { topic: "thing" });
   const gap = data.progress.gaps.at(-1);
   assert.equal((await app.post("review", { gap: gap.id, self: "good" })).status, 409); // not due yet

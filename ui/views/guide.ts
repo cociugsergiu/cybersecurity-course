@@ -4,6 +4,7 @@ import { style } from "../app/theme.js";
 import { desc, esc } from "../components/html.js";
 import { icon } from "../components/icons.js";
 import { pageHead } from "../components/page-head.js";
+import { perLab } from "../components/rank.js";
 
 export function viewGuide(): string {
   const step = (n: number, ic: string, title: string, items: string[]) =>
@@ -87,7 +88,7 @@ export function viewGuide(): string {
       ${chip("shield", "<b>Rank.</b> Rises each time you finish a whole phase.")}
       ${chip("bolt", "<b>Streak.</b> Calendar weeks in a row with at least one logged session. A bonus, not a duty.")}
       ${chip("target", "<b>Radar.</b> One dot per open gap. Dots near the centre are due.")}
-      ${chip(style.icon, `<b>${esc(capital(finds()))}.</b> Now and then one appears in the page background. Click it before it fades. Every 20 unlock a short <a href="#bonus">bonus lab</a> on your past lessons and open gaps, with a true story from the history of ${esc(state.course.subject)} as the prize.`)}
+      ${chip(style.icon, `<b>${esc(capital(finds()))}.</b> Now and then one appears in the page background. Click it before it fades. Every ${perLab()} unlock a short <a href="#bonus">bonus lab</a> on your past lessons and open gaps, with a true story from the history of ${esc(state.course.subject)} as the prize.`)}
     </ul></div>
 
   <div class="card"><h2>Rules</h2>

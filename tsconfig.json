@@ -1,0 +1,25 @@
+{
+  // Type checking only: Node runs the .ts files directly (type stripping), nothing is built.
+  // Three configs, all run by `npm run typecheck`:
+  //   tsconfig.json        server/ and core/: Node only, no browser globals
+  //   ui/tsconfig.json     ui/: browser only, no Node globals
+  //   tests/tsconfig.json  tests/: Node, plus the browser types for the tests that load ui/ modules
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["esnext"],
+    "types": ["node"],
+    "typeRoots": ["./tools/typecheck/node_modules/@types"],
+    "noEmit": true,
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": false,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["server", "core", "tools/typecheck/run.ts"]
+}

@@ -1,7 +1,7 @@
 // What a review card shows before the learner writes, and what the assessor judges against: the question the gap came
 // from, the lesson it was in, and the points a complete answer covers. Both use this one brief, so the learner is never
 // checked against points they could not see.
-import type { Json } from "../types.ts";
+import type { Answers, Gap, Progress } from "../types.ts";
 import { stateOf, type LessonInfo } from "./course.ts";
 import { AI_TYPES, finished, status } from "./exercises.ts";
 
@@ -14,7 +14,7 @@ export type ReviewBrief = {
 };
 
 /** The brief for one gap. lessons may include bonus labs. */
-export function reviewBrief(gap: Json, lessons: LessonInfo[], answers: Json): ReviewBrief {
+export function reviewBrief(gap: Gap, lessons: LessonInfo[], answers: Answers): ReviewBrief {
   const topic = String(gap.topic ?? "");
   const lesson = lessons.find((l) => l.exercises.some((e) => e.id === gap.source));
   const ex = lesson?.exercises.find((e) => e.id === gap.source);
@@ -32,7 +32,7 @@ export function reviewBrief(gap: Json, lessons: LessonInfo[], answers: Json): Re
 }
 
 /** Briefs for the gaps that are due today, keyed by gap id, for the review cards. */
-export function dueBriefs(progress: Json, lessons: LessonInfo[], answers: Json, todayIs: string): Record<string, ReviewBrief> {
+export function dueBriefs(progress: Progress, lessons: LessonInfo[], answers: Answers, todayIs: string): Record<string, ReviewBrief> {
   const out: Record<string, ReviewBrief> = {};
   for (const g of progress.gaps ?? []) {
     if (g.resolved || (g.reviewDue && g.reviewDue > todayIs)) continue;

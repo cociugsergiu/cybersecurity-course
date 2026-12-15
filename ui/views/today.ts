@@ -53,7 +53,7 @@ export function viewToday(): string {
       <label class="field">Quiz score<input type="number" name="quizScore" id="log-score" min="0" step="1" placeholder="optional"></label>
       <label class="field">Quiz out of<input type="number" name="quizTotal" id="log-total" min="1" step="1" placeholder="optional"></label>
       <label class="field wide">Notes<textarea name="notes" id="log-notes" placeholder="What was covered, what was hard"></textarea></label>
-      <div class="wide row"><button type="submit">Mark session complete</button><span class="error" role="alert"></span></div>
+      <div class="wide row"><button type="submit">Log session</button><span class="error" role="alert"></span></div>
     </form>
   </details>
   ${due.length > 3 ? `<p><a href="#gaps">All ${due.length} gaps due for review</a></p>` : ""}`;

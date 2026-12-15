@@ -1,14 +1,10 @@
-// The lesson or bonus lab on screen, and what happens when the learner answers in it.
+// The lesson or bonus lab on screen, and how its exercises are painted. What happens when the learner answers is in
+// exercise-submit.ts: it needs the screens (boss, warm-up, review), and they need this file, so it lives apart.
 import { esc } from "../components/html.js";
-import { AI_KINDS, orderSay, renderExercise, resultSay, sameControl } from "../components/exercise.js";
+import { orderSay, renderExercise, resultSay, sameControl } from "../components/exercise.js";
 import { hexAnswer } from "../components/hex-scene.js";
 import { scramble, typeOut } from "../components/motion.js";
-import { checkFinished } from "../views/lesson-finished.js";
-import { reviewResult } from "../components/review.js";
-import { warmupProgress } from "../views/warmup.js";
-import { bossAnswer } from "../views/boss.js";
-import { call } from "./api.js";
-import { refresh } from "./refresh.js";
+import { state } from "./state.js";
 import { view } from "./view.js";
 
 export type OpenLesson = { session: string; exercises: Map<string, any> };
@@ -32,6 +28,7 @@ export function paintExercise(v: any, focus = false, what: "answer" | "hint" = "
   const again = hadFocus ? sameControl(active!, active!.closest("li[data-key]")?.getAttribute("data-key") ?? null) : [];
   // Only the body is repainted. The status line beside it stays, so it is heard when it changes, and only it is heard.
   (box.querySelector<HTMLElement>(":scope > [data-ex-body]") ?? box).innerHTML = renderExercise(v);
+  markLanguage(box, v);
   say(box, resultSay(before, v));
   if (!focus) {
     // A result that arrives later must not drop focus to the page: back to the same field, or else to the exercise.
@@ -54,22 +51,27 @@ export function paintExercise(v: any, focus = false, what: "answer" | "hint" = "
   else if (verdict === "partly" || verdict === "incorrect") { box.classList.add("flash-miss"); hexAnswer(false); }
 }
 
-const box = (id: string) => document.getElementById("ex-" + id);
+export const exerciseBox = (id: string) => document.getElementById("ex-" + id);
+
+/** The language spoken answers are in (a BCP 47 tag from course.json), or null when the course has none. */
+export const speechLang = (): string | null => {
+  const l = state?.course?.speech?.lang;
+  return typeof l === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/.test(l) ? l : null;
+};
+// A spoken answer is in the course's speech language, not the app's: its field and the answers given before say so,
+// so a screen reader reads them with the right voice (WCAG 3.1.2).
+function markLanguage(box: HTMLElement, v: any) {
+  const lang = speechLang();
+  if (!lang || v.type !== "speak") return;
+  box.querySelectorAll<HTMLElement>("textarea[name=answer], .attempt .pre").forEach((el) => (el.lang = lang));
+}
 
 // Cleared first and filled a moment later, so the same words are heard again when they repeat.
-function say(box: HTMLElement, text: string) {
+export function say(box: HTMLElement, text: string) {
   const line = box.querySelector<HTMLElement>(":scope > [data-ex-say]");
   if (!line || !text) return;
   line.textContent = "";
   setTimeout(() => (line.textContent = text), 50);
-}
-
-// A wait on the AI: the button says it, and so does the exercise's status line, since a changed button label is not
-// reliably read aloud. The result replaces it in the same line.
-function busy(button: HTMLButtonElement, text: string) {
-  button.textContent = text;
-  const card = button.closest<HTMLElement>(".ex");
-  if (card) say(card, text);
 }
 
 // Ordering exercises: after the ↑/↓ handler in events.ts has moved the item, say where it is now. The capture listener
@@ -111,70 +113,5 @@ export function hydrateLesson(data: any) {
   });
 }
 
-const timers = new Map<string, number>();
-export function debounce(key: string, fn: () => void) {
-  clearTimeout(timers.get(key));
-  timers.set(key, setTimeout(fn, 700) as unknown as number);
-}
-
-function collect(form: HTMLFormElement, type: string): unknown {
-  const fd = new FormData(form);
-  switch (type) {
-    case "number": return fd.get("answer") === "" ? null : Number(fd.get("answer"));
-    case "choice": return fd.getAll("pick").map(Number);
-    case "classify": return [...form.querySelectorAll<HTMLSelectElement>("select[data-item]")].map((s) => s.value);
-    case "order": return [...form.querySelectorAll<HTMLElement>("li[data-key]")].map((li) => li.dataset.key);
-    case "bug": return fd.get("line") ? Number(fd.get("line")) : null;
-    default: return String(fd.get("answer") ?? "");
-  }
-}
-
-// Handles the forms added by the exercise system. Returns true when it took the event.
-export async function exerciseSubmit(form: HTMLFormElement): Promise<boolean> {
-  const kind = form.dataset.form;
-  if (!["answer", "predict", "review", "hours", "dispute"].includes(kind || "")) return false;
-  const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
-  const errorBox = form.querySelector<HTMLElement>(".error")!;
-  const fd = new FormData(form);
-  const original = button.textContent;
-  clearTimeout(timers.get("d" + form.dataset.ex)); // a draft save still waiting must not land after the answer
-  button.disabled = true;
-  errorBox.textContent = "";
-  let out: { data: any; error: string | null };
-  if (kind === "predict") {
-    out = await call("answer", { exercise: form.dataset.ex, prediction: String(fd.get("prediction") ?? "") });
-  } else if (kind === "answer") {
-    if (AI_KINDS.includes(form.dataset.type || "")) busy(button, "Assessing… this can take a few seconds");
-    const answer = collect(form, form.dataset.type || "");
-    if (lesson?.session.startsWith("boss:")) { // a fight: the answer moves the story on, nothing else is recorded
-      const error = await bossAnswer(answer);
-      if (!error) return true;
-      out = { data: null, error };
-    } else if (lesson?.session === "warmup") { // the warm-up keeps its own record, apart from the lesson's
-      out = await call("warmupAnswer", { exercise: form.dataset.ex, answer });
-      if (!out.error) { paintExercise(out.data.exercise, true); warmupProgress(out.data); return true; }
-    } else out = await call("answer", { exercise: form.dataset.ex, answer, confidence: fd.get("confidence") });
-  } else if (kind === "dispute") {
-    busy(button, "Checking… this can take a minute");
-    out = await call("dispute", { exercise: form.dataset.ex, objection: String(fd.get("objection") ?? "") });
-    if (!out.error) { paintExercise(out.data.exercise, true); box(out.data.exercise.id)?.querySelector(".dispute:last-of-type")?.scrollIntoView({ block: "nearest" }); checkFinished(); return true; }
-  } else if (kind === "review") {
-    button.textContent = "Assessing…";
-    out = await call("review", { gap: form.dataset.review, answer: String(fd.get("answer") ?? "") });
-    if (out.data) return reviewResult(form, out.data), true;
-    button.textContent = original;
-  } else {
-    out = await call("hours", { session: form.dataset.session, hours: Number(fd.get("hours")) });
-    if (!out.error) { await refresh(); return true; }
-  }
-  if (out.error) {
-    form.closest(".ex")?.querySelector(":scope > [data-ex-say]")?.replaceChildren(); // the wait is over; the error box says why
-    errorBox.textContent = out.error;
-    button.disabled = false;
-    button.textContent = original;
-  } else if (out.data.exercise) {
-    paintExercise(out.data.exercise, true);
-    checkFinished();
-  }
-  return true;
-}
+// Fields that save as you type live in autosave.ts; they are offered from here too, where the lesson is.
+export { autosave, cancelSave, debounce } from "./autosave.js";

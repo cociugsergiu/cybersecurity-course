@@ -5,12 +5,12 @@ import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
 import { locked } from "../storage/files.ts";
 import { loadAnswers, loadProgress, saveAnswers, saveProgress, type Space } from "../storage/space.ts";
-import type { Json } from "../types.ts";
+import type { Attempt, Gap, Json, Progress } from "../types.ts";
 import { text } from "../validate.ts";
 import { bonusLessons, loadCourse, loadLessons, stateOf, validSessionIds } from "./course.ts";
-import { day, today } from "./dates.ts";
-import { AI_TYPES, check, cleanAnswer, currentQuestion, finished, hintsOpen, publicView, status, type ExState } from "./exercises.ts";
-import { completeFinishedSessions, noteGap, REVIEW_STEPS } from "./progress.ts";
+import { today } from "./dates.ts";
+import { AI_TYPES, check, cleanAnswer, currentQuestion, finished, hintsOpen, NO_CONFIDENCE, publicView, status, type ExState } from "./exercises.ts";
+import { advanceReview, completeFinishedSessions, noteGap } from "./progress.ts";
 import { reviewBrief } from "./review-brief.ts";
 
 export async function findExercise(s: Space, id: unknown) {
@@ -48,20 +48,20 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
 
     let answer: any;
     try { answer = cleanAnswer(ex, body.answer); } catch (err: any) { throw new AppError(400, err.message); }
-    const needsConfidence = !["flag", "output"].includes(ex.type);
+    const needsConfidence = !NO_CONFIDENCE.has(ex.type);
     const confidence = needsConfidence ? body.confidence : undefined;
     if (needsConfidence && !["low", "medium", "high"].includes(confidence)) throw new AppError(400, "Say how sure you are before sending");
     const sure = confidence === "high";
     const rubric: string[] = ex.rubric ?? [];
 
     // The files are loaded fresh inside the queue, after any slow assessment, so nothing saved meanwhile is lost.
-    const record = (seen: number | null, judge: (st: ExState, progress: Json) => Json) => locked(async () => {
+    const record = (seen: number | null, judge: (st: ExState, progress: Progress) => Omit<Attempt, "at">) => locked(async () => {
       const [progress, { answers, st }] = await Promise.all([loadProgress(s), read()]);
       mustBeOpen(st);
       if (seen != null && st.attempts.length !== seen) throw new AppError(409, "This exercise changed while your answer was being assessed. Send it again.");
       if (st.attempts.at(-1)?.verdict === "pending") st.attempts.pop(); // a resend replaces an unassessed answer
       const first = st.attempts.length === 0;
-      const attempt: Json = { at: new Date().toISOString(), question: currentQuestion(ex, st), answer, confidence, ...judge(st, progress) };
+      const attempt: Attempt = { at: new Date().toISOString(), question: currentQuestion(ex, st), answer, confidence, ...judge(st, progress) };
       if (attempt.verdict === "correct" && first && confidence === "low") noteGap(progress, ex, "", "Right first time, but you said you were guessing. It comes back for review to make sure it was not luck.", false);
       st.attempts.push(attempt);
       st.draft = "";
@@ -77,7 +77,7 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
         const result = check(ex, answer);
         if (result.verdict === "incorrect") {
           const secondMiss = st.attempts.length >= 1;
-          const recall = !["output", "flag"].includes(ex.type); // a paste or a flag is found by doing the work, never handed over
+          const recall = !NO_CONFIDENCE.has(ex.type); // a paste or a flag is found by doing the work, never handed over
           if (recall && secondMiss) st.revealed = true; // show the solution; the gap brings the topic back later
           if (recall && (secondMiss || sure)) noteGap(progress, ex, "", secondMiss ? "Missed twice in an exercise." : "You were certain, and it was wrong.", sure);
         }
@@ -157,8 +157,8 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
 
   // Review card for a knowledge gap: explain it and be assessed, or compare with the reference and grade yourself.
   async review(s, body, ai) {
-    const dueGap = (progress: Json) => {
-      const gap = progress.gaps.find((g: Json) => g.id === body.gap && !g.resolved);
+    const dueGap = (progress: Progress): Gap => {
+      const gap = progress.gaps.find((g) => g.id === body.gap && !g.resolved);
       if (!gap) throw new AppError(404, "No such open gap");
       if (gap.reviewDue && gap.reviewDue > today()) throw new AppError(409, `This gap is not due for review until ${gap.reviewDue}`);
       return gap;
@@ -204,13 +204,7 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
     return locked(async () => {
       const progress = await loadProgress(s);
       const fresh = dueGap(progress); // checked again: a double click must not count as two reviews
-      if (verdict === "correct") {
-        fresh.streak = (fresh.streak ?? 0) + 1;
-        if (fresh.streak >= REVIEW_STEPS.length) fresh.resolved = today();
-        else fresh.reviewDue = day(REVIEW_STEPS[fresh.streak]);
-      } else {
-        Object.assign(fresh, { streak: 0, reviewDue: day(1) });
-      }
+      advanceReview(fresh, verdict === "correct");
       await saveProgress(s, progress);
       return { verdict, feedback, progress, resolved: Boolean(fresh.resolved), nextReview: fresh.reviewDue };
     });

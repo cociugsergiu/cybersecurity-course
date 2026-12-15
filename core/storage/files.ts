@@ -44,17 +44,37 @@ export async function readJson(file: string): Promise<Json | null> {
   }
 }
 
-/** Reads a file that should always exist, creating it on first use. */
-export async function loadJson(file: string, empty: () => Json): Promise<Json> {
-  const found = await readJson(file);
-  if (found) return { ...empty(), ...found };
-  const fresh = empty();
-  await saveJson(file, fresh);
-  return fresh;
+/** Reads a file that should always exist, with empty() filling in what is missing. A missing file is not created:
+ *  reading never writes, so looking at a page changes nothing on disk. The first save creates it. */
+export async function loadJson<T extends object>(file: string, empty: () => T): Promise<T> {
+  const found = await readJson(file), fresh = empty();
+  if (found === null) return fresh;
+  // A hand-edited file of the wrong shape is refused with its name, rather than failing somewhere later or being
+  // replaced by an empty one on the next save.
+  const kind = (v: unknown) => (Array.isArray(v) ? "list" : v && typeof v === "object" ? "object" : "value");
+  const name = `${path.basename(path.dirname(file))}/${path.basename(file)}`;
+  if (kind(found) !== "object") throw new AppError(500, `${name} must hold a JSON object. Fix it by hand or restore it from a backup.`);
+  const out: Json = { ...fresh, ...found };
+  for (const [key, value] of Object.entries(fresh)) {
+    if (kind(value) === "value") continue;
+    if (found[key] === null) out[key] = value; // null for a list or object counts as empty
+    else if (found[key] !== undefined && kind(found[key]) !== kind(value)) throw new AppError(500, `In ${name}, "${key}" must be ${kind(value) === "list" ? "a list" : "an object"}. Fix it by hand or restore it from a backup.`);
+  }
+  return out as T; // the top-level lists and objects are checked above; what is inside them is trusted as T says
 }
 
 // Every read-change-write runs through this queue, one at a time.
 // Without it, two requests that overlap each load the old file and the second save erases the first.
+//
+// What it does and does not cover:
+// - There is one queue for the whole app, not one per course or file. Changes are small and fast, so this is simple
+//   and safe; anything slow (an AI call) must happen before locked(), never inside it.
+// - locked() must not be called inside another locked(): the inner one waits for the outer, which waits for it.
+// - Only files read through readJson (and so loadJson and the load* helpers) are checked for edits made meanwhile.
+//   Files read with readFile directly (course.json, lesson Markdown, profile.md, the task of a work session, the
+//   library's short descriptions) are not: the app never writes those inside a change, so a change cannot overwrite
+//   an edit to them. Anything that is read and then saved inside locked() must go through readJson.
+// - Writes outside locked() (a lesson file, a plan draft, a new course being built) go to files no change reads.
 let queue: Promise<unknown> = Promise.resolve();
 // A file changed by someone else between reading and saving starts the change over, up to three times.
 export function locked<T>(fn: () => Promise<T>): Promise<T> {

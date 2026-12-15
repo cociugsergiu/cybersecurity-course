@@ -2,7 +2,7 @@
 import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
 import { uniqueId } from "../storage/files.ts";
-import type { Json } from "../types.ts";
+import type { Answers, Course, Gap, Json, Progress, SessionLog } from "../types.ts";
 import { num, realDate, text } from "../validate.ts";
 import { stateOf, validSessionIds, type LessonInfo } from "./course.ts";
 import { day, today } from "./dates.ts";
@@ -12,7 +12,7 @@ import { finished, status, type Exercise } from "./exercises.ts";
  * An Understand session is complete once every exercise in its lesson is finished.
  * Build, Break and checkpoint sessions are closed by the mentor, who reviews work the app cannot see.
  */
-export function completeFinishedSessions(course: Json, lessons: LessonInfo[], progress: Json, answers: Json): boolean {
+export function completeFinishedSessions(course: Course, lessons: LessonInfo[], progress: Progress, answers: Answers): boolean {
   let changed = false;
   for (const l of lessons) {
     if (l.kind !== "understand" || l.checkpoint || !l.exercises.length) continue;
@@ -27,15 +27,23 @@ export function completeFinishedSessions(course: Json, lessons: LessonInfo[], pr
 
 // Spaced review: a gap comes back after 3 days, then 7, 21 and 60. Four correct reviews in a row close it.
 export const REVIEW_STEPS = config.review.steps;
-export const restartReview = (gap: Json) => Object.assign(gap, { streak: 0, reviewDue: day(REVIEW_STEPS[0]), resolved: null });
+type Restarted<G> = Omit<G, "streak" | "reviewDue" | "resolved"> & { streak: number; reviewDue: string; resolved: null };
+export const restartReview = <G extends Partial<Gap>>(gap: G): Restarted<G> => Object.assign(gap, { streak: 0, reviewDue: day(REVIEW_STEPS[0]), resolved: null });
+/** One review of a gap: right moves it to the next step (and closes it after the last), wrong brings it back tomorrow. */
+export function advanceReview(gap: Gap, right: boolean): Gap {
+  if (!right) return Object.assign(gap, { streak: 0, reviewDue: day(1) });
+  gap.streak = (Number(gap.streak) || 0) + 1;
+  if (gap.streak >= REVIEW_STEPS.length) gap.resolved = today();
+  else gap.reviewDue = day(REVIEW_STEPS[gap.streak]);
+  return gap;
+}
 
-export function noteGap(progress: Json, ex: Exercise, topic: string, notes: string, confident: boolean) {
+export function noteGap(progress: Progress, ex: Exercise, topic: string, notes: string, confident: boolean) {
   const id = "g-" + ex.id;
-  const existing = progress.gaps.find((g: Json) => g.id === id);
+  const existing = progress.gaps.find((g) => g.id === id);
   if (existing) {
     const due = existing.resolved ? "" : existing.reviewDue; // an open gap keeps an earlier due date
-    restartReview(existing);
-    if (due && due < existing.reviewDue) existing.reviewDue = due;
+    if (due && due < restartReview(existing).reviewDue) existing.reviewDue = due;
     Object.assign(existing, { notes: notes || existing.notes, priority: Boolean(existing.priority || confident) });
     return;
   }
@@ -43,19 +51,19 @@ export function noteGap(progress: Json, ex: Exercise, topic: string, notes: stri
 }
 
 /** What has been studied: finished or started lessons, with the topics their exercises tested. */
-export const studiedSoFar = (lessons: LessonInfo[], progress: Json, answers: Json) =>
+export const studiedSoFar = (lessons: LessonInfo[], progress: Progress, answers: Answers) =>
   lessons.filter((l) => Object.hasOwn(progress.sessions, l.session) || l.exercises.some((e) => stateOf(answers, e.id).attempts.length))
     .map((l) => ({ title: l.title, topics: l.exercises.map((e) => String(e.topic ?? e.title ?? "")).filter(Boolean).slice(0, 12) }));
 
 /** Open gaps, most important first. learner marks a topic the learner typed, which is untrusted text. */
-export const openGaps = (progress: Json) =>
-  progress.gaps.filter((g: Json) => !g.resolved)
-    .sort((a: Json, b: Json) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)) || String(a.reviewDue).localeCompare(String(b.reviewDue)))
-    .slice(0, 8).map((g: Json) => ({ topic: String(g.topic).slice(0, 200), learner: g.source === "self" }));
+export const openGaps = (progress: Progress) =>
+  progress.gaps.filter((g) => !g.resolved)
+    .sort((a, b) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)) || String(a.reviewDue).localeCompare(String(b.reviewDue)))
+    .slice(0, 8).map((g) => ({ topic: String(g.topic).slice(0, 200), learner: g.source === "self" }));
 
 // ---------- simple actions: change progress.json and return it ----------
 
-export const actions: Record<string, (body: Json, progress: Json, course: Json) => void> = {
+export const actions: Record<string, (body: Json, progress: Progress, course: Course) => void> = {
   task(body, progress, course) {
     const session = text(body.session, 20, "session");
     if (!validSessionIds(course).has(session)) throw new AppError(400, "Unknown session");
@@ -69,7 +77,7 @@ export const actions: Record<string, (body: Json, progress: Json, course: Json) 
   session(body, progress, course) {
     const session = text(body.session, 20, "session");
     if (!validSessionIds(course).has(session)) throw new AppError(400, "Unknown session");
-    const entry: Json = {
+    const entry: SessionLog = {
       date: body.date == null || body.date === "" ? today() : realDate(body.date),
       hours: num(body.hours, 0.25, 24, "hours"),
       notes: text(body.notes ?? "", 2000, "notes"),
@@ -108,7 +116,7 @@ export const actions: Record<string, (body: Json, progress: Json, course: Json) 
     progress.gaps.push(restartReview({ id: "g" + uniqueId(), topic, notes: text(body.notes ?? "", 2000, "notes"), noted: today(), source: "self" }));
   },
   gapResolve(body, progress) {
-    const gap = progress.gaps.find((g: Json) => g.id === body.id);
+    const gap = progress.gaps.find((g) => g.id === body.id);
     if (!gap) throw new AppError(404, "No such gap");
     if (body.resolved === false) restartReview(gap); else gap.resolved = today();
   },

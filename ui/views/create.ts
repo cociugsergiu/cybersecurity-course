@@ -51,7 +51,7 @@ export function viewCreateForm(): string {
 const planTable = (p: any) => {
   let n = 0;
   return p.phases.map((f: any) => { const from = n + 1; n += f.sessions; return `<details class="card phase" data-cat="${(Object.keys(p.categories).indexOf(f.category) % 6) + 1}">
-    <summary><span class="pnum">PHASE ${esc(f.n)}</span> ${esc(f.name)} <span class="muted">· sessions ${from} to ${n}</span></summary>
+    <summary><span class="pnum">Phase ${esc(f.n)}</span> ${esc(f.name)} <span class="muted">· sessions ${from} to ${n}</span></summary>
     <p class="muted">${esc(f.why)}</p><div class="cols">${["understand", "build", "break"].map((k) => `<div><p class="label">${esc(p.kinds[k].short)}</p>${list(f[k])}</div>`).join("")}<div><p class="label">Checkpoint</p><p>${esc(f.checkpoint)}</p></div></div></details>`; }).join("");
 };
 
@@ -64,7 +64,7 @@ function ready(d: any): string {
       <p>${p.phases.length} phases, ${total} sessions of about ${esc(p.sessionHours)} hours. At ${esc(p.defaultPace)} a week that is about ${weeks} weeks.</p>
       ${p.milestones.length ? `<ul>${p.milestones.map((m: any) => `<li>After session ${esc(m.afterSession)}: ${esc(m.text)}</li>`).join("")}</ul>` : ""}
       <p class="muted">Look: ${esc(capital(p.theme.style))}. You can stay with a slower or faster pace later; nothing has a date.</p>
-      <div class="row"><button type="button" data-draft-accept="${esc(d.id)}">Start this course</button><button type="button" class="quiet" data-draft-remove="${esc(d.id)}">Throw it away</button><span class="error" role="alert"></span></div></div>
+      <div class="row"><button type="button" data-draft-accept="${esc(d.id)}">Start this course</button><button type="button" class="quiet" data-draft-remove="${esc(d.id)}">Remove plan</button><span class="error" role="alert"></span></div></div>
     ${d.changes.map((c: any) => `<div class="card"><p class="label">You asked</p><p>${esc(c.request)}</p><p class="muted">${esc(c.answer)}</p></div>`).join("")}
     <div class="stack">${planTable(p)}</div>
     <form class="card" data-form="draftChange" novalidate data-draft-id="${esc(d.id)}"><h2>Something you would change?</h2>
@@ -89,7 +89,7 @@ function body(d: any): string {
     ${d.error ? `<p class="error">${esc(capital(d.error))}.</p>` : ""}
     <p class="muted">${running ? "You can leave this page or close the app. Finished steps are saved." : "Everything up to the marked steps is saved. Continuing does not repeat them."}</p>
     ${stepList(steps)}
-    <div class="row">${running ? `<button type="button" class="quiet" data-draft-stop="${esc(d.id)}">Stop</button>` : `<button type="button" data-draft-resume="${esc(d.id)}">Continue</button><button type="button" class="quiet" data-draft-remove="${esc(d.id)}">Throw it away</button>`}${error}</div></div>
+    <div class="row">${running ? `<button type="button" class="quiet" data-draft-stop="${esc(d.id)}">Stop</button>` : `<button type="button" data-draft-resume="${esc(d.id)}">Continue</button><button type="button" class="quiet" data-draft-remove="${esc(d.id)}">Remove plan</button>`}${error}</div></div>
     <div class="card"><p class="label">You wrote</p><p>${esc(d.about.goal)}</p><p class="muted">${esc([d.about.reason, d.about.level, d.about.target, d.about.approach].filter(Boolean).join(" · "))}</p></div>`;
 }
 
@@ -113,7 +113,7 @@ function follow(id: string, shown: string) {
 
 export async function draftAction(t: HTMLElement): Promise<string | null> {
   const { draftAccept, draftStop, draftResume, draftRemove } = t.dataset;
-  if (draftRemove && !confirm("Throw this plan away? It cannot be brought back.")) return null;
+  if (draftRemove && !confirm("Remove this plan? It cannot be brought back.")) return null;
   const [name, id] = draftAccept ? ["draftAccept", draftAccept] : draftStop ? ["draftStop", draftStop] : draftResume ? ["draftResume", draftResume] : ["draftRemove", draftRemove];
   const { error } = await call(name, { id });
   if (error) return error;

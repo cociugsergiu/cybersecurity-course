@@ -10,9 +10,21 @@ import "./effects/circuits.js";
 import { onRefresh } from "./app/refresh.js";
 import { redraw, showPage } from "./app/router.js";
 import { focusTitle } from "./app/view.js";
-import { mountChat } from "./components/chat.js";
+import { budgetNotice } from "./components/budget-notice.js";
+import { mountChat, showChat } from "./components/chat.js";
+import { staleNotice } from "./components/stale-notice.js";
+import { onLoad, staleServer } from "./app/state.js";
 
 onRefresh(redraw);
+// What the page shows whenever the course data is (re)loaded. state.ts only holds the data; the page reacts here.
+onLoad((s) => {
+  showChat();
+  budgetNotice(s.app?.budget);
+  // Optional parts switched off in core/config.ts lose their menu link.
+  const on = s.app?.features ?? {};
+  document.querySelectorAll<HTMLElement>("nav [data-feature]").forEach((a) => { a.hidden = on[a.dataset.feature!] === false; });
+  if (s.course) staleNotice(staleServer()); // said once, plainly: the server needs a restart
+});
 mountChat();
 void showPage(); // a failure shows itself in the page, with a way to try again
 

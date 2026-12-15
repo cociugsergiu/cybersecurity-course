@@ -3,7 +3,7 @@
 // Strength is between 0 and 1, or null when nothing was answered yet. The weights are in config.skills.
 import { config } from "../config.ts";
 import { loadAnswers, loadProgress, type Space } from "../storage/space.ts";
-import type { Json } from "../types.ts";
+import type { Attempt, ExState, Gap } from "../types.ts";
 import { loadCourse, loadLessons, stateOf, type LessonInfo } from "./course.ts";
 import { localDay, today } from "./dates.ts";
 import { status, type Exercise } from "./exercises.ts";
@@ -24,11 +24,11 @@ export function sameTopic(a: string, b: string): boolean {
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /** What one exercise says about its topic, and when the learner last got it right. */
-export function evidence(ex: Exercise, st: Json, warm: Json | undefined): { value: number; rightOn: string | null } | null {
-  const tried = st.attempts.filter((a: Json) => a.verdict !== "pending");
+export function evidence(ex: Exercise, st: ExState, warm: Attempt | undefined): { value: number; rightOn: string | null } | null {
+  const tried = st.attempts.filter((a) => a.verdict !== "pending");
   if (!tried.length) return null;
-  const s = status(ex, st as any);
-  const right = tried.findLast((a: Json) => a.verdict === "correct");
+  const s = status(ex, st);
+  const right = tried.findLast((a) => a.verdict === "correct");
   let value: number = s === "done" ? (tried[0].verdict === "correct" ? W.firstTry : W.laterRight) : s === "shown" ? W.shown : W.stillOpen;
   let rightOn: string | null = right?.at ? localDay(right.at) : null;
   if (warm?.verdict === "correct") { value = Math.max(value, W.laterRight); rightOn = [rightOn, localDay(warm.at)].filter(Boolean).sort().at(-1)!; }
@@ -36,7 +36,7 @@ export function evidence(ex: Exercise, st: Json, warm: Json | undefined): { valu
 }
 
 /** Strength of one topic from its exercises' evidence and the gaps opened on it. */
-export function strength(items: { value: number; rightOn: string | null }[], gaps: Json[], now = today()): number | null {
+export function strength(items: { value: number; rightOn: string | null }[], gaps: Gap[], now = today()): number | null {
   if (!items.length) return null;
   let v = items.reduce((a, b) => a + b.value, 0) / items.length;
   for (const g of gaps) v += g.resolved ? W.reviewStreak * 2 : -W.openGap + W.reviewStreak * (g.streak ?? 0);
@@ -48,25 +48,25 @@ export function strength(items: { value: number; rightOn: string | null }[], gap
   return Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
 }
 
-export async function skillMap(s: Space): Promise<Json> {
+export async function skillMap(s: Space) {
   const course = await loadCourse(s);
   const [lessons, answers, progress] = await Promise.all([loadLessons(s, course), loadAnswers(s), loadProgress(s)]);
-  const warm: Json = progress.warmup?.today?.answered ?? {};
+  const warm: Record<string, Attempt> = progress.warmup?.today?.answered ?? {};
   const bySession = new Map<string, LessonInfo>(lessons.map((l) => [l.session, l]));
-  const phases = course.phases.map((p: Json) => {
-    const topics = new Map<string, { topic: string; items: { value: number; rightOn: string | null }[]; exercises: number; gaps: Json[]; lessons: Map<string, string> }>();
+  const phases = course.phases.map((p) => {
+    const topics = new Map<string, { topic: string; items: { value: number; rightOn: string | null }[]; exercises: number; gaps: Gap[]; lessons: Map<string, string> }>();
     for (let k = 1; k <= p.sessions; k++) {
       const l = bySession.get(`${p.id}-s${k}`);
       for (const ex of l?.exercises ?? []) {
         const name = String(ex.topic || ex.title || "").slice(0, 120);
         if (!name) continue;
         const found = topics.get(key(name)) ?? [...topics.values()].find((x) => sameTopic(x.topic, name));
-        const t = found ?? { topic: name, items: [] as { value: number; rightOn: string | null }[], exercises: 0, gaps: [] as Json[], lessons: new Map<string, string>() };
+        const t = found ?? { topic: name, items: [] as { value: number; rightOn: string | null }[], exercises: 0, gaps: [] as Gap[], lessons: new Map<string, string>() };
         t.exercises++;
         t.lessons.set(l!.session, l!.title);
         const e = evidence(ex, stateOf(answers, ex.id), warm[ex.id]);
         if (e) t.items.push(e);
-        t.gaps.push(...progress.gaps.filter((g: Json) => g.source === ex.id));
+        t.gaps.push(...progress.gaps.filter((g) => g.source === ex.id));
         if (!found) topics.set(key(name), t);
         else if (name.length < t.topic.length) t.topic = name; // the shorter name reads better
       }

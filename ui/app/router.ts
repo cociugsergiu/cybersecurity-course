@@ -70,6 +70,7 @@ export async function render() {
   const turn = ++renders;
   const hash = here(), again = hash === shownHash; // the same page drawn again (a refresh), or a new one
   wear(state.course?.theme ?? null);
+  document.documentElement.lang = state.course?.lang || "en"; // the course's own language, so a screen reader picks the right voice (WCAG 3.1.1)
   readingLesson = null; // from here on, scrolling is the page being rebuilt, not the learner reading
   stopPolling();
   if (location.hash === "#today") history.replaceState(history.state, "", "#progress"); // the page was called Today before

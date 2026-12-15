@@ -7,7 +7,7 @@
 .pin.here span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .pin.here::after{background:var(--accent)}
 .bar{display:flex;gap:2px;height:40px}
-.seg{position:relative;display:grid;place-items:center;color:var(--seg-ink);font-family:var(--label-font);font-size:13px;border-radius:3px;min-width:0;text-decoration:none;overflow:hidden;background:var(--cat)}
+.seg{position:relative;display:grid;place-items:center;color:var(--seg-ink);font-family:var(--label-font);font-size:13px;border-radius:var(--r-xs);min-width:0;text-decoration:none;overflow:hidden;background:var(--cat)}
 .seg i{position:absolute;inset:0 auto 0 0;background:var(--seg-done)}
 .seg b{position:relative;font-weight:500}
 
@@ -17,13 +17,14 @@
 .ticks span:last-child{transform:translateX(-100%)}
 .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin:0;padding:0;list-style:none}
 .key li{display:flex;align-items:center;gap:8px}
-.sw{width:13px;height:13px;border-radius:3px;background:var(--cat)}
+.sw{width:13px;height:13px;border-radius:var(--r-xs);background:var(--cat)}
 
 .phase{border-top:3px solid var(--cat);scroll-margin-top:16px}
 .phase.current{box-shadow:0 0 0 2px var(--accent)}
 .phead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
 .phead .right{margin-left:auto;font-family:var(--label-font);font-size:13px;color:var(--muted)}
-.pnum{font-family:var(--label-font);font-size:13px;color:var(--cat)}
+.pnum{font-family:var(--label-font);font-size:13px;color:var(--cat);text-transform:uppercase;letter-spacing:.04em}
+.phead h2{font-size:16.5px}
 .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:16px 22px}
 @media (max-width:980px){.cols{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.cols{grid-template-columns:1fr}}

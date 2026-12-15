@@ -1,0 +1,10 @@
+{
+  "name": "course-studio-typecheck",
+  "private": true,
+  "type": "module",
+  "description": "Tooling for `npm run typecheck` only. The app itself has no dependencies; this folder is installed on demand and its node_modules is not shared.",
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.0.2"
+  }
+}

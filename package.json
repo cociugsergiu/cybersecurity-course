@@ -9,6 +9,8 @@
   "scripts": {
     "start": "node server/main.ts",
     "test": "node --test tests/*.test.ts",
+    "typecheck": "node tools/typecheck/run.ts",
+    "check": "npm test && npm run typecheck",
     "eval": "node tests/evals/run.ts"
   }
 }

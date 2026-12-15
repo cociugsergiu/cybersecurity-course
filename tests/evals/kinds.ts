@@ -1,7 +1,7 @@
 // What each kind of saved case runs. A kind takes the case's input and returns what the app's AI step produced.
 // To add a kind: add a function here and write cases with "kind" set to its name.
 import type { Ai } from "../../core/ai/engine.ts";
-import { assess } from "../../core/ai/assess.ts";
+import { assess, type AssessInput } from "../../core/ai/assess.ts";
 import { withDefaults } from "../../core/domain/pack.ts";
 import { judgeDispute } from "../../core/lessons/dispute.ts";
 import { reviewWork } from "../../core/lessons/work.ts";
@@ -16,7 +16,7 @@ export const kinds: Record<string, { purpose: string; run: (ai: Ai, input: Json)
   assess: {
     purpose: "assess",
     async run(ai, i) {
-      const { result, reason } = await assess(ai, { ...i, course: courseOf(i.course) });
+      const { result, reason } = await assess(ai, { ...(i as AssessInput), course: courseOf(i.course) });
       if (!result) throw new Error(`not assessed: ${reason}`);
       return result;
     },

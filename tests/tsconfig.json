@@ -1,0 +1,10 @@
+{
+  // Tests run in Node but some load ui/ modules with a fake document, so they see both sets of types.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "allowJs": true // tests/fixtures/replies.js, typed by what it holds
+  },
+  "include": ["."],
+  "exclude": ["fixtures", "evals/results"]
+}

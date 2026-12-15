@@ -1,0 +1,14 @@
+# Two spaces, LF line ends, UTF-8 and a final newline everywhere.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Two spaces at the end of a Markdown line are a line break.
+[*.md]
+trim_trailing_whitespace = false

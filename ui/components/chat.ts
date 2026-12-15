@@ -65,7 +65,7 @@ async function act(button: HTMLElement) {
   }
   if (a.kind === "log_lesson") {
     box.innerHTML = `<form class="row chatlog-hours" data-chat-log="${esc(m.id)}"><label class="field">Time spent, in hours<input type="number" name="hours" class="short" min="0.25" max="24" step="0.25" value="1" required></label>
-      <button type="submit">Log it</button><button type="button" class="quiet" data-chat-cancel="${esc(m.id)}">Cancel</button></form>`;
+      <button type="submit">Log session</button><button type="button" class="quiet" data-chat-cancel="${esc(m.id)}">Cancel</button></form>`;
     box.querySelector<HTMLInputElement>("input")!.focus();
   }
 }
@@ -85,6 +85,9 @@ async function logLesson(f: HTMLFormElement) {
     ? ` <a href="#lesson/${esc(next.id)}">Open the next lesson, “${esc(slotTitle(next))}”</a>`
     : ` <a href="#progress">Write the next lesson on Progress</a>`) : ""}`;
   speak("Logged as done.");
+  // The form is gone: focus goes to the next step, or to the note that says it is done.
+  const link = box.querySelector<HTMLElement>("a");
+  if (link) link.focus(); else { box.tabIndex = -1; box.focus(); }
 }
 
 function paint(messages: any[]) {
@@ -105,12 +108,16 @@ async function open() {
   else form.querySelector<HTMLElement>(".error")!.textContent = "The conversation could not be loaded. Is the tracker server still running?";
 }
 
-/** On a phone the panel covers the page, so the page behind it cannot be reached until the chat closes. */
+/** On a phone the panel covers the page: there it is a modal dialog, and nothing behind it can be reached until it
+ *  closes. On a wide screen it sits beside the page, which stays usable: there it is a side panel (complementary). */
 const covers = matchMedia("(max-width: 600px)");
 function holdFocus() {
   const on = !panel.hidden && covers.matches;
-  if (on) panel.setAttribute("aria-modal", "true"); else panel.removeAttribute("aria-modal");
-  document.querySelector(".shell")?.toggleAttribute("inert", on);
+  if (on) { panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); }
+  else { panel.removeAttribute("role"); panel.removeAttribute("aria-modal"); } // an <aside>: complementary
+  // Everything else on the page, the notices and the menu included, is out of reach while the dialog is open.
+  for (const el of document.body.children) if (el !== panel && !(el instanceof HTMLScriptElement)) el.toggleAttribute("inert", on);
+  if (on && !panel.contains(document.activeElement)) form.querySelector("textarea")!.focus();
 }
 covers.addEventListener("change", () => { if (panel) holdFocus(); });
 
@@ -145,8 +152,8 @@ export function mountChat() {
   if (document.querySelector(".chat")) return;
   document.body.insertAdjacentHTML("beforeend", `<button type="button" class="chattoggle" aria-expanded="false" aria-controls="chat" hidden>
       ${hexFace("go")}<span class="say">Ask Hex</span></button>
-    <aside class="chat" id="chat" role="dialog" aria-label="Chat with Hex, your mentor" hidden>
-      <header>${hexFace("l")}<h2>Hex<small>your mentor</small></h2><button type="button" class="quiet" data-chat-clear>Clear</button><button type="button" class="quiet close" data-chat-close aria-label="Close the chat">×</button></header>
+    <aside class="chat" id="chat" aria-label="Chat with Hex, your mentor" hidden>
+      <header>${hexFace("l")}<h2>Hex<small>your mentor</small></h2><button type="button" class="quiet" data-chat-clear>Clear chat</button><button type="button" class="quiet close" data-chat-close aria-label="Close the chat">×</button></header>
       <div class="chatlog" role="log" aria-live="off" aria-label="Conversation" tabindex="0"></div>
       <p class="sr" role="status" data-chat-say></p>
       <form class="stack"><textarea rows="3" maxlength="4000" placeholder="Ask a question. Enter sends, Shift+Enter adds a line." aria-label="Your message"></textarea>
@@ -172,9 +179,18 @@ export function mountChat() {
   panel.addEventListener("click", async (e) => {
     const t = e.target as HTMLElement;
     if (t.closest("[data-chat-close]")) close();
-    else if (t.closest("[data-chat-clear]")) { if (confirm("Clear this conversation? It cannot be brought back.")) { const { data } = await call("chatClear", {}); if (data) { paint(data.messages); form.querySelector("textarea")!.focus(); speak("The conversation is cleared."); } } }
+    else if (t.closest("[data-chat-clear]")) {
+      if (!confirm("Clear this conversation? It cannot be brought back.")) return;
+      const { data, error } = await call("chatClear", {});
+      if (data) { paint(data.messages); form.querySelector("textarea")!.focus(); speak("The conversation is cleared."); }
+      else form.querySelector<HTMLElement>(".error")!.textContent = error || "The conversation could not be cleared.";
+    }
     else if (t.closest("[data-chat-act]")) await act(t.closest<HTMLElement>("[data-chat-act]")!);
-    else if (t.closest("[data-chat-cancel]")) paint(shown);
+    else if (t.closest("[data-chat-cancel]")) { // back to the suggestion, with focus on it again
+      const id = t.closest<HTMLElement>("[data-chat-cancel]")!.dataset.chatCancel!;
+      paint(shown);
+      log.querySelector<HTMLElement>(`[data-chat-act="${CSS.escape(id)}"]`)?.focus();
+    }
     else if (t.closest("[data-chat-gap]")) { const { data, error } = await call("chatGap", { message: (t.closest("[data-chat-gap]") as HTMLElement).dataset.chatGap }); if (data) { paint(data.messages); form.querySelector("textarea")!.focus(); speak("Added to your knowledge gaps."); } else if (error) form.querySelector<HTMLElement>(".error")!.textContent = error; }
   });
 }

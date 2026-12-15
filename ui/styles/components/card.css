@@ -33,6 +33,16 @@ ol.steps li::marker{font-family:var(--label-font);color:var(--muted)}
 .card.excard:hover{border-color:var(--accent);box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 18%,transparent)}
 .excard > .gi{width:30px;height:30px}
 .excard .stack{gap:2px;flex:1}
+.excard h2{font-size:16.5px}
+/* A card whose heading holds its link or button (Lessons, Courses, the warm-up): the heading's control stretches over
+   the whole card, so the card is clicked anywhere, while only the heading is read as the link. */
+.card:has(.cardlink){position:relative}
+.cardlink{all:unset;color:inherit;cursor:pointer;font:inherit}
+.cardlink::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.cardlink:focus-visible{outline:none}
+.card:has(.cardlink:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.card:has(.cardlink:hover){border-color:var(--accent);box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 18%,transparent)}
+.card:has(.cardlink:hover) .go .gi{transform:translateX(3px)}
 .excard .go{display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;white-space:nowrap}
 .excard .go .gi{width:18px;height:18px;transition:transform .2s}
 .excard:hover .go .gi{transform:translateX(3px)}
@@ -48,9 +58,8 @@ ol.steps li::marker{font-family:var(--label-font);color:var(--muted)}
 a.tile{color:inherit;text-decoration:none}
 a.tile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 /* Hover on a card that is a link: the border lights up green, and thin circuit traces grow out of it and wind through
-   the gaps around the cards near it (ui/effects/circuits.ts). They sit behind the page, so they never cover text. */
-:root{--matrix:#3df58a;--matrix-rgb:61 245 138}
-@media (prefers-color-scheme: light){:root{--matrix:#10894a;--matrix-rgb:16 137 74}}
+   the gaps around the cards near it (ui/effects/circuits.ts). They sit behind the page, so they never cover text.
+   Their color is --matrix: green in Terminal, each other style has its own (tokens.css, themes/). */
 .tiles > a.tile{transition:border-color .2s ease,box-shadow .2s ease}
 .tiles > a.tile.lit,.tile.sessions.lit[data-level]{border-color:rgb(var(--matrix-rgb) / .7);box-shadow:0 0 14px rgb(var(--matrix-rgb) / .18)}
 .circuits{position:absolute;z-index:-1;pointer-events:none;overflow:visible;opacity:0;transition:opacity .15s ease-out;

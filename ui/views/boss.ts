@@ -7,7 +7,8 @@ import { aiReady } from "../app/state.js";
 import { view } from "../app/view.js";
 import { applyGeometry, desc, esc, pill } from "../components/html.js";
 import { exerciseSlot, inline } from "../components/markdown.js";
-import { busyLine, showBusy } from "./bonus.js";
+import { busyLine, waitClock } from "./bonus.js";
+import { cancellable } from "../app/wait.js";
 import { hexAnswer } from "../components/hex-scene.js";
 import { scramble, typeOut } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
@@ -44,7 +45,8 @@ function paint(d: any, fresh = false) {
   const end = box.querySelector<HTMLElement>(".bossend h2");
   if (end) { scramble(end); const at = end.getBoundingClientRect(); fxRipple(at.left + at.width / 2, at.top, d.state === "won" ? 150 : 35); }
   (box.querySelector<HTMLElement>(".bossstep, .bossend") ?? box).scrollIntoView({ block: "nearest" });
-  if (!fresh) box.querySelector<HTMLElement>(".bossstep, .bossend h2")?.focus({ preventScroll: true });
+  // After an answer or a build, focus moves to what came of it: the next step, the ending, or the button to start.
+  if (!fresh) box.querySelector<HTMLElement>(".bossstep, .bossend h2, [data-boss-start]")?.focus({ preventScroll: true });
 }
 
 /** One line for screen readers on what the last answer did. */
@@ -65,9 +67,9 @@ export async function viewBoss(phase: string): Promise<Screen> {
 }
 
 /** Called by the answer form while a fight is on screen. */
-export async function bossAnswer(answer: unknown): Promise<string | null> {
+export async function bossAnswer(answer: unknown, signal?: AbortSignal): Promise<string | null> {
   if (!current?.step) return "There is no fight going on";
-  const { data, error } = await call("bossAnswer", { phase: current.phase.id, step: current.step.id, answer });
+  const { data, error } = await call("bossAnswer", { phase: current.phase.id, step: current.step.id, answer }, signal);
   if (error) return error;
   paint(data);
   const last = data.log?.at(-1);
@@ -84,15 +86,13 @@ document.addEventListener("click", async (e) => {
   t.disabled = true; err.textContent = "";
   if (t.hasAttribute("data-boss-build")) {
     if (current.state !== "none" && !confirm("Replace this boss with a new one? That takes another AI request.")) { t.disabled = false; return; }
-    const steps = ["Reading the phase", "Finding your weak spots", "Drawing the map", "Hiding the answers"];
-    let i = 0;
-    const tick = () => showBusy(gen, `${steps[i++ % steps.length]}…`);
-    tick();
-    const timer = setInterval(tick, 4000);
-    const { data, error } = await call("bossBuild", { phase: current.phase.id });
-    clearInterval(timer);
-    showBusy(gen, "");
-    if (error) { err.textContent = error; t.disabled = false; return; }
+    const stop = waitClock(gen, "Building the boss… this usually takes a minute or two.");
+    const wait = cancellable(t);
+    const { data, error } = await call("bossBuild", { phase: current.phase.id }, wait.signal);
+    stop();
+    t.disabled = false;
+    wait.done();
+    if (error) { err.textContent = error; return; }
     paint(data);
   } else {
     const { data, error } = await call("bossStart", { phase: current.phase.id });

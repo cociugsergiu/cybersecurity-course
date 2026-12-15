@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Course Studio: a shield with a terminal prompt, on the Terminal style's accent blue. -->
+  <rect width="64" height="64" rx="14" fill="#2747c9"/>
+  <path d="M32 9 51 16v15c0 12-8 20-19 24-11-4-19-12-19-24V16z" fill="#ffffff"/>
+  <path d="m22 27 7 6-7 6" fill="none" stroke="#2747c9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33 41h10" fill="none" stroke="#10894a" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

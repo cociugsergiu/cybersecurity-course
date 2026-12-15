@@ -42,19 +42,23 @@ test("a dispute needs two attempts and a reason, never gives an open answer away
 });
 
 test("the next lesson is written ahead once, only while the open one has a lesson, and only when wanted", async () => {
-  const job = async () => { for (let i = 0; i < 200; i++) { const j = (await app.get("/api/lessonJob")).data; if (!j.running) return j; await new Promise((r) => setTimeout(r, 50)); } };
+  // Waits until the check that follows a request has decided and any job it started has finished. The server marks
+  // the check before it answers that request, so this never returns early, however fast or slow the machine is.
+  const settled = async () => {
+    for (let i = 0; i < 600; i++) { const j = (await app.get("/api/lessonJob")).data; if (!j.running && !j.checking) return j; await new Promise((r) => setTimeout(r, 25)); }
+    throw new Error("the lesson job did not settle");
+  };
   const written = async () => (await app.file("my/written/written.json").catch(() => ({ sessions: {} }))).sessions;
   await app.post("settings", { prepareAhead: false });
   await app.post("session", { session: "p0-s1", hours: 1 });
-  await new Promise((r) => setTimeout(r, 400));
-  assert.equal((await app.get("/api/lessonJob")).data.running, null); // switched off: nothing starts
+  assert.equal((await settled()).error, null); // switched off: nothing starts
   assert.deepEqual(Object.keys(await written()), []);
   await app.post("settings", { prepareAhead: true });
   await app.post("session", { session: "p0-s1", hours: 1 }); // p0-s2 is open and written, so p0-s3 is written ahead
-  assert.equal((await job())?.error, null);
+  assert.equal((await settled()).error, null);
   assert.deepEqual(Object.keys(await written()), ["p0-s3"]);
   await app.post("session", { session: "p0-s1", hours: 1 }); // nothing left to write ahead: no second job
-  assert.equal((await app.get("/api/lessonJob")).data.running, null);
+  assert.equal((await settled()).running, null);
   assert.deepEqual(Object.keys(await written()), ["p0-s3"]);
 });
 
@@ -93,7 +97,7 @@ test("a backup brings back the course with its progress; a shared course carries
 
 test("the warm-up asks finished exercises again, keeps its own record and counts days in a row", async () => {
   const { pickWarmup, warmupStreak } = await import("../core/domain/warmup.ts");
-  const ex = (id: string) => ({ id, type: "number" }) as any, st = (n: number, revealed = false, at = "2026-01-01") => ({ attempts: Array.from({ length: n }, () => ({ at })), revealed });
+  const ex = (id: string) => ({ id, type: "number" }) as any, st = (n: number, revealed = false, at = "2026-01-01") => ({ attempts: Array.from({ length: n }, () => ({ at })), revealed }) as any;
   // Missed or shown ones first, then the oldest; nothing seen in the last few days.
   assert.deepEqual(pickWarmup([{ ex: ex("a"), st: st(1) }, { ex: ex("b"), st: st(3) }, { ex: ex("c"), st: st(1, true) }, { ex: ex("d"), st: st(1) }], { d: "2026-03-09" }, "2026-03-10"), ["c", "b", "a"]);
   assert.equal(warmupStreak(["2026-03-08", "2026-03-09", "2026-03-10"], "2026-03-10"), 3);
@@ -146,7 +150,7 @@ test("the skill map scores topics from answers and gaps, and lets them fade when
   const { strength } = await import("../core/domain/skills.ts");
   assert.equal(strength([], []), null);
   assert.equal(strength([{ value: 1, rightOn: "2026-03-01" }], [], "2026-03-10"), 1);
-  assert.ok(strength([{ value: 1, rightOn: "2026-03-01" }], [{ resolved: null, streak: 0 }], "2026-03-10")! < 1); // an open gap counts against it
+  assert.ok(strength([{ value: 1, rightOn: "2026-03-01" }], [{ resolved: null, streak: 0 } as any], "2026-03-10")! < 1); // an open gap counts against it
   const faded = strength([{ value: 1, rightOn: "2025-01-01" }], [], "2026-03-10")!;
   assert.ok(faded < 1 && faded >= 0.6);
   assert.equal((await app.get("/api/skills")).status, 404); // switched off in config for now; the scoring stays
@@ -205,12 +209,12 @@ test("the mentor chat keeps each lesson's talk to itself and offers only next st
 
 test("a spoken answer is assessed as a transcript, and its model sentences show once it is done", async () => {
   const { withDefaults } = await import("../core/domain/pack.ts");
-  assert.equal(withDefaults({ speech: { lang: "es-ES" } }).speech.lang, "es-ES");
+  assert.equal(withDefaults({ speech: { lang: "es-ES" } }).speech?.lang, "es-ES");
   assert.equal(withDefaults({ speech: { lang: "<script>" } }).speech, null);
   const { exerciseSchema, bonusExercise } = await import("../core/ai/exercise-shape.ts");
   assert.ok(!exerciseSchema(false).properties.type.enum.includes("speak")); // only where the course has a speech language
   assert.ok(exerciseSchema(false, true).properties.type.enum.includes("speak"));
-  assert.deepEqual(bonusExercise({ type: "speak", title: "T", prompt: "P", rubric: ["r"], say: ["s"] }, "x")?.say, ["s"]);
+  assert.deepEqual((bonusExercise({ type: "speak", title: "T", prompt: "P", rubric: ["r"], say: ["s"] }, "x") as any)?.say, ["s"]);
   const before = (await app.get("/api/lesson?session=p0-s2")).data.exercises.find((e: any) => e.id === "t-speak");
   assert.equal(before.solution, undefined);
   const done = (await answer("t-speak", "hola, buenos días")).data.exercise;
@@ -279,7 +283,7 @@ test("leaked keys are spotted in text, but not values the question itself gives"
   const said: string[] = [];
   const ai: any = { ask: async (a: any) => { const d = { verdict: "key_stands", reason: "The key is right: the answer is 100 ms." }; said.push(a.check(d) ?? "ok"); return { data: d }; } };
   const ex = { id: "t", type: "number", title: "Count", prompt: "How many?", answer: 100 } as any;
-  const base = { course: { subject: "s", audience: "a", technical: false }, ex, lessonTitle: "L", lessonText: "", last: undefined, objection: "o" };
+  const base = { course: { subject: "s", audience: "a", technical: false } as any, ex, lessonTitle: "L", lessonText: "", last: undefined, objection: "o" };
   await judgeDispute(ai, { ...base, open: true });
   await judgeDispute(ai, { ...base, open: false });
   assert.match(said[0], /gives away/);
@@ -349,7 +353,7 @@ test("a change never overwrites an edit made to the same file meanwhile: it is d
 test("lessons are written ahead only for a learner who studied lately", async () => {
   const { studiedLately } = await import("../core/lessons/index.ts");
   const now = new Date(2026, 11, 15, 10);
-  assert.equal(studiedLately({ sessions: { a: { date: "2026-12-09" } } }, now), true);
-  assert.equal(studiedLately({ sessions: { a: { date: "2026-12-07" } } }, now), false);
+  assert.equal(studiedLately({ sessions: { a: { date: "2026-12-09" } } } as any, now), true);
+  assert.equal(studiedLately({ sessions: { a: { date: "2026-12-07" } } } as any, now), false);
   assert.equal(studiedLately({ sessions: {} }, now), false);
 });

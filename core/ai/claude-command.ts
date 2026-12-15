@@ -5,7 +5,7 @@ import { access, constants, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { config } from "../config.ts";
-import { AiError, type Ask, type Engine, type ModelFor } from "./engine.ts";
+import { AiError, type Ask, type Engine, type ModelFor, type Usage } from "./engine.ts";
 import { closed } from "./schema.ts";
 
 // A request still running must not go on by itself, and cost something, when the app closes.
@@ -49,10 +49,39 @@ export function jsonIn(text: string): string {
   return from < 0 || to < from ? "" : text.slice(from, to + 1);
 }
 
+// What the command gets from this app's environment: what it needs to find its sign-in (home folder, user, the macOS
+// keychain goes by these), to run (PATH, temp folder, language, terminal), its own configuration (CLAUDE_*, and the cloud
+// provider settings some people sign in through) and the network proxy. Nothing else: other programs' tokens and
+// settings stay out. ANTHROPIC_API_KEY is already gone (server/main.ts); with it, the command would bill that key.
+const KEEP = new Set(["HOME", "USER", "LOGNAME", "USERNAME", "PATH", "SHELL", "TERM", "COLORTERM", "LANG", "TZ", "TMPDIR", "TEMP", "TMP",
+  "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "no_proxy", "all_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
+  // Windows
+  "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "ComSpec", "PATHEXT", "HOMEDRIVE", "HOMEPATH", "PROGRAMFILES", "ProgramFiles", "PROGRAMDATA", "ProgramData"]);
+const KEEP_PREFIX = /^(LC_|XDG_|CLAUDE_|ANTHROPIC_|AWS_|GOOGLE_|CLOUD_ML_|VERTEX_|BEDROCK_|AZURE_)/;
+
+/** The environment the command runs in. A test stand-in named by COURSE_CLAUDE_BIN also gets its own FAKE_CLAUDE_* switches. */
+export function claudeEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = {};
+  for (const [k, v] of Object.entries(env)) {
+    if (v === undefined || k === "ANTHROPIC_API_KEY") continue;
+    if (KEEP.has(k) || KEEP_PREFIX.test(k) || (env.COURSE_CLAUDE_BIN && k.startsWith("FAKE_CLAUDE_"))) out[k] = v;
+  }
+  return out;
+}
+
+/** What one reply says it used. */
+const usageOf = (envelope: any): Usage => {
+  const u = envelope?.usage ?? {};
+  return {
+    input: (Number(u.input_tokens) || 0) + (Number(u.cache_read_input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0), output: Number(u.output_tokens) || 0,
+    searches: Number(u.server_tool_use?.web_search_requests) || 0, cost: Number(envelope?.total_cost_usd) || 0,
+  };
+};
+
 function run(bin: string, cwd: string, a: Ask, model: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const args = claudeArgs(a, model);
-    const child = spawn(bin, args, { cwd, stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn(bin, args, { cwd, env: claudeEnv(), stdio: ["pipe", "pipe", "ignore"] });
     children.add(child);
     child.on("close", () => children.delete(child));
     let out = "", settled = false;
@@ -82,22 +111,16 @@ export const claudeCommand = (model: ModelFor): Engine => ({
       const out = await run(bin, cwd, a, model(a.purpose));
       let envelope: any;
       try { envelope = JSON.parse(out); } catch { throw new AiError("reply", "Claude Code returned something unreadable"); }
-      if (envelope.is_error) {
+      const usage = usageOf(envelope);
+      if (envelope?.is_error) {
         const said = String(envelope.result ?? "Claude Code returned an error").slice(0, 200);
-        throw /not logged in/i.test(said) ? new AiError("setup", "Claude Code is installed but not signed in; run claude in a terminal once and type /login") : new AiError("busy", said);
+        throw /not logged in/i.test(said) ? new AiError("setup", "Claude Code is installed but not signed in; run claude in a terminal once and type /login", usage) : new AiError("busy", said, usage);
       }
-      let data = envelope.structured_output;
+      let data = envelope?.structured_output;
       if (data === undefined) {
-        try { data = JSON.parse(jsonIn(String(envelope.result))); } catch { throw new AiError("reply", "The reply was not in the expected form"); }
+        try { data = JSON.parse(jsonIn(String(envelope?.result))); } catch { throw new AiError("reply", "The reply was not in the expected form", usage); }
       }
-      const u = envelope.usage ?? {};
-      return {
-        data, seen: [],
-        usage: {
-          input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens ?? 0,
-          searches: u.server_tool_use?.web_search_requests ?? 0, cost: envelope.total_cost_usd ?? 0,
-        },
-      };
+      return { data, seen: [], usage };
     } finally {
       await rm(cwd, { recursive: true, force: true }).catch(() => {});
     }

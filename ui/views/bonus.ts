@@ -6,6 +6,7 @@ import type { Screen } from "../app/screen.js";
 import { aiReady, state } from "../app/state.js";
 import { style } from "../app/theme.js";
 import { view } from "../app/view.js";
+import { cancellable, elapsed } from "../app/wait.js";
 import { desc, esc, pill } from "../components/html.js";
 import { icon } from "../components/icons.js";
 import { exerciseSlot, inline, markdown } from "../components/markdown.js";
@@ -15,14 +16,12 @@ import { labsUnlocked, perLab } from "../components/rank.js";
 import { fxRipple } from "../effects/stage.js";
 import { bonusBackground } from "../effects/page-background.js";
 
-const buildSteps = () => ["Looking through your past lessons", "Tracing your open gaps", "Picking a twist", `Digging through the history of ${state.course.subject}`, "Hiding the answers"];
-
 export function viewBonus(): string {
   const b = state.bonus, flags = Number(state.progress.flagsFound) || 0, n = b.labs.length + 1;
   const labs = b.labs.map((l: any) => {
     const st = l.done >= l.total ? "done" : l.done ? "current" : "pending";
-    return `<a class="card excard" href="#bonus/${esc(l.id)}">${icon(style.icon)}<span class="stack"><h3>Lab ${esc(l.n)}: ${esc(l.title)}</h3>
-      <span class="muted">${esc(l.done)} of ${esc(l.total)} done · about ${esc(l.minutes)} minutes</span></span>${pill(st, st === "done" ? "Complete" : st === "current" ? "In progress" : "New")}</a>`;
+    return `<div class="card excard">${icon(style.icon)}<span class="stack"><h3><a class="cardlink" href="#bonus/${esc(l.id)}">Lab ${esc(l.n)}: ${esc(l.title)}</a></h3>
+      <span class="muted">${esc(l.done)} of ${esc(l.total)} done · about ${esc(l.minutes)} minutes</span></span>${pill(st, st === "done" ? "Complete" : st === "current" ? "In progress" : "New")}</div>`;
   }).join("");
   let next: string;
   if (labsUnlocked() >= n) {
@@ -40,7 +39,7 @@ export function viewBonus(): string {
     <div class="stack">${next}${labs}</div>`;
 }
 
-/** A busy line ("> Drawing the map…"). Screen readers hear only the plain status copy, once per step; the copy on screen,
+/** A busy line ("> Building your lab…"). Screen readers hear only the plain status copy, once; the copy on screen,
  *  with its "> " sign and rolling letters, is hidden from them. */
 export const busyLine = (tag: string, cls: string) =>
   `<${tag} class="${cls}"><span class="sr" role="status" data-busy-say></span><span aria-hidden="true" data-busy-show></span></${tag}>`;
@@ -50,18 +49,26 @@ export function showBusy(el: HTMLElement, text: string) {
   if (show) { show.textContent = text; if (text) scramble(show); }
 }
 
+/** An honest wait: the same words the whole time, and on screen how long it has been. The server sends no steps, so
+ *  the page shows none. Screen readers hear the words once; the seconds are on screen only. Returns the stop. */
+export function waitClock(el: HTMLElement, text: string): () => void {
+  showBusy(el, text);
+  const show = el.querySelector<HTMLElement>("[data-busy-show]"), from = Date.now();
+  const timer = setInterval(() => { if (show) show.textContent = `${text} ${elapsed(Date.now() - from)}`; }, 1000);
+  return () => { clearInterval(timer); showBusy(el, ""); };
+}
+
 export async function buildBonus(button: HTMLButtonElement) {
   const card = button.closest(".card")!, status = card.querySelector<HTMLElement>(".gen")!, errorBox = card.querySelector<HTMLElement>(".error")!;
   button.disabled = true;
   errorBox.textContent = "";
-  const steps = buildSteps();
-  let step = 0;
-  const show = () => showBusy(status, `${steps[step++ % steps.length]}…`);
-  show();
-  const timer = setInterval(show, 4000);
-  const { data, error } = await call("bonusCreate", {});
-  clearInterval(timer);
-  if (error) { errorBox.textContent = error; showBusy(status, ""); button.disabled = false; return; }
+  const stop = waitClock(status, "Building your lab… this usually takes a minute or two.");
+  const wait = cancellable(button);
+  const { data, error } = await call("bonusCreate", {}, wait.signal);
+  stop();
+  button.disabled = false;
+  wait.done();
+  if (error) { errorBox.textContent = error; return; }
   location.hash = "#bonus/" + data.id;
 }
 

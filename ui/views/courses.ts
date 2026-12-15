@@ -7,6 +7,7 @@ import { state } from "../app/state.js";
 import { desc, esc, pill } from "../components/html.js";
 import { icon } from "../components/icons.js";
 import { pageHead } from "../components/page-head.js";
+import { friendlyDate } from "./dates.js";
 
 const STAGE: Record<string, [string, string]> = {
   running: ["current", "Being prepared"], waiting: ["warn", "Waiting for your answers"], paused: ["warn", "Paused"], failed: ["warn", "Needs attention"], ready: ["done", "Ready to look at"],
@@ -15,18 +16,19 @@ const STAGE: Record<string, [string, string]> = {
 export function viewCourses(): string {
   const courses = (state.app.courses as any[]).map((c) => {
     const open = c.id === state.courseId;
-    return `<button type="button" class="card excard coursecard" data-open-course="${esc(c.id)}" ${open ? `aria-current="true"` : ""}>${icon("book")}
-      <span class="stack"><h3>${esc(c.title)}</h3><span class="muted">${esc(c.done)} of ${esc(c.sessions)} sessions done</span>
+    // A heading with the button in it; the whole card is the button's target (card.css .cardlink).
+    return `<div class="card excard coursecard">${icon("book")}
+      <span class="stack"><h2><button type="button" class="cardlink" data-open-course="${esc(c.id)}" ${open ? `aria-current="true"` : ""}>${esc(c.title)}</button></h2><span class="muted">${esc(c.done)} of ${esc(c.sessions)} sessions done</span>
         <span class="meter"><span data-w="${(c.done / Math.max(1, c.sessions)) * 100}"></span></span></span>
-      ${open ? pill("current", "Open") : `<span class="go">Open ${icon("arrow")}</span>`}</button>`;
+      ${open ? pill("current", "Open") : `<span class="go" aria-hidden="true">Open ${icon("arrow")}</span>`}</div>`;
   }).join("");
   const drafts = ((state.app.drafts ?? []) as any[]).map((d) => {
     const [cls, label] = STAGE[d.status] ?? STAGE.paused;
-    return `<a class="card excard" href="#create/${esc(d.id)}">${icon("pencil")}<span class="stack"><h3>${esc(d.goal)}</h3><span class="muted">Course plan, started ${esc(d.created)}</span></span>${pill(cls, label)}</a>`;
+    return `<div class="card excard">${icon("pencil")}<span class="stack"><h2><a class="cardlink" href="#create/${esc(d.id)}">${esc(d.goal)}</a></h2><span class="muted">Course plan, started ${esc(friendlyDate(d.created, state.today))}</span></span>${pill(cls, label)}</div>`;
   }).join("");
   return `${pageHead([["courses"]], "Courses", desc("Each course keeps its own plan, progress and look. Switch whenever you like; nothing is lost."))}
     <div class="stack">${courses}${drafts}
-      <a class="card excard newcourse" href="#create">${icon("plus")}<span class="stack"><h3>Create a course</h3><span class="muted">Describe yourself and what you want to learn. You get a researched plan, checked twice by separate reviewers.</span></span><span class="go">Start ${icon("arrow")}</span></a>
+      <div class="card excard newcourse">${icon("plus")}<span class="stack"><h2><a class="cardlink" href="#create">Create a course</a></h2><span class="muted">Describe yourself and what you want to learn. You get a researched plan, checked twice by separate reviewers.</span></span><span class="go" aria-hidden="true">Start ${icon("arrow")}</span></div>
     </div>
     ${transferCard()}`;
 }

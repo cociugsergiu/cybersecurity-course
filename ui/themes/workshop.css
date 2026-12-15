@@ -1,9 +1,10 @@
 /* Workshop: trades, cooking, business, sport. A plan on the drawing board. */
 :root[data-style=workshop]{
-  --bg:#f1efe8; --surface:#fffefa; --ink:#1f262e; --muted:#59626c; --line:#d6d3c6;
+  --bg:#f1efe8; --surface:#fffefa; --ink:#1f262e; --muted:#59626c; --line:#d6d3c6; --field-line:#818689;
   --accent:#1d5590; --accent-ink:#ffffff; --accent-soft:#dde9f5;
   --warn:#9c4a00; --warn-soft:#fde8d0; --ok:#2d6b45; --ok-soft:#ddf0e3;
   --c-1:#1d5590; --c-2:#a8440c; --c-3:#2d6b45; --c-4:#a03050; --c-5:#7b5b00; --c-6:#5f4aa5; --seg-ink:#ffffff;
+  --matrix:#1f6fc4; --matrix-rgb:31 111 196;
   --font:"Avenir Next","Segoe UI","Gill Sans",sans-serif; --label-font:"DIN Alternate","Avenir Next Condensed",Bahnschrift,"Arial Narrow",sans-serif; --head-font:var(--label-font);
   --r:2px; --r-s:2px; --r-l:2px; --r-xs:1px; --r-pill:2px; --shadow:20 40 70;
   --caret:"_"; --tip-mark:"▸"; --tip-font:var(--label-font);
@@ -11,10 +12,11 @@
 }
 @media (prefers-color-scheme: dark){
   :root[data-style=workshop]{
-    --bg:#0d2138; --surface:#143050; --ink:#e7f0fa; --muted:#a6bcd3; --line:#2c4d72;
+    --bg:#0d2138; --surface:#143050; --ink:#e7f0fa; --muted:#a6bcd3; --line:#2c4d72; --field-line:#627e9d;
     --accent:#8fc3fa; --accent-ink:#0a1c30; --accent-soft:#1e4470;
     --warn:#ffbe76; --warn-soft:#4a3618; --ok:#8cdcab; --ok-soft:#1b4a3c;
     --c-1:#8fc3fa; --c-2:#ffaf80; --c-3:#8cdcab; --c-4:#ffa2b8; --c-5:#ebcb6b; --c-6:#c6b6ff; --seg-ink:#0a1c30;
+    --matrix:#8fc3fa; --matrix-rgb:143 195 250;
   }
 }
 :root[data-style=workshop] :is(.label,.kind,th,.rank .badge){font-size:13px;letter-spacing:.08em}
