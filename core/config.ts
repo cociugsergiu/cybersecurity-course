@@ -86,8 +86,8 @@ export const config = {
   /** "This is wrong" on an exercise: a checker reads the objection and corrects the exercise when the learner is right. */
   disputes: {
     enabled: true,
-    /** The learner must have answered at least this often first. */
-    afterAttempts: 1,
+    /** The learner must have answered at least this often first, so disputing is never quicker than trying. */
+    afterAttempts: 2,
     perExercise: 2,
     maxChars: 1500,
   },
