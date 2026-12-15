@@ -5,7 +5,7 @@ import { access, constants, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { config } from "../config.ts";
-import { AiError, type Ask, type Engine } from "./engine.ts";
+import { AiError, type Ask, type Engine, type ModelFor } from "./engine.ts";
 import { closed } from "./schema.ts";
 
 // A request still running must not go on by itself, and cost something, when the app closes.
@@ -56,7 +56,7 @@ function run(bin: string, cwd: string, a: Ask, model: string): Promise<string> {
   });
 }
 
-export const claudeCommand = (model: () => string): Engine => ({
+export const claudeCommand = (model: ModelFor): Engine => ({
   id: "claude",
   async problem() {
     return (await findClaude()) ? null : "the claude command was not found on this computer; the Claude desktop app alone does not provide it";
@@ -66,7 +66,7 @@ export const claudeCommand = (model: () => string): Engine => ({
     if (!bin) throw new AiError("setup", (await this.problem())!);
     const cwd = await mkdtemp(path.join(os.tmpdir(), "course-ai-"));
     try {
-      const out = await run(bin, cwd, a, model());
+      const out = await run(bin, cwd, a, model(a.purpose));
       let envelope: any;
       try { envelope = JSON.parse(out); } catch { throw new AiError("reply", "Claude Code returned something unreadable"); }
       if (envelope.is_error) {

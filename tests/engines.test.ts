@@ -76,5 +76,15 @@ test("a search that pauses is continued, and unseen sources are dropped", async 
     assert.equal(d.status, "ready", d.error);
     assert.deepEqual(d.sources, []); // example.org was never opened; only seen.example was
     assert.ok(api.seen.some((s) => s.body.messages.length === 2 && s.body.messages[1].role === "assistant"));
+    // Light steps go to the fast model, the plan and its reviews to the strong one; every request asks for caching.
+    const models = new Set(api.seen.map((s) => s.body.model));
+    assert.deepEqual([...models].sort(), ["claude-opus-5-5", "claude-sonnet-5-5"]);
+    assert.ok(api.seen.every((s) => s.body.cache_control?.type === "ephemeral"));
+    assert.ok(api.seen.some((s) => s.body.model === "claude-opus-5-5" && /reviewer|review/i.test(s.body.system)));
+    // Economy off: everything goes to the strong model. The estimate is there for each course size, smallest first.
+    const info = (await app.post("settings", { economy: false })).data;
+    assert.equal(info.settings.economy, false);
+    assert.equal(info.planCost.length, 4);
+    assert.ok(info.planCost[0] <= info.planCost[3]);
   } finally { await app.stop(); api.close(); }
 });

@@ -2,7 +2,7 @@
 // The key lives in memory only. It goes to api.anthropic.com and nowhere else.
 import { config } from "../config.ts";
 import type { Json } from "../types.ts";
-import { addUsage, AiError, noUsage, type Ask, type Engine, type Usage } from "./engine.ts";
+import { addUsage, AiError, noUsage, type Ask, type Engine, type ModelFor, type Usage } from "./engine.ts";
 import { closed } from "./schema.ts";
 
 /** Tests point this at a recorded server. Only an address on this computer is accepted, so a key cannot be sent elsewhere. */
@@ -28,7 +28,8 @@ async function request(key: string, body: Json, signal: AbortSignal): Promise<{ 
     res = await fetch(endpoint() + "/v1/messages", {
       method: "POST", signal, redirect: "error",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01" },
-      body: JSON.stringify({ ...body, stream: true, fallbacks: "default" }),
+      // Caching: a retry, a continued search or the second half of a two-step request reads the same start again, cheaply.
+      body: JSON.stringify({ ...body, stream: true, fallbacks: "default", cache_control: { type: "ephemeral" } }),
     });
   } catch (err) { if (signal.aborted) throw err; throw new AiError("network", "the Anthropic API could not be reached; check your internet connection"); }
   if (!res.ok || !res.body) {
@@ -69,15 +70,16 @@ async function request(key: string, body: Json, signal: AbortSignal): Promise<{ 
     throw new AiError("network", "the connection to the Anthropic API was cut off; try again");
   }
   if (!stop) throw new AiError("network", "the connection to the Anthropic API was cut off; try again");
-  const input = (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
+  const fresh = usage.input_tokens ?? 0, read = usage.cache_read_input_tokens ?? 0, written = usage.cache_creation_input_tokens ?? 0;
   const output = usage.output_tokens ?? 0, searches = usage.server_tool_use?.web_search_requests ?? 0;
   const p = config.ai.price[body.model as keyof typeof config.ai.price];
-  return { content, stop, usage: { input, output, searches, cost: (p ? (input * p.input + output * p.output) / 1e6 : 0) + searches * config.ai.pricePerSearch } };
+  const cost = p ? ((fresh + written * config.ai.cacheWrite + read * config.ai.cacheRead) * p.input + output * p.output) / 1e6 : 0;
+  return { content, stop, usage: { input: fresh + read + written, output, searches, cost: cost + searches * config.ai.pricePerSearch } };
 }
 
 const textOf = (content: Json[]) => content.filter((b) => b?.type === "text").map((b) => b.text).join("");
 
-export const anthropicApi = (key: () => string | null, model: () => string): Engine => ({
+export const anthropicApi = (key: () => string | null, model: ModelFor): Engine => ({
   id: "api",
   async problem() { return key() ? null : "no API key has been added yet"; },
   async ask(a: Ask) {
@@ -85,7 +87,7 @@ export const anthropicApi = (key: () => string | null, model: () => string): Eng
     if (!k) throw new AiError("setup", "no API key has been added yet");
     const time = AbortSignal.timeout(config.ai.timeout[a.purpose] * 1000);
     const signal = a.signal ? AbortSignal.any([time, a.signal]) : time;
-    const base = { model: model() || config.ai.model, max_tokens: config.ai.maxTokens, system: a.system };
+    const base = { model: model(a.purpose) || config.ai.model, max_tokens: config.ai.maxTokens, system: a.system };
     const effort = config.ai.effort[a.purpose];
     let usage = noUsage();
     const seen: string[] = [];

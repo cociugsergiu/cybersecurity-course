@@ -22,6 +22,14 @@ const APPROACH = [["Mostly by doing", "Short lessons, much practice"], ["A balan
 const HOURS = [["2", "1 to 2 hours", "A little at a time"], ["4", "3 to 5 hours", "A few evenings"], ["8", "6 to 10 hours", "A steady pace"], ["15", "More than 10 hours", "A main occupation"]];
 const cards = (list: string[][]): Choice[] => list.map(([title, note]) => ({ value: title, title, note }));
 
+/** The estimate next to "Make my plan", for the size picked under "How far do you want to get?". */
+export function planCost(target: string | null): string {
+  const costs: number[] = state.app?.planCost ?? [], i = TARGET.findIndex(([title]) => title === target);
+  if (!costs.length) return "";
+  const at = (n: number) => `$${costs[n] % 1 ? costs[n].toFixed(2) : costs[n]}`;
+  return i < 0 ? `Estimated at API prices: about ${at(0)} to ${at(costs.length - 1)}, by size` : `Estimated at API prices: about ${at(i)}`;
+}
+
 export function viewCreateForm(): string {
   return `${head("Say what you want to learn and pick what fits you. The plan is built around your answers.")}
   ${aiReady() ? "" : `<div class="card focus"><h2>Connect an AI first</h2><p>The plan and the lessons are written by an AI you connect yourself. <a href="#settings">Open Settings</a></p></div>`}
@@ -33,8 +41,8 @@ export function viewCreateForm(): string {
     ${choices({ name: "approach", label: "How do you like to learn?", options: cards(APPROACH) })}
     ${choices({ name: "hours", label: "How much time do you have a week?", options: HOURS.map(([value, title, note]) => ({ value, title, note })) })}
     ${textField({ name: "background", label: "About you", optional: true, help: "Your job, education, skills or hobbies. Lessons take their examples from the world you know.", rows: 3, max: limits().background, placeholder: "For example: nurse in an emergency department, school French, plays guitar" })}
-    <div class="row"><button type="submit" ${aiReady() ? "" : "disabled"}>Make my plan</button><span class="error" role="alert"></span></div>
-    <p class="muted">Your answers go to the AI you connected, and stay on this computer otherwise. Web searches are only about the subject. A plan takes about nine long requests and often more than half an hour; you can close the app and continue later. At API prices a large plan can cost several dollars. Settings shows what was used.</p>
+    <div class="row"><button type="submit" ${aiReady() ? "" : "disabled"}>Make my plan</button><span class="cost" data-plan-cost aria-live="polite">${planCost(null)}</span><span class="error" role="alert"></span></div>
+    <p class="muted">Your answers go to the AI you connected, and stay on this computer otherwise. Web searches are only about the subject. A plan takes about eleven requests and often more than half an hour; you can close the app and continue later. With the claude command the cost comes out of your subscription's allowance instead of a bill. Settings shows what was used.</p>
   </form>`;
 }
 

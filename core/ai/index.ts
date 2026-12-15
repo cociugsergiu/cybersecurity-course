@@ -3,20 +3,21 @@ import { config } from "../config.ts";
 import type { Json } from "../types.ts";
 import { anthropicApi } from "./anthropic-api.ts";
 import { claudeCommand } from "./claude-command.ts";
-import { AiError, type Ai, type AiStatus, type Engine, type Usage } from "./engine.ts";
+import { AiError, type Ai, type AiStatus, type Engine, type Purpose, type Usage } from "./engine.ts";
 import { mismatch } from "./schema.ts";
 
-export type AiSettings = { engine: "auto" | "api" | "claude"; model: string; claudeCommand: boolean };
+export type AiSettings = { engine: "auto" | "api" | "claude"; model: string; claudeCommand: boolean; economy: boolean };
 
 export function createAi(options: {
   key: () => string | null;
   settings: () => Promise<AiSettings>;
   onUsage?: (purpose: string, usage: Usage) => Promise<void>;
 }): Ai {
-  let current: AiSettings = { engine: "auto", model: "", claudeCommand: false };
-  const model = () => current.model;
-  const api = anthropicApi(options.key, model);
-  const claude = claudeCommand(() => process.env.COURSE_ASSESSOR_MODEL || current.model);
+  let current: AiSettings = { engine: "auto", model: "", claudeCommand: false, economy: true };
+  /** Light work goes to the fast model, unless economy is off. strong is what the engine uses otherwise. */
+  const pick = (strong: string) => (p: Purpose) => current.economy && config.ai.tier[p] === "fast" ? config.ai.fastModel : strong;
+  const api = anthropicApi(options.key, (p) => pick(current.model || config.ai.model)(p));
+  const claude = claudeCommand((p) => pick(process.env.COURSE_ASSESSOR_MODEL || current.model)(p));
 
   async function choose(): Promise<{ engine: Engine | null; reason: string }> {
     current = await options.settings();

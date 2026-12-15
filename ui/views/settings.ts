@@ -4,7 +4,7 @@ import { desc, esc, pill } from "../components/html.js";
 import { pageHead } from "../components/page-head.js";
 
 export function viewSettings(): string {
-  const { settings, ai, usage, models } = state.app;
+  const { settings, ai, usage, models, fastModel } = state.app;
   const engine = (value: string, title: string, text: string) => `<label class="engine"><input type="radio" name="engine" value="${value}" ${settings.engine === value ? "checked" : ""}><span><b>${title}</b><br><span class="muted">${text}</span></span></label>`;
   const key = ai.hasKey ? "Your key is set. It is never shown here or written to a file by this app."
     : "Start the app with your key in its environment: <code>ANTHROPIC_API_KEY=… npm start</code>. It is never written to a file by this app.";
@@ -16,6 +16,8 @@ export function viewSettings(): string {
     ${engine("api", "Anthropic API with my own key", `You pay Anthropic for what you use. ${key}`)}
     ${engine("claude", "The claude command on this computer", "For people who already use Claude Code in a terminal and are signed in there. Its usage counts toward that account.")}
     <label class="check"><input type="checkbox" name="claudeCommand" ${settings.claudeCommand ? "checked" : ""}> <span>Allow this app to use the claude command</span></label>
+    <label class="check"><input type="checkbox" name="economy" ${settings.economy ? "checked" : ""}> <span>Save on light work: questions, research, grading and chat use ${esc(fastModel)}, a faster and cheaper model. Plans, reviews and lessons always use the model below.</span></label>
+    <label class="check"><input type="checkbox" name="prepareAhead" ${settings.prepareAhead ? "checked" : ""}> <span>Write the next lesson in advance, while you study, so it is ready when you are. One lesson ahead at most.</span></label>
     <label class="field">Model<select name="model" class="auto"><option value="">Standard</option>${models.map((m: string) => `<option ${m === settings.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <div class="row"><button type="submit">Save</button><span class="error" role="alert"></span></div></form>
   <div class="card"><h2>Used so far</h2>
