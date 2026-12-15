@@ -4,6 +4,7 @@ import { call, get } from "../app/api.js";
 import { lesson } from "../app/open-lesson.js";
 import { aiReady, load as reload, slots, slotTitle, state } from "../app/state.js";
 import { esc } from "./html.js";
+import { hexFace } from "./hex.js";
 import { markdown } from "./markdown.js";
 import { micButton } from "./speech.js";
 
@@ -34,7 +35,7 @@ function actionRow(m: any): string {
 }
 
 const bubble = (m: any) => `<div class="msg ${m.role === "user" ? "me" : "mentor"}">
-  <p class="who">${m.role === "user" ? "You" : "Mentor"}</p><div class="body">${m.role === "user" ? `<p>${esc(m.text)}</p>` : markdown(m.text)}</div>
+  <p class="who">${m.role === "user" ? "You" : `${hexFace("s")}<span>Hex</span>`}</p><div class="body">${m.role === "user" ? `<p>${esc(m.text)}</p>` : markdown(m.text)}</div>
   ${m.gap ? `<p class="gapsug">${m.gapAdded ? `<span class="muted">Added to your gaps: ${esc(m.gap)}</span>` : `<button type="button" class="quiet" data-chat-gap="${esc(m.id)}">Add “${esc(m.gap)}” to my gaps</button>`}</p>` : ""}${actionRow(m)}</div>`;
 
 /** A line where the conversation moves into another lesson, or out of one. Only that lesson's talk goes to the mentor. */
@@ -88,7 +89,7 @@ async function logLesson(f: HTMLFormElement) {
 
 function paint(messages: any[]) {
   shown = messages;
-  log.innerHTML = messages.length ? withDividers(messages) : `<p class="muted empty">Ask anything about the course or the lesson you are on. The mentor sees where you are and what you find hard, but will not hand you the answer to an exercise you have not finished.</p>`;
+  log.innerHTML = messages.length ? withDividers(messages) : `<p class="muted empty">I'm Hex, your mentor. Ask me anything about the course or the lesson you are on: a term, a concept, how something works. I see where you are and what you find hard, but will not hand you the answer to an exercise you have not finished.</p>`;
   log.scrollTop = log.scrollHeight;
 }
 
@@ -113,24 +114,24 @@ async function send() {
   const text = area.value.trim();
   if (!text || button.disabled) return;
   button.disabled = true; err.textContent = "";
-  log.insertAdjacentHTML("beforeend", bubble({ role: "user", text }) + `<div class="msg mentor thinking" aria-hidden="true"><p class="who">Mentor</p><div class="body"><span class="dots"><i></i><i></i><i></i></span></div></div>`);
+  log.insertAdjacentHTML("beforeend", bubble({ role: "user", text }) + `<div class="msg mentor thinking" aria-hidden="true"><p class="who">${hexFace("s", true)}<span>Hex</span></p><div class="body"><span class="dots"><i></i><i></i><i></i></span></div></div>`);
   log.scrollTop = log.scrollHeight;
-  speak("The mentor is writing…");
+  speak("Hex is writing…");
   const session = lesson && lesson.session !== "warmup" ? lesson.session : null;
   const { data, error } = await call("chatSend", { text, session });
   button.disabled = false;
   if (error) { log.querySelector(".thinking")?.remove(); log.lastElementChild?.remove(); say.textContent = ""; err.textContent = error; return; }
   area.value = "";
   paint(data.messages);
-  speak("Mentor: " + (log.querySelector(".msg.mentor:last-child .body")?.textContent ?? "").trim());
+  speak("Hex: " + (log.querySelector(".msg.mentor:last-child .body")?.textContent ?? "").trim());
 }
 
 export function mountChat() {
   if (document.querySelector(".chat")) return;
   document.body.insertAdjacentHTML("beforeend", `<button type="button" class="chattoggle" aria-expanded="false" aria-controls="chat" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Ask the mentor</span></button>
-    <aside class="chat" id="chat" role="dialog" aria-label="Mentor chat" hidden>
-      <header><h2>Mentor</h2><button type="button" class="quiet" data-chat-clear>Clear</button><button type="button" class="quiet close" data-chat-close aria-label="Close the chat">×</button></header>
+      ${hexFace("m")}<span>Ask Hex</span></button>
+    <aside class="chat" id="chat" role="dialog" aria-label="Chat with Hex, your mentor" hidden>
+      <header>${hexFace("l")}<h2>Hex<small>your mentor</small></h2><button type="button" class="quiet" data-chat-clear>Clear</button><button type="button" class="quiet close" data-chat-close aria-label="Close the chat">×</button></header>
       <div class="chatlog" role="log" aria-live="off" aria-label="Conversation" tabindex="0"></div>
       <p class="sr" role="status" data-chat-say></p>
       <form class="stack"><textarea rows="3" maxlength="4000" placeholder="Ask a question. Enter sends, Shift+Enter adds a line." aria-label="Your message"></textarea>

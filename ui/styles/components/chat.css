@@ -34,3 +34,8 @@ body:has(.chattoggle:not([hidden])) main{padding-bottom:84px}
 .chatdiv{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .chatdiv::before,.chatdiv::after{content:"";flex:1;border-top:1px solid var(--line)}
 .chatdiv span{max-width:75%;text-align:center}
+/* Hex in the chat: his face on the button, in the header and beside each of his replies. */
+.chattoggle{padding:6px 16px 6px 7px}
+.chattoggle .hex{width:30px;height:30px}
+.chat header h2 small{display:block;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em}
+.msg.mentor .who{display:flex;align-items:center;gap:7px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:600;font-size:13px}
