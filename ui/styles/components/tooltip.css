@@ -1,0 +1,23 @@
+/* ---------- cyber tooltip: put <span class="ctip"> inside any element with class has-ctip (nav links have it built in) ----------
+   Default: a panel below, aligned right. .ctip.side: a one-line label to the right, centered on its element. */
+.has-ctip,nav a,.navtoggle{position:relative}
+.ctip{position:absolute;right:-8px;top:calc(100% + 12px);width:330px;z-index:30;display:flex;flex-direction:column;gap:9px;padding:13px 15px 12px;pointer-events:none;
+  font-family:var(--mono);font-size:12.5px;line-height:1.5;font-weight:400;color:var(--tip-ink);text-align:left;white-space:normal;letter-spacing:0;text-transform:none;
+  background:var(--tip-bg) repeating-linear-gradient(0deg,var(--tip-scan) 0 1px,transparent 1px 3px);
+  border:1px solid rgb(var(--tip-glow) / .55);border-radius:6px;box-shadow:0 0 0 1px var(--tip-edge),0 0 22px rgb(var(--tip-glow) / .28),inset 0 0 26px rgb(var(--tip-glow) / .08);
+  opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .16s,transform .16s,visibility .16s}
+.ctip::before{content:"";position:absolute;right:26px;top:-6px;width:10px;height:10px;background:var(--tip-bg);border-left:1px solid rgb(var(--tip-glow) / .55);border-top:1px solid rgb(var(--tip-glow) / .55);transform:rotate(45deg)}
+.has-ctip:hover > .ctip,.has-ctip:focus-visible > .ctip,nav a:hover > .ctip,nav a:focus-visible > .ctip,.navtoggle:hover > .ctip,.navtoggle:focus-visible > .ctip{opacity:1;visibility:visible;transform:none}
+.ctip.side{left:calc(100% + 14px);right:auto;top:50%;width:max-content;max-width:280px;flex-direction:row;gap:0;padding:6px 12px;white-space:nowrap;transform:translate(-6px,-50%);transform-origin:left center}
+.has-ctip:hover > .ctip.side,.has-ctip:focus-visible > .ctip.side,nav a:hover > .ctip.side,nav a:focus-visible > .ctip.side,.navtoggle:hover > .ctip.side,.navtoggle:focus-visible > .ctip.side{transform:translate(0,-50%)}
+.ctip.side::before{left:-6px;right:auto;top:50%;margin-top:-5px;border-top:0;border-bottom:1px solid rgb(var(--tip-glow) / .55)}
+.ctip.side::after{content:"▍";margin-left:3px;color:var(--tip-bright);animation:caret .8s steps(1) infinite}
+.ctip i{font-style:normal;color:var(--tip-bright);text-shadow:0 0 8px rgb(var(--tip-bright-rgb) / .6);margin-right:6px}
+.ctip-head{color:var(--tip-bright);text-shadow:0 0 8px rgb(var(--tip-bright-rgb) / .6);border-bottom:1px solid rgb(var(--tip-glow) / .25);padding-bottom:7px}
+.ctip-head::after{content:"▍";margin-left:3px;animation:caret .8s steps(1) infinite}
+.ctip code{color:var(--tip-code);background:none;border:0;padding:0;font-family:inherit}
+.ctip b{color:var(--tip-strong);font-weight:600}
+.ctip-bar{color:var(--tip-bright);letter-spacing:.5px}
+
+@media (prefers-reduced-motion: reduce){.bonusbtn,.bonusbtn.fresh,.ctip-head::after,.ctip.side::after{animation:none}.ctip{transition:none}}
+@media (max-width:620px){.ctip:not(.side){right:auto;left:-8px;width:min(330px,86vw)}.ctip:not(.side)::before{right:auto;left:26px}}

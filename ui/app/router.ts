@@ -1,0 +1,120 @@
+// Which screen is open. The address after # names it, so the back button and links work as in any page.
+import { applyGeometry } from "../components/html.js";
+import { runTickers, typeOut } from "../components/motion.js";
+import { navPref, placeNav, setNav } from "../components/nav.js";
+import { fxPageRain } from "../effects/index.js";
+import { background, leaveLesson, lessonBackground } from "../effects/page-background.js";
+import { viewBonus, viewBonusLab } from "../views/bonus.js";
+import { viewExercises } from "../views/exercises.js";
+import { viewGaps } from "../views/gaps.js";
+import { viewGuide } from "../views/guide.js";
+import { viewHistory } from "../views/history.js";
+import { viewLesson } from "../views/lesson.js";
+import { checkFinished } from "../views/lesson-finished.js";
+import { viewLessons } from "../views/lessons.js";
+import { viewPortfolio } from "../views/portfolio.js";
+import { roadmapRain, viewRoadmap } from "../views/roadmap.js";
+import { todayEffects, viewToday } from "../views/today.js";
+import { get } from "./api.js";
+import { stored, store } from "./browser-store.js";
+import { closeLesson, lesson, paintExercise } from "./open-lesson.js";
+import type { Screen } from "./screen.js";
+import { currentCategory, load } from "./state.js";
+import { view } from "./view.js";
+
+const views: Record<string, () => string> = {
+  today: viewToday, roadmap: viewRoadmap, lessons: viewLessons, exercises: viewExercises,
+  gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus,
+};
+
+let renders = 0;
+let shownSection = "";
+
+// Where you were in each lesson, so that coming back to it lands on the same spot. Kept in this browser only.
+let readingLesson: string | null = null; // the lesson on screen, once it has been scrolled into place
+let scrollSave = 0;
+const lessonScroll = () => stored<Record<string, number>>("scroll", {});
+window.addEventListener("scroll", () => {
+  if (!readingLesson) return;
+  clearTimeout(scrollSave);
+  const id = readingLesson, y = Math.round(scrollY);
+  scrollSave = setTimeout(() => {
+    if (readingLesson !== id) return; // the page changed meanwhile; that scroll belonged to something else
+    const all = lessonScroll();
+    all[id] = y;
+    store("scroll", all);
+  }, 200);
+}, { passive: true });
+
+export async function render() {
+  const turn = ++renders;
+  readingLesson = null; // from here on, scrolling is the page being rebuilt, not the learner reading
+  const hash = location.hash.slice(1) || "today";
+  const [name, arg] = hash.split("/");
+  const section = name === "lesson" ? "lessons" : Object.hasOwn(views, name) ? name : "today";
+  const navSection = section === "exercises" ? "lessons" : section === "bonus" ? "today" : section; // Exercises lives on Lessons, bonus labs on Today
+  document.querySelectorAll("nav a").forEach((a) => {
+    const on = a.getAttribute("href") === "#" + navSection;
+    a.classList.toggle("on", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  closeLesson();
+  const screen: Screen = name === "lesson" ? await viewLesson(arg || "") : name === "bonus" && arg ? await viewBonusLab(arg) : views[section]();
+  if (turn !== renders) return; // a newer navigation started while this lesson was loading
+  const { html, mounted } = typeof screen === "string" ? { html: screen, mounted: undefined } : screen;
+  view.innerHTML = html;
+  applyGeometry(view);
+  if (name === "lesson") { delete view.dataset.cat; lessonBackground(arg || ""); }
+  else if (name === "bonus" && arg) { leaveLesson(); fxPageRain(null); view.dataset.cat = currentCategory(); }
+  else {
+    leaveLesson();
+    view.dataset.cat = currentCategory(); // every page wears the color of the phase you are in
+    if (section === "today") todayEffects(); else background();
+    if (section === "roadmap") roadmapRain(); else fxPageRain(null);
+    const heading = view.querySelector<HTMLElement>("h1");
+    if (heading && shownSection !== section) typeOut(heading);
+    runTickers(view);
+  }
+  const cameFrom = shownSection;
+  shownSection = name === "lesson" || (name === "bonus" && arg) ? "lesson" : section; // a bonus lab reads like a lesson
+  // Opening a lesson tucks the menu away; leaving it brings back whatever the learner chose last.
+  if (shownSection === "lesson" && cameFrom !== "lesson") setNav(true, false);
+  else if (shownSection !== "lesson" && cameFrom === "lesson") setNav(navPref(), false);
+  mounted?.();
+  placeNav();
+  if (name === "lesson" && lesson) {
+    const y = lessonScroll()[arg];
+    if (typeof y === "number" && y > 0) scrollTo(0, y);
+    readingLesson = arg;
+  } else if (cameFrom === "lesson") scrollTo(0, 0); // a page opened from deep inside a lesson starts at its top
+}
+
+window.addEventListener("scroll", () => { if (shownSection === "roadmap") roadmapRain(); }, { passive: true });
+
+// Reload from disk on every navigation, so changes your mentor wrote to the files show up at once.
+window.addEventListener("hashchange", async () => { await load(); await render(); });
+// True while the learner has typed something that a re-render would throw away.
+function typing(): boolean {
+  return [...view.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input[type=text], input[type=number], input[type=date]")]
+    .some((el) => el === document.activeElement || el.value !== el.defaultValue);
+}
+
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) return;
+  const current = lesson;
+  if (!current) {
+    if (typing()) return; // refresh on the next navigation instead
+    await load();
+    if (!lesson && !typing()) await render();
+    return;
+  }
+  // Inside a lesson, leave what is being typed alone; only refresh answers the mentor has assessed meanwhile.
+  await load();
+  const bonus = current.session.startsWith("bonus-");
+  const data = await get((bonus ? "bonus?id=" : "lesson?session=") + encodeURIComponent(current.session));
+  if (!data || lesson !== current) return;
+  for (const v of data.exercises) {
+    if (current.exercises.get(v.id)?.status === "pending" && v.status !== "pending") paintExercise(v);
+  }
+  checkFinished();
+});
