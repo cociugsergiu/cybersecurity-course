@@ -181,6 +181,28 @@ test("the mentor chat knows the open lesson but no unfinished answer, keeps its 
   assert.deepEqual((await app.post("chatClear", {})).data.messages, []);
 });
 
+test("the mentor chat keeps each lesson's talk to itself and offers only next steps that can be done", async () => {
+  await app.post("chatClear", {});
+  await app.post("chatSend", { text: "MARK-ONE what is a port?", session: "p0-s1" });
+  const outside = (await app.post("chatSend", { text: "ASK-EARLIER" })).data.messages.at(-1);
+  assert.equal(outside.text, "earlier: no"); // talk from a lesson stays with that lesson
+  assert.equal(outside.session, undefined);
+  const inside = (await app.post("chatSend", { text: "ASK-EARLIER", session: "p0-s1" })).data.messages.at(-1);
+  assert.equal(inside.text, "earlier: yes");
+  assert.equal(inside.session, "p0-s1");
+  const logged = (await app.post("chatSend", { text: "ACT-LOG I finished it", session: "p0-s1" })).data.messages.at(-1);
+  assert.equal(logged.action, undefined); // session 1 is logged already: nothing to offer
+  const log = (await app.post("chatSend", { text: "ACT-LOG I finished it", session: "p0-s2" })).data.messages.at(-1);
+  assert.deepEqual([log.action?.kind, log.action?.session], ["log_lesson", "p0-s2"]);
+  const nothingToLog = (await app.post("chatSend", { text: "ACT-LOG done" })).data.messages.at(-1);
+  assert.equal(nothingToLog.action, undefined); // no lesson on screen: nothing to log
+  const next = (await app.post("chatSend", { text: "ACT-NEXT go on" })).data.messages.at(-1);
+  assert.equal(next.action?.kind, "open_next");
+  const write = (await app.post("chatSend", { text: "ACT-WRITE write it", session: "p0-s2" })).data.messages.at(-1);
+  assert.equal(write.action, undefined); // the open session already has its lesson
+  await app.post("chatClear", {});
+});
+
 test("a spoken answer is assessed as a transcript, and its model sentences show once it is done", async () => {
   const { withDefaults } = await import("../core/domain/pack.ts");
   assert.equal(withDefaults({ speech: { lang: "es-ES" } }).speech.lang, "es-ES");

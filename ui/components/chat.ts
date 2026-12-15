@@ -2,7 +2,7 @@
 // line, Escape closes and puts focus back on the button. The panel is built once; its history comes from the server.
 import { call, get } from "../app/api.js";
 import { lesson } from "../app/open-lesson.js";
-import { aiReady, state } from "../app/state.js";
+import { aiReady, load as reload, slots, slotTitle, state } from "../app/state.js";
 import { esc } from "./html.js";
 import { markdown } from "./markdown.js";
 import { micButton } from "./speech.js";
@@ -11,12 +11,84 @@ let panel: HTMLElement, toggle: HTMLButtonElement, log: HTMLElement, form: HTMLF
 /** What a screen reader hears: one line per event. The log itself is not live, so a repaint is never read out whole. */
 const speak = (text: string) => { say.textContent = ""; setTimeout(() => (say.textContent = text), 50); };
 
+let shown: any[] = [];
+const titleOf = (session: string) => { const s = slots.find((x) => x.id === session); return s ? slotTitle(s) : "a bonus lab"; };
+const written = (session: string) => Boolean(slots.find((x) => x.id === session)?.plan?.lesson);
+
+/** The next step a reply suggested, as the page stands now: a button while it can still be done, a note once it is. */
+function actionRow(m: any): string {
+  const a = m.action;
+  if (!a) return "";
+  const t = esc(a.title), id = esc(m.id);
+  let inner = "";
+  if (a.kind === "log_lesson") {
+    inner = state.progress.sessions[a.session] ? `<span class="muted">Logged as done: ${t}</span>`
+      : `<button type="button" class="quiet" data-chat-act="${id}">Log “${t}” as done</button>`;
+  } else if (a.kind === "open_next") {
+    inner = `<button type="button" class="quiet" data-chat-act="${id}">${written(a.session) ? `Open “${t}”` : `Go to “${t}” on Progress`}</button>`;
+  } else if (a.kind === "write_next") {
+    inner = written(a.session) ? `<button type="button" class="quiet" data-chat-act="${id}" data-open>Open “${t}”, it is written</button>`
+      : `<button type="button" class="quiet" data-chat-act="${id}">Write the lesson “${t}”</button>`;
+  }
+  return `<div class="chatact" data-act-box="${id}">${inner}</div>`;
+}
+
 const bubble = (m: any) => `<div class="msg ${m.role === "user" ? "me" : "mentor"}">
   <p class="who">${m.role === "user" ? "You" : "Mentor"}</p><div class="body">${m.role === "user" ? `<p>${esc(m.text)}</p>` : markdown(m.text)}</div>
-  ${m.gap ? `<p class="gapsug">${m.gapAdded ? `<span class="muted">Added to your gaps: ${esc(m.gap)}</span>` : `<button type="button" class="quiet" data-chat-gap="${esc(m.id)}">Add “${esc(m.gap)}” to my gaps</button>`}</p>` : ""}</div>`;
+  ${m.gap ? `<p class="gapsug">${m.gapAdded ? `<span class="muted">Added to your gaps: ${esc(m.gap)}</span>` : `<button type="button" class="quiet" data-chat-gap="${esc(m.id)}">Add “${esc(m.gap)}” to my gaps</button>`}</p>` : ""}${actionRow(m)}</div>`;
+
+/** A line where the conversation moves into another lesson, or out of one. Only that lesson's talk goes to the mentor. */
+function withDividers(messages: any[]): string {
+  let at: string | null | undefined;
+  return messages.map((m) => {
+    const here = m.session ?? null;
+    const line = at !== undefined && here !== at ? `<p class="chatdiv"><span>${here ? `In the lesson ${esc(titleOf(here))}` : "Outside a lesson"}</span></p>` : "";
+    at = here;
+    return line + bubble(m);
+  }).join("");
+}
+
+/** Runs a suggested step after the click. Logging asks for the time spent first, right in the chat. */
+async function act(button: HTMLElement) {
+  const box = button.closest<HTMLElement>("[data-act-box]")!, m = shown.find((x) => x.id === button.dataset.chatAct), a = m?.action;
+  const err = form.querySelector<HTMLElement>(".error")!;
+  if (!a) return;
+  if (a.kind === "open_next" || "open" in button.dataset) { location.hash = written(a.session) ? "#lesson/" + a.session : "#progress"; return; }
+  if (a.kind === "write_next") {
+    button.setAttribute("disabled", "");
+    const { error } = await call("lessonWrite", {});
+    if (error) { button.removeAttribute("disabled"); err.textContent = error; return; }
+    box.innerHTML = `<span class="muted">Writing “${esc(a.title)}” now. It takes a few minutes; <a href="#progress">Progress</a> shows how it is going.</span>`;
+    speak("The next lesson is being written.");
+    return;
+  }
+  if (a.kind === "log_lesson") {
+    box.innerHTML = `<form class="row chatlog-hours" data-chat-log="${esc(m.id)}"><label class="field">Time spent, in hours<input type="number" name="hours" class="short" min="0.25" max="24" step="0.25" value="1" required></label>
+      <button type="submit">Log it</button><button type="button" class="quiet" data-chat-cancel="${esc(m.id)}">Cancel</button></form>`;
+    box.querySelector<HTMLInputElement>("input")!.focus();
+  }
+}
+
+async function logLesson(f: HTMLFormElement) {
+  const m = shown.find((x) => x.id === f.dataset.chatLog), err = form.querySelector<HTMLElement>(".error")!;
+  const button = f.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  if (!m || button.disabled) return;
+  button.disabled = true;
+  const { error } = await call("session", { session: m.action.session, hours: Number(new FormData(f).get("hours")) });
+  if (error) { button.disabled = false; err.textContent = error; return; }
+  await reload(); // the page's copy of the course, so the next session and its lesson are known
+  window.dispatchEvent(new HashChangeEvent("hashchange")); // redraws the page under the chat
+  const next = slots.find((s) => !state.progress.sessions[s.id]);
+  const box = f.closest<HTMLElement>("[data-act-box]")!;
+  box.innerHTML = `<span class="muted">Logged as done: ${esc(m.action.title)}.</span>${next ? (written(next.id)
+    ? ` <a href="#lesson/${esc(next.id)}">Open the next lesson, “${esc(slotTitle(next))}”</a>`
+    : ` <a href="#progress">Write the next lesson on Progress</a>`) : ""}`;
+  speak("Logged as done.");
+}
 
 function paint(messages: any[]) {
-  log.innerHTML = messages.length ? messages.map(bubble).join("") : `<p class="muted empty">Ask anything about the course or the lesson you are on. The mentor sees where you are and what you find hard, but will not hand you the answer to an exercise you have not finished.</p>`;
+  shown = messages;
+  log.innerHTML = messages.length ? withDividers(messages) : `<p class="muted empty">Ask anything about the course or the lesson you are on. The mentor sees where you are and what you find hard, but will not hand you the answer to an exercise you have not finished.</p>`;
   log.scrollTop = log.scrollHeight;
 }
 
@@ -72,11 +144,14 @@ export function mountChat() {
   toggle.addEventListener("click", () => (panel.hidden ? open() : close()));
   panel.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
+  panel.addEventListener("submit", (e) => { const f = (e.target as HTMLElement).closest<HTMLFormElement>("[data-chat-log]"); if (f) { e.preventDefault(); logLesson(f); } });
   form.querySelector("textarea")!.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   panel.addEventListener("click", async (e) => {
     const t = e.target as HTMLElement;
     if (t.closest("[data-chat-close]")) close();
     else if (t.closest("[data-chat-clear]")) { if (confirm("Clear this conversation? It cannot be brought back.")) { const { data } = await call("chatClear", {}); if (data) { paint(data.messages); form.querySelector("textarea")!.focus(); speak("The conversation is cleared."); } } }
+    else if (t.closest("[data-chat-act]")) await act(t.closest<HTMLElement>("[data-chat-act]")!);
+    else if (t.closest("[data-chat-cancel]")) paint(shown);
     else if (t.closest("[data-chat-gap]")) { const { data, error } = await call("chatGap", { message: (t.closest("[data-chat-gap]") as HTMLElement).dataset.chatGap }); if (data) { paint(data.messages); form.querySelector("textarea")!.focus(); speak("Added to your knowledge gaps."); } else if (error) form.querySelector<HTMLElement>(".error")!.textContent = error; }
   });
 }
