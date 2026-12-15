@@ -40,6 +40,6 @@ export const kinds: Record<string, { purpose: string; run: (ai: Ai, input: Json)
   },
   dispute: {
     purpose: "dispute",
-    run: (ai, i) => judgeDispute(ai, { course: courseOf(i.course), ex: i.exercise, lessonTitle: i.lessonTitle ?? "Lesson", lessonText: i.lessonText ?? "", last: i.last, objection: i.objection }),
+    run: (ai, i) => judgeDispute(ai, { course: courseOf(i.course), ex: i.exercise, lessonTitle: i.lessonTitle ?? "Lesson", lessonText: i.lessonText ?? "", last: i.last, objection: i.objection, open: i.open ?? true }),
   },
 };
