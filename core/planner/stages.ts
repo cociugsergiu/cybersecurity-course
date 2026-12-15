@@ -4,6 +4,7 @@ import type { Ai } from "../ai/engine.ts";
 import { fence } from "../ai/fence.ts";
 import { B, I, list, obj, oneOf, S } from "../ai/schema.ts";
 import { config } from "../config.ts";
+import { day } from "../domain/dates.ts";
 import { cleanTheme, STYLES } from "../domain/theme.ts";
 import type { Json } from "../types.ts";
 import { str, strs } from "../validate.ts";
@@ -18,7 +19,7 @@ const learner = (about: Json, wrap: (s: string) => string) => wrap([
   `About the learner: ${about.background || "(nothing more said)"}`, `Time: ${about.hours} hours a week`,
   ...(about.answers ?? []).map((a: Json) => `Asked "${a.question}", the learner said: ${a.answer || "(no answer)"}`),
 ].join("\n"));
-const today = () => `Today is ${new Date().toISOString().slice(0, 10)}.`;
+const today = () => `Today is ${day()}.`; // this computer's calendar date, not UTC's
 const PRIVATE = "Search queries leave this computer: never put anything personal about the learner into one, only the subject itself.";
 
 /** Keeps real web addresses. Where the engine reports the pages it saw, a source it never opened is dropped. */

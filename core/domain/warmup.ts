@@ -7,7 +7,7 @@ import { locked } from "../storage/files.ts";
 import { loadAnswers, loadProgress, saveProgress, type Space } from "../storage/space.ts";
 import type { Json } from "../types.ts";
 import { bonusLessons, loadCourse, loadLessons, stateOf } from "./course.ts";
-import { day, today } from "./dates.ts";
+import { addDays, day, localDay, today, weekOf } from "./dates.ts";
 import { check, cleanAnswer, emptyState, finished, publicView, status, type Exercise } from "./exercises.ts";
 import { REVIEW_STEPS } from "./progress.ts";
 
@@ -17,19 +17,26 @@ const WRITTEN = new Set(["text", "explain", "speak"]);
 const blank = () => ({ today: null as Json | null, seen: {} as Record<string, string>, days: [] as string[], best: 0 });
 const daysBefore = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
-/** Days in a row with a finished warm-up, ending today or yesterday. */
+/**
+ * Days with a finished warm-up in a row, ending today or yesterday. One missed day in each calendar week (Monday to
+ * Sunday) is forgiven, so a busy day or a time zone change does not break it; the missed day itself does not count.
+ */
 export function warmupStreak(days: string[], now = today()): number {
-  const set = new Set(days), before = (d: string) => new Date(Date.parse(d) - 86_400_000).toISOString().slice(0, 10);
-  let d = set.has(now) ? now : before(now), n = 0;
-  while (set.has(d)) { n++; d = before(d); }
-  return n;
+  const set = new Set(days), forgiven = new Set<string>();
+  let d = set.has(now) ? now : addDays(now, -1), n = 0;
+  for (;;) {
+    if (set.has(d)) { n++; d = addDays(d, -1); continue; }
+    const prev = addDays(d, -1);
+    if (n > 0 && config.warmup.graceDaysPerWeek > 0 && !forgiven.has(weekOf(d)) && set.has(prev)) { forgiven.add(weekOf(d)); d = prev; continue; }
+    return n;
+  }
 }
 
 /** What is worth asking again: finished, instantly checked exercises not seen lately. Missed ones first, then the oldest. */
 export function pickWarmup(pool: { ex: Exercise; st: Json }[], seen: Record<string, string>, now = today()): string[] {
   const rested = pool.filter(({ ex }) => !seen[ex.id] || daysBefore(seen[ex.id], now) >= config.warmup.restDays);
   const weight = ({ st }: { st: Json }) => (st.revealed ? 2 : st.attempts.length > 1 ? 1 : 0);
-  const when = (id: string, st: Json) => seen[id] ?? st.attempts.at(-1)?.at?.slice(0, 10) ?? "";
+  const when = (id: string, st: Json) => seen[id] ?? (st.attempts.at(-1)?.at ? localDay(st.attempts.at(-1).at) : "");
   return rested.sort((a, b) => weight(b) - weight(a) || when(a.ex.id, a.st).localeCompare(when(b.ex.id, b.st)) || a.ex.id.localeCompare(b.ex.id))
     .slice(0, config.warmup.size).map(({ ex }) => ex.id);
 }

@@ -6,7 +6,7 @@ import { AppError } from "../errors.ts";
 import { loadAnswers, loadProgress, type Space } from "../storage/space.ts";
 import type { Json } from "../types.ts";
 import { loadCourse, loadLessons, stateOf, type LessonInfo } from "./course.ts";
-import { today } from "./dates.ts";
+import { localDay, today } from "./dates.ts";
 import { status, type Exercise } from "./exercises.ts";
 
 const W = config.skills;
@@ -31,8 +31,8 @@ export function evidence(ex: Exercise, st: Json, warm: Json | undefined): { valu
   const s = status(ex, st as any);
   const right = tried.findLast((a: Json) => a.verdict === "correct");
   let value: number = s === "done" ? (tried[0].verdict === "correct" ? W.firstTry : W.laterRight) : s === "shown" ? W.shown : W.stillOpen;
-  let rightOn: string | null = right?.at?.slice(0, 10) ?? null;
-  if (warm?.verdict === "correct") { value = Math.max(value, W.laterRight); rightOn = [rightOn, warm.at.slice(0, 10)].filter(Boolean).sort().at(-1)!; }
+  let rightOn: string | null = right?.at ? localDay(right.at) : null;
+  if (warm?.verdict === "correct") { value = Math.max(value, W.laterRight); rightOn = [rightOn, localDay(warm.at)].filter(Boolean).sort().at(-1)!; }
   return { value, rightOn };
 }
 
