@@ -2,7 +2,8 @@ import { focusTitle, view } from "../app/view.js";
 
 // The menu is a small rail beside the page header that shows only its menu button. Pointing at it, or reaching it with
 // the keyboard, opens the icons; moving away closes it again after a short pause. On a touch screen the button opens
-// and closes it. On a narrow screen it is a bar across the top instead, always open.
+// and closes it. On a narrow screen it is a slim bar across the top with the same button, which alone opens the list
+// under it (pointing and focus do not); Escape, a tap elsewhere, focus leaving it or following a link close it.
 const nav = document.querySelector<HTMLElement>("nav")!;
 const navToggle = document.querySelector<HTMLButtonElement>(".navtoggle")!;
 const narrow = matchMedia("(max-width: 760px)");
@@ -18,11 +19,11 @@ let navFrame = 0;
 const queueNav = () => { cancelAnimationFrame(navFrame); navFrame = requestAnimationFrame(placeNav); };
 window.addEventListener("scroll", queueNav, { passive: true });
 window.addEventListener("resize", queueNav);
-narrow.addEventListener("change", queueNav);
+narrow.addEventListener("change", () => { nav.classList.remove("open", "shut"); queueNav(); sync(); });
 
 // Tells assistive technology whether the icons are showing, however they were opened.
 const sync = () => {
-  const open = nav.classList.contains("open") || (!nav.classList.contains("shut") && nav.matches(":hover, :focus-within"));
+  const open = nav.classList.contains("open") || (!narrow.matches && !nav.classList.contains("shut") && nav.matches(":hover, :focus-within"));
   navToggle.setAttribute("aria-expanded", String(open));
   navToggle.setAttribute("aria-label", open ? "Menu, open" : "Menu");
 };
@@ -31,13 +32,18 @@ for (const type of ["pointerenter", "pointerleave", "focusin", "focusout"]) nav.
 // Closed with Escape, the menu stays closed while focus rests on its button (.shut overrides opening on focus), until
 // the pointer comes back, the button is pressed, or focus leaves the menu.
 nav.addEventListener("pointerenter", () => nav.classList.remove("shut"));
-nav.addEventListener("focusout", (e) => { if (!nav.contains(e.relatedTarget as Node)) nav.classList.remove("shut"); });
+nav.addEventListener("focusout", (e) => {
+  if (nav.contains(e.relatedTarget as Node)) return;
+  nav.classList.remove("shut");
+  if (narrow.matches && e.relatedTarget) { nav.classList.remove("open"); sync(); } // tabbed out of the open list on a phone
+});
 // A tap elsewhere, or Escape, closes a menu opened with the button.
 document.addEventListener("pointerdown", (e) => { if (!nav.contains(e.target as Node) && nav.classList.contains("open")) { nav.classList.remove("open"); sync(); } });
 nav.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || narrow.matches) return; // on a narrow screen the menu is always open
+  if (e.key !== "Escape") return;
+  if (narrow.matches && !nav.classList.contains("open")) return; // nothing to close on a phone
   nav.classList.remove("open");
-  nav.classList.add("shut");
+  if (!narrow.matches) nav.classList.add("shut");
   navToggle.focus();
   sync();
 });

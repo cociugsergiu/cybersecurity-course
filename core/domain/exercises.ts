@@ -10,17 +10,42 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { config } from "../config.ts";
 import { inside } from "../paths.ts";
+import type { ExState } from "../types.ts";
 
-export type Exercise = Record<string, any> & { id: string; type: string };
-export type Attempt = Record<string, any>;
-export type ExState = { attempts: Attempt[]; hints: number; prediction: string | null; draft: string; revealed?: boolean; covered?: number[]; disputes?: Attempt[] };
+export type { Attempt, ExState } from "../types.ts";
+
+/** An expected pattern of an output exercise. message: what to say when the pasted output does not match. */
+export type OutputPattern = { pattern: string; flags?: string; message: string };
+/** What every exercise may have. The loader checks id and type; the rest is as the lesson file wrote it. */
+type Base = {
+  id: string; title?: string; topic?: string; prompt: string; hints?: string[]; explanation?: string; context?: string;
+  rubric?: string[]; fixed?: boolean;
+};
+/** One exercise of a lesson, by type. text, explain, speak and predict are judged by the AI against the rubric. */
+export type Exercise =
+  | (Base & { type: "text" | "explain" })
+  | (Base & { type: "speak"; say?: string[] })
+  | (Base & { type: "predict"; question: string; reveal: string })
+  | (Base & { type: "choice"; options: string[]; answer: number | number[] })
+  | (Base & { type: "number"; answer: number; tolerance?: number; unit?: string })
+  | (Base & { type: "classify"; categories: string[]; items: { text: string; answer: string }[] })
+  | (Base & { type: "order"; items: string[] })
+  | (Base & { type: "output"; expect?: OutputPattern[] })
+  | (Base & { type: "bug"; code: string; answer: number | number[] })
+  | (Base & { type: "flag"; sha256: string });
+export type ExerciseType = Exercise["type"];
 export type Status = "todo" | "doing" | "pending" | "done" | "shown";
 /** Finished means nothing more to do here: solved, or the solution was shown after repeated misses. */
 export const finished = (s: Status) => s === "done" || s === "shown";
 
 export const AI_TYPES = new Set(["text", "explain", "predict", "speak"]);
 const TYPES = new Set(["text", "explain", "predict", "speak", "choice", "number", "classify", "order", "output", "bug", "flag"]);
-const NO_CONFIDENCE = new Set(["flag", "output"]);
+/** Found by doing the work (a pasted output, a flag), so there is no "how sure are you" and no solution handed over. */
+export const NO_CONFIDENCE = new Set(["flag", "output"]);
+/** Types with an instant check and one right answer that can be shown: what warm-ups and boss fights ask. */
+export const CHECKED_TYPES = ["choice", "number", "classify", "order", "bug"] as const;
+/** The smallest difference a number answer may have, so an answer of 0 still accepts rounding noise. */
+export const MIN_TOLERANCE = 1e-6;
 const BLOCK = /^```exercise\n([\s\S]*?)\n```$/gm;
 
 export function emptyState(): ExState {
@@ -62,13 +87,13 @@ export function nestedRepeat(source: string): boolean {
   }
   return false;
 }
-const pattern = (e: any) => {
+const pattern = (e: any) => { // e comes straight from a lesson file, so anything is possible
   if (typeof e?.pattern !== "string" || e.pattern.length > MAX_PATTERN || (e.flags != null && (typeof e.flags !== "string" || !/^[imsu]{0,4}$/.test(e.flags)))) return false;
   try { new RegExp(e.pattern, e.flags ?? "i"); } catch { return false; }
   return !nestedRepeat(e.pattern);
 };
 const sandbox = vm.createContext({}), test = new vm.Script("new RegExp(p, f).test(s)");
-const matches = (e: any, answer: string) => {
+const matches = (e: OutputPattern, answer: string) => {
   if (!pattern(e)) return false;
   Object.assign(sandbox, { p: e.pattern, f: e.flags ?? "i", s: String(answer) });
   try { return test.runInContext(sandbox, { timeout: MATCH_MS }) === true; } catch { return false; } // a timeout ends a runaway match
@@ -113,8 +138,8 @@ export function publicView(ex: Exercise, st: ExState) {
   };
   if (ex.type === "choice") Object.assign(view, { options: ex.options, multiple: Array.isArray(ex.answer) });
   if (ex.type === "number") view.unit = ex.unit ?? "";
-  if (ex.type === "classify") Object.assign(view, { categories: ex.categories, items: ex.items.map((i: any) => i.text) });
-  if (ex.type === "order") view.items = ex.items.map((t: string) => ({ key: orderKey(ex, t), text: t })).sort((a: any, b: any) => a.key.localeCompare(b.key));
+  if (ex.type === "classify") Object.assign(view, { categories: ex.categories, items: ex.items.map((i) => i.text) });
+  if (ex.type === "order") view.items = ex.items.map((t) => ({ key: orderKey(ex, t), text: t })).sort((a, b) => a.key.localeCompare(b.key));
   if (ex.type === "bug") view.code = ex.code;
   if (ex.type === "predict") {
     view.prediction = st.prediction;
@@ -129,7 +154,7 @@ export function publicView(ex: Exercise, st: ExState) {
 function answerText(ex: Exercise): string | string[] | undefined {
   if (ex.type === "choice") return [ex.answer].flat().map((i: number) => ex.options[i]);
   if (ex.type === "number") return `${ex.answer}${ex.unit ? " " + ex.unit : ""}`;
-  if (ex.type === "classify") return ex.items.map((i: any) => `${i.text}: ${i.answer}`);
+  if (ex.type === "classify") return ex.items.map((i) => `${i.text}: ${i.answer}`);
   if (ex.type === "order") return ex.items;
   if (ex.type === "bug") return `Line ${[ex.answer].flat().join(" or ")}`;
   if (ex.type === "speak" && ex.say?.length) return ex.say; // model sentences, once it is done
@@ -181,12 +206,13 @@ export function check(ex: Exercise, answer: any): { verdict: "correct" | "incorr
         : { verdict: "incorrect", feedback: Array.isArray(ex.answer) ? "Not yet. Check each option on its own: is it true or not?" : "Not yet. Think about what each option would actually change." };
     }
     case "number": {
-      const tolerance = Math.abs(ex.answer) * (ex.tolerance ?? 0.02);
+      // Relative to the answer, with an absolute floor: an answer of 0 would otherwise need an exact match.
+      const tolerance = Math.max(Math.abs(ex.answer) * (ex.tolerance ?? 0.02), MIN_TOLERANCE);
       if (Math.abs(answer - ex.answer) <= tolerance) return right;
       return { verdict: "incorrect", feedback: `Not yet. Your number is too ${answer > ex.answer ? "high" : "low"}. Check the units and each step of the calculation.` };
     }
     case "classify": {
-      const wrong = ex.items.map((i: any, n: number) => (i.answer === answer[n] ? -1 : n)).filter((n: number) => n >= 0);
+      const wrong = ex.items.map((i, n) => (i.answer === answer[n] ? -1 : n)).filter((n) => n >= 0);
       return wrong.length ? { verdict: "incorrect", feedback: `${ex.items.length - wrong.length} of ${ex.items.length} are right. Look again at the marked ones.`, wrong } : right;
     }
     case "order": {
@@ -201,7 +227,7 @@ export function check(ex: Exercise, answer: any): { verdict: "correct" | "incorr
       return digest === String(ex.sha256).toLowerCase() ? right : { verdict: "incorrect", feedback: "That is not the flag." };
     }
     case "output": {
-      const missing = (ex.expect ?? []).filter((e: any) => !matches(e, answer)).map((e: any) => e.message);
+      const missing = (ex.expect ?? []).filter((e) => !matches(e, answer)).map((e) => e.message);
       return missing.length ? { verdict: "incorrect", feedback: "Not yet. " + missing.join(" ") } : right;
     }
   }

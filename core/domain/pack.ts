@@ -2,7 +2,7 @@
 // kinds and ranks, its look. This file fills in whatever a pack leaves out, so the rest of the app never has to ask.
 import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
-import type { Json } from "../types.ts";
+import type { Course, Json } from "../types.ts";
 import { str, strs } from "../validate.ts";
 import { cleanTheme, STYLES } from "./theme.ts";
 
@@ -20,7 +20,7 @@ const line = (v: unknown, max: number, otherwise: string) => str(typeof v === "s
 // The longest texts a course may have. The planner checks against the same list, so nothing it accepts is dropped here.
 export const MAX = { title: 120, subject: 80, audience: 250, examplesFrom: 250, portfolioNote: 400, kindName: 40, kindShort: 20, kindWhat: 300, rule: 400 };
 
-export function withDefaults(course: Json): Json {
+export function withDefaults(course: Json): Course {
   const theme = cleanTheme(course.theme), style = STYLES[theme.style];
   const subject = line(course.subject, MAX.subject, "this subject");
   return {
@@ -30,6 +30,8 @@ export function withDefaults(course: Json): Json {
     examplesFrom: line(course.examplesFrom, MAX.examplesFrom, "everyday life"),
     /** Whether exercises may use code and a terminal. */
     technical: course.technical === true,
+    /** The language the course is written in, as a BCP 47 tag (en, de-DE); the page says so to screen readers. */
+    lang: typeof course.lang === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/.test(course.lang) ? course.lang : "en",
     /** The language spoken answers are in, as a BCP 47 tag (es-ES, de). Set for courses where speaking is practised. */
     speech: typeof course.speech?.lang === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/.test(course.speech.lang) ? { lang: course.speech.lang } : null,
     ranks: strs(course.ranks, 2, 30, 40) ?? RANKS,
@@ -39,7 +41,7 @@ export function withDefaults(course: Json): Json {
     labels: { find: line(course.labels?.find, 24, style.find), finds: line(course.labels?.finds, 24, style.finds) },
     rules: strs(course.rules, 1, 6, MAX.rule) ?? [],
     portfolioNote: line(course.portfolioNote, MAX.portfolioNote, "Nothing yet. Work you finish in this course is listed here."),
-  };
+  } as Course; // the phases and plan are checked by checkPlan, which every loader runs next
 }
 
 // A course file decides folder and file names (phase ids, lesson paths) and how much work is laid out (sessions), so its
@@ -49,7 +51,7 @@ const PHASE_ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
 export const LESSON_PATH = /^([a-z0-9][a-z0-9._-]{0,80}\/){0,6}[a-z0-9][a-z0-9._-]{0,120}\.md$/i;
 
 /** Throws an AppError naming the first problem in the course's phases and plan. Returns the course for chaining. */
-export function checkPlan(course: Json): Json {
+export function checkPlan<T extends Json>(course: T): T {
   const bad = (m: string): never => { throw new AppError(400, `The course plan is not valid: ${m}`); };
   if (!Array.isArray(course?.phases) || !course.phases.length || course.phases.length > 100) bad("it needs a list of phases");
   const ids = new Set<string>();

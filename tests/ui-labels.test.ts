@@ -87,8 +87,8 @@ test("the title is read once: inner groups have short names, and the hidden name
     assert.equal([...html.matchAll(/aria-labelledby="ex-p1s1-a-title"/g)].length, 0, k.type);
   }
   const text = renderExercise({ ...base, type: "text" });
-  assert.match(text, /<span id="ex-p1s1-a-answer" hidden>Your answer,<\/span>/);
-  assert.match(text, /aria-labelledby="ex-p1s1-a-answer ex-p1s1-a-title"/);
+  assert.doesNotMatch(text, /hidden>Your answer,/);
+  assert.match(text, /aria-labelledby="ex-p1s1-a-title" aria-describedby="ex-p1s1-a-prompt"/);
 });
 
 test("after a repaint, focus goes back to the same option, select or arrow", () => {

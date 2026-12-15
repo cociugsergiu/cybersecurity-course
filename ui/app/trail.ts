@@ -1,10 +1,10 @@
-// The path line at the top of every page ("~ / roadmap / session-4") shows where you are and the way you came, and each
+// The path line at the top of every page ("~ / Roadmap / Session 4") shows where you are and the way you came, and each
 // part leads back there. ~ is home, the Progress page. A page in the menu starts the path again from ~; any other page
 // (a lesson, the exercises, a warm-up, a boss) is added after the page you opened it from. Going back to a page on the
 // path, by its link or the browser's Back, shortens the path to it. Opening a page of the same kind as the one you are on
 // (one lesson to the next) takes its place instead of growing the path.
 // The path is kept per tab (sessionStorage): a reload keeps it, a new tab starts from the page's own path.
-import { esc } from "../components/html.js";
+import { crumbLabel, esc } from "../components/html.js";
 
 type Crumb = { hash: string; label: string };
 const KEY = "course-tracker-path", MAX = 4, HOME = "#progress";
@@ -48,8 +48,8 @@ export function walkPath(root: HTMLElement, hash: string) {
   const tail = [...line.querySelectorAll(":scope > span:not(.ph-root)")].map((s) => s.textContent || "").filter(Boolean);
   arrive(hash, tail.join(" / ") || hash.slice(1), parents);
   if (hash === HOME) { line.innerHTML = `<span class="ph-root" aria-current="page">${rootMark}</span>`; return; }
-  const short = (label: string) => label.split(" / ").pop() || label;
+  const short = (label: string) => crumbLabel(label.split(" / ").pop() || label); // in words, also for paths kept from before
   line.innerHTML = `<a class="ph-root" href="${HOME}" title="Home: Progress" aria-label="Home: Progress">${rootMark}</a>`
     + path.map((c) => `<i>/</i><a href="${esc(c.hash)}">${esc(short(c.label))}</a>`).join("")
-    + (here?.label ?? "").split(" / ").map((part, i, all) => `<i>/</i><span${i === all.length - 1 ? ' aria-current="page"' : ""}>${esc(part)}</span>`).join("");
+    + (here?.label ?? "").split(" / ").map((part, i, all) => `<i>/</i><span${i === all.length - 1 ? ' aria-current="page"' : ""}>${esc(crumbLabel(part))}</span>`).join("");
 }

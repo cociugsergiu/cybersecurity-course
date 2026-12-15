@@ -16,6 +16,7 @@ ol.progress li.current .mark{border-color:var(--accent);border-top-color:transpa
 .card > .reviewlist{padding:0}
 .reviewlist li{display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:start}
 .reviewlist .pill{justify-self:start}
+fieldset.engines legend{padding:0;margin:0 0 2px;font-weight:600;color:var(--ink)}
 .engine,.check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:4px 0}
 .engine input{margin-top:2px}
 .check input{margin-top:1px}
@@ -23,7 +24,6 @@ details.phase > summary{color:var(--ink)}
 details.phase > summary .pnum{margin-right:6px}
 .work{display:flex;flex-direction:column;gap:14px;border-top:2px solid var(--line);padding-top:20px;margin-top:10px;outline:none}
 .work .pre{white-space:pre-wrap;overflow-wrap:anywhere}
-button.card.excard{color:var(--ink)}
 .coursecard .meter{margin-top:8px;max-width:420px}
 @media (prefers-reduced-motion: reduce){ol.progress li.current .mark{animation:none;border-top-color:var(--accent)}}
 details.card > :not(summary){margin-top:12px}
@@ -37,10 +37,10 @@ details.card > :not(summary){margin-top:12px}
 .pweye:hover{color:var(--ink);background:color-mix(in srgb,var(--line) 50%,transparent)}
 .pweye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .pweye[aria-pressed="true"] .slash{display:none}
-.pwmeter{display:block;height:4px;margin-top:8px;border-radius:2px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
-.pwmeter > span{display:block;height:100%;width:0;border-radius:2px;background:var(--warn);transition:width .25s ease,background-color .25s ease}
-.pw[data-strength="fair"] .pwmeter > span{background:color-mix(in srgb,var(--warn) 50%,var(--matrix))}
-.pw[data-strength="good"] .pwmeter > span,.pw[data-strength="strong"] .pwmeter > span{background:var(--matrix)}
+.pwmeter{display:block;height:4px;margin-top:8px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.pwmeter > span{display:block;height:100%;width:0;border-radius:var(--r-pill);background:var(--warn);transition:width .25s ease,background-color .25s ease}
+.pw[data-strength="fair"] .pwmeter > span{background:color-mix(in srgb,var(--warn) 50%,var(--ok))}
+.pw[data-strength="good"] .pwmeter > span,.pw[data-strength="strong"] .pwmeter > span{background:var(--ok)}
 .pwword{min-height:1.2em;font-size:12.5px}
 .pwrules{margin:2px 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.6;color:var(--muted)}
 .pwrules li::marker{color:color-mix(in srgb,var(--muted) 60%,transparent)}

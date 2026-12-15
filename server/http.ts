@@ -1,7 +1,9 @@
 // The security checks every request passes, and the one way a response leaves.
 //
 // - the Host header must be this server, which blocks DNS-rebinding attacks from web pages
-// - changes must be JSON and same-origin, which blocks cross-site form posts
+// - API requests must come from this app's own page (or from no page at all, like curl), which blocks other sites,
+//   and other servers on this machine, from reading or changing anything; changes must also be JSON
+// - every response tells the browser it is for this page only (CORP, COOP), so other sites cannot embed or open it
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { config } from "../core/config.ts";
 import { AppError } from "../core/errors.ts";
@@ -14,6 +16,8 @@ export function send(res: ServerResponse, status: number, body: string | Buffer,
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
     ...extra,
   });
   res.end(body);
@@ -21,21 +25,28 @@ export function send(res: ServerResponse, status: number, body: string | Buffer,
 
 export const sendJson = (res: ServerResponse, data: unknown) => send(res, 200, JSON.stringify(data));
 
-export type Guard = { check(req: IncomingMessage, res?: ServerResponse): boolean; readBody(req: IncomingMessage, limit?: number): Promise<Json> };
+export type Guard = {
+  /** Throws (403) unless the request may be answered. api: the request is for /api/, which only this app's page may use. */
+  check(req: IncomingMessage, api: boolean): void;
+  readBody(req: IncomingMessage, limit?: number): Promise<Json>;
+};
 
 export function createGuard(port: () => number): Guard {
   const hosts = () => [`localhost:${port()}`, `127.0.0.1:${port()}`];
 
   return {
-    /** Returns false when the request was already answered here. */
-    check(req) {
+    check(req, api) {
       if (!hosts().includes(req.headers.host ?? "")) throw new AppError(403, "Unexpected Host header");
-      return true;
+      if (!api) return; // the page itself may be opened from a link anywhere
+      // Browsers say where a request comes from. "same-site" is another port on this machine: not this app either.
+      // No header at all is a program like curl, which a web page cannot be.
+      const site = req.headers["sec-fetch-site"];
+      if (site === "cross-site" || site === "same-site") throw new AppError(403, "Cross-site request refused");
+      const origin = req.headers.origin;
+      if (origin !== undefined && !hosts().some((h) => origin === `http://${h}`)) throw new AppError(403, "Cross-site request refused");
     },
     async readBody(req, limit = config.maxBodyBytes) {
       if (!(req.headers["content-type"] || "").startsWith("application/json")) throw new AppError(415, "Send JSON");
-      const origin = req.headers.origin;
-      if (origin && !hosts().includes(origin.replace(/^http:\/\//, ""))) throw new AppError(403, "Cross-site request refused");
       let size = 0;
       const chunks: Buffer[] = [];
       for await (const chunk of req) {

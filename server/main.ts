@@ -10,7 +10,7 @@ import path from "node:path";
 import { createApp } from "../core/app.ts";
 import { APP_NAME, config } from "../core/config.ts";
 import { AppError } from "../core/errors.ts";
-import { codeHash } from "./code-version.ts";
+import { codeHash, diskCode } from "./code-version.ts";
 import { createGuard, send } from "./http.ts";
 import { api } from "./routes.ts";
 import { sendFile } from "./static.ts";
@@ -31,21 +31,29 @@ process.on("unhandledRejection", (err) => console.error("Unhandled failure (the 
 // A throw nobody caught may have left the process half-way through something: log it and stop rather than run on broken.
 process.on("uncaughtException", (err) => { console.error(err); process.exit(1); });
 
-const startedWith = await codeHash(ROOT);
+const startedWith = await codeHash(ROOT), onDisk = diskCode(ROOT);
 let port = Number(process.env.PORT ?? config.port);
 const guard = createGuard(() => port);
 
-const server = createServer(async (req, res) => {
+const server = createServer({
+  // Slow or stalled clients cannot hold the server: the headers must arrive within 15 s and the whole request within
+  // 2 minutes (the largest request, a 21 MB course import, takes well under a second on this machine). These limits
+  // cover receiving the request only: an AI answer that takes minutes to write is a slow response, which they never cut.
+  headersTimeout: 15_000, requestTimeout: 120_000, keepAliveTimeout: 5_000, connectionsCheckingInterval: 5_000,
+}, async (req, res) => {
   try {
-    if (!guard.check(req, res)) return;
     const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
+    const isApi = url.pathname.startsWith("/api/");
+    guard.check(req, isApi);
     if (req.method !== "GET" && req.method !== "POST") throw new AppError(405, "Method not allowed");
-    if (url.pathname.startsWith("/api/")) return await api(app, guard, req, res, url, async () => ({ serverCode: startedWith, diskCode: await codeHash(ROOT) }));
+    if (isApi) return await api(app, guard, req, res, url, async () => ({ serverCode: startedWith, diskCode: await onDisk() }));
     if (req.method !== "GET") throw new AppError(405, "Method not allowed");
     await sendFile(res, url.pathname, path.join(ROOT, "ui"));
   } catch (err) {
     const known = err instanceof AppError;
     if (!known) console.error(err);
+    // A client that hung up (or was cut off for being too slow) has nobody left to answer, but a real bug is still logged.
+    if (res.headersSent || !res.socket || res.socket.destroyed) return;
     send(res, known ? err.status : 500, JSON.stringify({ error: known ? err.message : "Server error; the log has the details" }));
   }
 });

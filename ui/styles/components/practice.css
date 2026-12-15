@@ -8,7 +8,7 @@
 /* Skill map: five steps from shaky (warn) to solid (ok), mixed in the course's own colors. */
 .skilllegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px}
 .skilllegend .sk{display:inline-flex;align-items:center;gap:6px}
-.skilllegend .sk::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--sk);border:1px solid var(--line)}
+.skilllegend .sk::before{content:"";width:12px;height:12px;border-radius:var(--r-xs);background:var(--sk);border:1px solid var(--line)}
 .sk{--sk:var(--surface)}
 .sk[data-level="0"]{--sk:color-mix(in srgb,var(--warn) 30%,var(--surface))}
 .sk[data-level="1"]{--sk:color-mix(in srgb,var(--warn) 15%,var(--surface))}
@@ -16,7 +16,7 @@
 .sk[data-level="3"]{--sk:color-mix(in srgb,var(--ok) 24%,var(--surface))}
 .sk[data-level="4"]{--sk:color-mix(in srgb,var(--ok) 40%,var(--surface))}
 .skillgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.sk.tile{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--sk);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:0}
+.sk.tile{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:var(--r);background:var(--sk);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:0}
 .sk.tile b{overflow-wrap:anywhere;font-size:1rem;line-height:1.3;font-weight:600}
 .sk.tile small{color:var(--muted)}
 .sk.tile[data-level="none"]{border-style:dashed;background:transparent}
@@ -26,7 +26,7 @@ a.sk.tile:hover,a.sk.tile:focus-visible{border-color:var(--accent)}
 /* Collection book */
 .factgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:14px}
 .factcard{margin:0;color:var(--ink);text-decoration:none}
-.factcard h3{margin:4px 0 6px}
+.factcard h2{margin:4px 0 6px;font-size:16.5px}
 .factcard.sealed{border-style:dashed;background:transparent}
 .factcard.sealed:hover{border-color:var(--accent)}
 .factcard .label{display:flex;align-items:center;gap:6px}
@@ -35,14 +35,14 @@ a.sk.tile:hover,a.sk.tile:focus-visible{border-color:var(--accent)}
 /* Boss fights */
 .bossbar{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:18px;flex-wrap:wrap}
 .lives{display:inline-flex;gap:6px}
-.lives i{width:16px;height:16px;border-radius:4px;border:2px solid var(--warn);transform:rotate(45deg) scale(.8)}
+.lives i{width:16px;height:16px;border-radius:var(--r-xs);border:2px solid var(--warn);transform:rotate(45deg) scale(.8)}
 .lives i.on{background:var(--warn)}
 .bosshp{flex:1;min-width:220px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
-.bosshp .meter{height:10px;border-radius:5px;overflow:hidden;background:var(--line);display:block}
+.bosshp .meter{height:10px;border-radius:var(--r-pill);overflow:hidden;background:var(--line);display:block}
 .bosshp .meter > span{display:block;height:100%;background:linear-gradient(90deg,var(--warn),color-mix(in srgb,var(--warn) 60%,var(--accent)));transition:width .6s ease}
 .bossstep .story{font-size:1.05rem;margin:0}
 .bosslog{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
-.bosslog li{padding:10px 14px;border-left:3px solid var(--ok);background:var(--surface);border-radius:0 8px 8px 0}
+.bosslog li{padding:10px 14px;border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--r) var(--r) 0}
 .bosslog li.miss{border-left-color:var(--warn)}
 .bosslog p{margin:2px 0}
 .bossend.won h2{color:var(--ok)}
@@ -50,5 +50,5 @@ a.sk.tile:hover,a.sk.tile:focus-visible{border-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.bosshp .meter > span{transition:none}}
 @media (max-width:520px){.bosshp{grid-template-columns:1fr}}
 .selfcheck h3{margin:4px 0 8px}
-.selfcheck .reference{margin:10px 0;padding:10px 14px;border-radius:8px;background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.selfcheck .reference{margin:10px 0;padding:10px 14px;border-radius:var(--r);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 .selfcheck .reference ul{margin:4px 0 8px}

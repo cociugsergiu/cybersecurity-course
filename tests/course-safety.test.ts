@@ -58,7 +58,7 @@ test("a course with a huge or odd number of sessions is refused", async () => {
 
 test("the bundled course and the test course still load, and a valid import still works", async () => {
   const main = await loadCourse({ id: "main", packDir: path.join(REPO, "course"), dataDir: path.join(root, "empty") });
-  assert.ok(main.phases.length > 1 && main.phases[0].plan.length);
+  assert.ok(main.phases.length > 1 && main.phases[0].plan?.length);
   checkPlan(await fixture());
   assert.ok((await importCourse(lib(), shared(await fixture()))).id);
 });
@@ -81,12 +81,12 @@ test("lessons outside the course are not read, and a bad exercise pattern or bug
   await assert.rejects(loadLesson(root, "l.md"), /pattern/);
   await lesson({ id: "b-1", type: "bug", prompt: "?", code: "a\nb", answer: [1, 2] });
   assert.equal((await loadLesson(root, "l.md")).exercises.length, 1);
-  const out = { id: "o-1", type: "output", expect: [{ pattern: "(", message: "bad" }] };
+  const out: any = { id: "o-1", type: "output", expect: [{ pattern: "(", message: "bad" }] }; // only what the check reads
   assert.equal(check(out, "anything").verdict, "incorrect"); // a pattern that does not compile is never met, and never throws
   assert.equal(check({ ...out, expect: [{ pattern: "x".repeat(301), message: "long" }] }, "x".repeat(301)).verdict, "incorrect");
   assert.equal(check({ ...out, expect: [{ pattern: "^ok$", message: "m" }] }, "OK").verdict, "correct");
-  assert.equal(keyLeak({ id: "b-1", type: "bug", answer: ".*" }, "line 3 is fine"), null); // a non-number is never made into a pattern
-  assert.equal(keyLeak({ id: "b-1", type: "bug", answer: 3 }, "Look at line 3"), "the flawed line");
+  assert.equal(keyLeak({ id: "b-1", type: "bug", answer: ".*" } as any, "line 3 is fine"), null); // a non-number is never made into a pattern
+  assert.equal(keyLeak({ id: "b-1", type: "bug", answer: 3 } as any, "Look at line 3"), "the flawed line");
 });
 
 test("a shared course cannot mark its own sessions as written by the app", async () => {
@@ -104,25 +104,17 @@ test("a pattern that repeats a repeating group is refused, and a slow pattern ca
   const sentence = "This is a perfectly ordinary answer, as you see it!";
   for (const pattern of ["^(\\w+\\s?)*$", "^(a|aa)*$", "^(\\w|\\w\\w)*$"]) {
     const t = Date.now();
-    assert.equal(check({ id: "o-2", type: "output", expect: [{ pattern, message: "m" }] }, pattern.includes("a|") ? "a".repeat(45) + "!" : sentence).verdict, "incorrect");
+    assert.equal(check({ id: "o-2", type: "output", expect: [{ pattern, message: "m" }] } as any, pattern.includes("a|") ? "a".repeat(45) + "!" : sentence).verdict, "incorrect");
     assert.ok(Date.now() - t < 2000, `${pattern} took ${Date.now() - t} ms`);
   }
-  assert.equal(check({ id: "o-2", type: "output", expect: [{ pattern: "packet loss", message: "m" }] }, "0% packet loss").verdict, "correct");
+  assert.equal(check({ id: "o-2", type: "output", expect: [{ pattern: "packet loss", message: "m" }] } as any, "0% packet loss").verdict, "correct");
 });
 
-test("a backup whose written sessions point outside their folder reads nothing from there", async () => {
+test("a backup whose written sessions point outside their folder is refused", async () => {
   const c = await fixture();
   const written = { version: 1, sessions: { "p0-s3": { kind: "build", title: "Build it", lesson: "../profile.md", criteria: ["Does it"] } } };
   const backup = { format: "course-studio-course", version: 1, kind: "backup", files: {
     "pack/course.json": JSON.stringify(c), "data/profile.md": "SECRET-PROFILE-TEXT", "data/written/written.json": JSON.stringify(written),
   } };
-  const { id } = await importCourse(lib(), backup);
-  const s = spaceFor(lib(), id);
-  const course = await loadCourse(s);
-  assert.ok(course.phases[0].plan.some((e: any) => e.id === "p0-s3" && e.own));
-  assert.ok(!(await loadLessons(s, course)).some((l) => l.session === "p0-s3"));
-  const prompts: string[] = [];
-  const ai: any = { ask: async (a: any) => { prompts.push(a.prompt); throw new Error("not reached"); }, status: async () => ({}) };
-  await assert.rejects(workSubmit(s, { session: "p0-s3", text: "Here is my work, written down in full." }, ai), (err: any) => err instanceof AppError && err.status === 400);
-  assert.ok(!prompts.some((p) => p.includes("SECRET-PROFILE-TEXT")));
+  await assert.rejects(importCourse(lib(), backup), (err: any) => err instanceof AppError && err.status === 400 && /plain path/.test(err.message));
 });

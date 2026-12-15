@@ -9,10 +9,13 @@ import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { config } from "../config.ts";
-import { checkPlan, withDefaults } from "../domain/pack.ts";
+import { loadCourse, loadLessons, validSessionIds } from "../domain/course.ts";
+import { readCourseState } from "../domain/state.ts";
+import { checkPlan, LESSON_PATH, withDefaults } from "../domain/pack.ts";
 import { AppError } from "../errors.ts";
-import type { Json } from "../types.ts";
-import { newSpace, type Library } from "./library.ts";
+import type { Course, Json } from "../types.ts";
+import { inside } from "../paths.ts";
+import { createSpace, type Library } from "./library.ts";
 import { saveJson } from "./files.ts";
 import type { Space } from "./space.ts";
 
@@ -20,8 +23,8 @@ export const FORMAT = "course-studio-course";
 export type Kind = "backup" | "course";
 
 /** What belongs to a learner in a course's data folder. The main course's folder also holds the app's own files, so only these go. */
-const DATA_FILES = ["progress.json", "answers.json", "bonus.json", "fixes.json", "chat.json", "boss.json", "profile.json", "profile.md"];
-const DATA_DIRS = ["written", "work"];
+const DATA_FILES = ["progress.json", "answers.json", "work.json", "bonus.json", "fixes.json", "chat.json", "boss.json", "profile.json", "profile.md"];
+const DATA_DIRS = ["written"];
 /** A safe relative path: plain names, no dot at the start of any part, a text extension. */
 const SAFE = /^([a-z0-9][a-z0-9._-]{0,80}\/){0,6}[a-z0-9][a-z0-9._-]{0,120}\.(json|md|txt)$/i;
 
@@ -50,6 +53,12 @@ export async function exportCourse(s: Space, kind: Kind): Promise<Json> {
   if (kind === "backup") {
     for (const f of DATA_FILES) if (existsSync(path.join(s.dataDir, f))) await add(`data/${f}`, path.join(s.dataDir, f));
     for (const d of DATA_DIRS) for (const p of await walk(path.join(s.dataDir, d))) await add(`data/${d}/${p}`, path.join(s.dataDir, d, p));
+    // Sessions whose exercises are all finished show as done on the page before progress.json records them; the backup
+    // carries them as done too. Worked out in memory, as the page does: exporting writes nothing.
+    if (files["data/progress.json"] !== undefined) {
+      const done = await loadCourse(s).then(async (c) => (await readCourseState(s, c, await loadLessons(s, c))).progress).catch(() => null);
+      if (done) files["data/progress.json"] = JSON.stringify(done, null, 2) + "\n";
+    }
   }
   const course = JSON.parse(files["pack/course.json"] ?? "{}");
   return { format: FORMAT, version: 1, kind, exported: new Date().toISOString(), title: String(course.title ?? "Course"), files };
@@ -74,17 +83,39 @@ export async function importCourse(lib: Library, file: Json): Promise<{ id: stri
     if (top === "data" && file.kind === "course") throw new AppError(400, "A shared course must not carry anyone's progress");
     if (rel.endsWith(".json")) { try { JSON.parse(text); } catch { throw new AppError(400, `${name.slice(0, 80)} is not valid JSON`); } }
   }
-  let course: Json;
+  let course: Course;
   try { course = withDefaults(JSON.parse(files["pack/course.json"])); } catch { throw new AppError(400, "The course file has no usable plan (pack/course.json)"); }
   checkPlan(course);
-  const s = await newSpace(lib, course.title);
-  for (const name of names) {
-    const [top, ...rest] = name.split("/");
-    const target = path.resolve(top === "pack" ? s.packDir : s.dataDir, ...rest);
-    if (!target.startsWith((top === "pack" ? s.packDir : s.dataDir) + path.sep)) throw new AppError(400, "Bad path"); // belt and braces
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, files[name]);
-  }
-  if (!names.includes("data/progress.json")) await saveJson(path.join(s.dataDir, "imported.json"), { from: file.kind, exported: String(file.exported ?? "").slice(0, 40) });
+  if (names.includes("data/written/written.json")) checkWritten(course, JSON.parse(files["data/written/written.json"]));
+  const s = await createSpace(lib, course.title, async (s) => {
+    for (const name of names) {
+      const [top, ...rest] = name.split("/");
+      const target = inside(top === "pack" ? s.packDir : s.dataDir, rest.join("/"), [".md", ".json", ".txt"]); // belt and braces
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, files[name]);
+    }
+    if (!names.includes("data/progress.json")) await saveJson(path.join(s.dataDir, "imported.json"), { from: file.kind, exported: String(file.exported ?? "").slice(0, 40) });
+  });
   return { id: s.id, title: course.title };
+}
+
+/**
+ * The sessions a backup says the app wrote for the learner (data/written/written.json). They are laid over the plan
+ * and their lessons read from the learner's folder, so each must be a real session of this plan with a plain lesson path.
+ */
+function checkWritten(course: Course, written: Json) {
+  const bad = (m: string): never => { throw new AppError(400, `The written sessions in this backup are not valid: ${m}`); };
+  if (!written || typeof written !== "object" || Array.isArray(written)) bad("written.json must hold an object");
+  const sessions = written.sessions ?? {};
+  if (!sessions || typeof sessions !== "object" || Array.isArray(sessions)) bad("its sessions must be an object");
+  const ids = validSessionIds(course);
+  for (const [id, entry] of Object.entries(sessions) as [string, any][]) {
+    const name = JSON.stringify(id).slice(0, 50);
+    if (!ids.has(id)) bad(`${name} is not a session of this course`);
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) bad(`${name} must be an object`);
+    if (entry.lesson != null) {
+      if (typeof entry.lesson !== "string" || !LESSON_PATH.test(entry.lesson)) bad(`the lesson of ${name} is not a plain path to a .md file`);
+      inside("/written", entry.lesson, [".md"]); // the same containment check that is made when it is read
+    }
+  }
 }

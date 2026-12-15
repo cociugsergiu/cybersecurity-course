@@ -9,22 +9,21 @@ import { scrollBehavior } from "../components/motion.js";
 import { createSubmit, draftAction, planCost } from "../views/create.js";
 import { exportCourse, importCourse, openCourse, unlockImport } from "../views/courses.js";
 import { call, post } from "./api.js";
-import { debounce, exerciseSubmit, lesson, paintExercise } from "./open-lesson.js";
+import { exerciseSubmit } from "./exercise-submit.js";
+import { autosave, lesson, paintExercise } from "./open-lesson.js";
 import { refresh } from "./refresh.js";
 import { load } from "./state.js";
 import { findFocus, focusKey, focusTitle, view } from "./view.js";
+import { showError } from "./wait.js";
 
 view.addEventListener("input", (ev) => {
   const t = ev.target as HTMLTextAreaElement;
   if (t.dataset.workDraft != null) saveWorkDraft(t);
-  if (t.dataset.draft) debounce("d" + t.dataset.draft, () => call("draft", { exercise: t.dataset.draft, text: t.value }));
+  // Saved as you type, with a small mark beside the field that says whether it worked (and tries again when not).
+  if (t.dataset.draft) { const exercise = t.dataset.draft; autosave("d" + exercise, t, () => call("draft", { exercise, text: t.value })); }
   if (t.dataset.note && lesson) {
-    const session = lesson.session;
-    debounce("n" + t.dataset.note, async () => {
-      const { error } = await call("note", { session, section: t.dataset.note, text: t.value });
-      const mark = t.parentElement?.querySelector(".saved");
-      if (mark) mark.textContent = error ? error : "Saved";
-    });
+    const session = lesson.session, section = t.dataset.note;
+    autosave("n" + section, t, () => call("note", { session, section, text: t.value }));
   }
 });
 
@@ -64,14 +63,17 @@ view.addEventListener("click", async (ev) => {
     const box = t.closest(".transfer")?.querySelector<HTMLElement>(".error");
     if (box) box.textContent = error ?? "";
   } else if (t.dataset.openCourse) {
+    showError(t, "");
     const error = await openCourse(t.dataset.openCourse);
-    if (error) alert(error);
+    if (error) showError(t, error);
   } else if (t.dataset.reveal) {
     await revealReference(t);
   } else if (t.dataset.hint) {
     (t as HTMLButtonElement).disabled = true;
-    const { data } = await call("hint", { exercise: t.dataset.hint });
+    showError(t, "");
+    const { data, error } = await call("hint", { exercise: t.dataset.hint });
     if (data?.exercise) paintExercise(data.exercise, true, "hint");
+    else { (t as HTMLButtonElement).disabled = false; showError(t, error || "No hint came back. Try again."); t.focus(); }
   } else if (t.dataset.move) {
     const li = t.closest("li")!;
     if (t.dataset.move === "up" && li.previousElementSibling) li.parentElement!.insertBefore(li, li.previousElementSibling);
@@ -79,10 +81,11 @@ view.addEventListener("click", async (ev) => {
     t.focus();
   } else if (t.dataset.selfgrade) {
     const form = t.closest("form") as HTMLFormElement;
-    form.querySelectorAll<HTMLButtonElement>("[data-selfgrade]").forEach((b) => (b.disabled = true)); // one click, one review
+    const grades = form.querySelectorAll<HTMLButtonElement>("[data-selfgrade]");
+    grades.forEach((b) => (b.disabled = true)); // one click, one review
     const { data, error } = await call("review", { gap: t.dataset.review, self: t.dataset.selfgrade });
-    if (data) reviewResult(form, data);
-    else form.querySelector<HTMLElement>(".error")!.textContent = error || "";
+    if (data) reviewResult(form, data); // focus goes to the result
+    else { grades.forEach((b) => (b.disabled = false)); form.querySelector<HTMLElement>(".error")!.textContent = error || ""; t.focus(); }
   }
 });
 
@@ -105,10 +108,13 @@ view.addEventListener("change", async (ev) => {
 view.addEventListener("change", async (ev) => {
   const t = ev.target as HTMLInputElement;
   if (t.dataset.task != null) {
+    showError(t, "");
     const err = await post("task", { session: t.dataset.session, index: Number(t.dataset.task), done: t.checked });
-    if (err) t.checked = !t.checked;
+    if (err) { t.checked = !t.checked; showError(t, `Not saved: ${err}`); }
   } else if (t.id === "pace") {
-    await post("pace", { pace: Number(t.value) });
+    showError(t, "");
+    const err = await post("pace", { pace: Number(t.value) });
+    if (err) { showError(t, `Not saved: ${err}`); return; } // the choice stays on screen, so it can be picked again
     await refresh();
     document.getElementById("pace")?.focus();
   }
@@ -166,8 +172,10 @@ view.addEventListener("click", async (ev) => {
   if (t.dataset.reopen && !confirm("Remove this session from your log? Its notes and quiz score are deleted. Your exercise answers stay.")) return;
   const had = focusKey(); // taken before the button is disabled, which can drop focus
   (t as HTMLButtonElement).disabled = true;
-  if (t.dataset.gapToggle) await post("gapResolve", { id: t.dataset.gapToggle, resolved: t.dataset.resolved === "1" });
-  if (t.dataset.reopen) await post("reopen", { session: t.dataset.reopen });
+  showError(t, "");
+  const err = t.dataset.gapToggle ? await post("gapResolve", { id: t.dataset.gapToggle, resolved: t.dataset.resolved === "1" })
+    : await post("reopen", { session: t.dataset.reopen });
+  if (err) { (t as HTMLButtonElement).disabled = false; showError(t, err); t.focus(); return; } // nothing changed: the button stays
   await refresh();
   // Focus goes back to the same button (it now says the opposite), or to the title when that button is gone.
   if (had && (!document.activeElement || document.activeElement === document.body)) {

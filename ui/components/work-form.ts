@@ -3,7 +3,8 @@ import { call, get } from "../app/api.js";
 import { aiHelp, chatMentor } from "../app/labels.js";
 import { aiReady, isDone } from "../app/state.js";
 import { view } from "../app/view.js";
-import { debounce } from "../app/open-lesson.js";
+import { autosave, cancelSave } from "../app/open-lesson.js";
+import { cancellable, showError } from "../app/wait.js";
 import { checkFinished } from "../views/lesson-finished.js";
 import { hexAnswer } from "./hex-scene.js";
 import { esc, pill } from "./html.js";
@@ -39,20 +40,29 @@ const box = () => view.querySelector<HTMLElement>("[data-work]")!;
 
 export async function moreHelp(button: HTMLButtonElement) {
   button.disabled = true;
+  showError(button, "");
   const at = box(), typed = at.querySelector("textarea")?.value;
-  const { data } = await call("workHint", { session: at.dataset.work });
-  if (!data) { button.disabled = false; return; }
+  const { data, error } = await call("workHint", { session: at.dataset.work });
+  if (!data) { button.disabled = false; showError(button, error); button.focus(); return; }
   paint(at, typed == null ? data : { ...data, draft: typed });
+  // The button is drawn again (or gone, with no hints left): focus goes to the hint that just arrived.
+  const hint = [...at.querySelectorAll<HTMLElement>(".hints p")].at(-1);
+  if (hint) { hint.tabIndex = -1; hint.focus({ preventScroll: true }); }
 }
-export const saveWorkDraft = (t: HTMLTextAreaElement) => { const session = box().dataset.work; debounce("work", () => call("workDraft", { session, text: t.value })); };
+export const saveWorkDraft = (t: HTMLTextAreaElement) => {
+  const session = box().dataset.work;
+  autosave("work", t, () => call("workDraft", { session, text: t.value }));
+};
 
 export async function handIn(form: HTMLFormElement): Promise<string | null> {
   const at = box(), button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
   button.textContent = "Being reviewed… this can take a minute";
-  debounce("work", () => {}); // a draft save still waiting must not land after the work
-  const { data, error } = await call("workSubmit", { session: at.dataset.work, text: form.querySelector("textarea")!.value });
+  cancelSave("work"); // a draft save waiting, or on its way, must not land after the work
+  const wait = cancellable(button);
+  const { data, error } = await call("workSubmit", { session: at.dataset.work, text: form.querySelector("textarea")!.value }, wait.signal);
   button.textContent = "Hand in for review";
-  if (error) return error;
+  if (error) { button.disabled = false; wait.done(); return error; } // the text stays in its box, ready to send again
+  wait.done();
   if (!at.isConnected) return null;
   paint(at, data.work);
   hexAnswer(Boolean(data.work.attempts.at(-1)?.accepted));

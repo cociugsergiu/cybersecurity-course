@@ -9,7 +9,7 @@ import { today } from "../domain/dates.ts";
 import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
 import { readJson, saveJson, uniqueId } from "../storage/files.ts";
-import { newSpace, type Library } from "../storage/library.ts";
+import { createSpace, type Library } from "../storage/library.ts";
 import { saveProgress, loadProgress } from "../storage/space.ts";
 import type { Json } from "../types.ts";
 import { num, text } from "../validate.ts";
@@ -41,7 +41,7 @@ export function createPlanner(lib: Library, ai: Ai) {
   const statusOf = (d: Json) => (d.status === "running" && !running.has(d.id) ? "paused" : d.status);
 
   const newestPlan = (d: Json): Json => d.changes?.at(-1)?.plan ?? d.done.revise2?.plan ?? d.done.revise1?.plan ?? d.done.draft;
-  const issuesOf = (d: Json, round: string): Json[] => (["field", "teaching"] as const).flatMap((role) => (d.done[round]?.[role]?.issues ?? []).map((i: Json) => ({ ...i, role })));
+  const issuesOf = (d: Json, round: string): stages.PlanIssue[] => (["field", "teaching"] as const).flatMap((role) => (d.done[round]?.[role]?.issues ?? []).map((i: stages.PlanIssue) => ({ ...i, role })));
 
   /** Both reviewers of a round work at the same time. Each is saved on its own, so one failure does not waste the other. */
   async function round(d: Json, name: string, call: Parameters<typeof stages.intake>[0], before: Parameters<typeof stages.review>[4]) {
@@ -71,7 +71,7 @@ export function createPlanner(lib: Library, ai: Ai) {
     }
   }
   /** New issues, and those from round 1 that a second reviewer found unsolved. */
-  function openAfterRound2(d: Json): Json[] {
+  function openAfterRound2(d: Json): stages.PlanIssue[] {
     const first = issuesOf(d, "review1"), notes = (["field", "teaching"] as const).flatMap((r) => d.done.review2[r].earlier);
     const unsolved = first.flatMap((x, i) => { const n = notes.find((e) => e.issue === i + 1 && !e.solved); return n ? [{ ...x, problem: `${x.problem} (Raised in the first round; still open: ${n.note})` }] : []; });
     return [...unsolved, ...issuesOf(d, "review2")];
@@ -185,13 +185,16 @@ export function createPlanner(lib: Library, ai: Ai) {
       if (d.status !== "ready") throw new AppError(409, "This plan is not ready yet");
       running.set(d.id, new AbortController());
       try {
-        const plan = newestPlan(d), course = toCourse(plan, d.done.look), s = await newSpace(lib, plan.title);
-        await saveJson(path.join(s.packDir, "course.json"), course);
-        await saveJson(path.join(s.packDir, "sources.json"), { checked: d.created, sources: allSources(d) });
-        await saveJson(path.join(s.dataDir, "profile.json"), d.about);
-        const progress = await loadProgress(s);
-        progress.plannedPace = course.defaultPace;
-        await saveProgress(s, progress);
+        const plan = newestPlan(d), course = toCourse(plan, d.done.look);
+        // Built aside and moved into place in one step, so a failure leaves no half course in the library.
+        const s = await createSpace(lib, plan.title, async (s) => {
+          await saveJson(path.join(s.packDir, "course.json"), course);
+          await saveJson(path.join(s.packDir, "sources.json"), { checked: d.created, sources: allSources(d) });
+          await saveJson(path.join(s.dataDir, "profile.json"), d.about);
+          const progress = await loadProgress(s);
+          progress.plannedPace = course.defaultPace;
+          await saveProgress(s, progress);
+        });
         await rm(file(d.id), { force: true });
         return { id: s.id };
       } finally { running.delete(d.id); }

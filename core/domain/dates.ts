@@ -1,7 +1,9 @@
-export function day(offset = 0): string {
-  const d = new Date();
+/** A moment as a date on this computer's calendar, YYYY-MM-DD. */
+export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export function day(offset = 0, from = new Date()): string {
+  const d = new Date(from);
   d.setDate(d.getDate() + offset); // calendar days, so clock changes do not shift the result
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return ymd(d);
 }
 export const today = () => day(0);
 
@@ -12,8 +14,7 @@ export function addDays(d: string, n: number): string {
 /** The date on this computer's calendar of a moment saved as an ISO timestamp (those are in UTC). */
 export function localDay(iso: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return String(iso).slice(0, 10);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return Number.isNaN(d.getTime()) ? String(iso).slice(0, 10) : ymd(d);
 }
 /** The Monday that starts a date's calendar week. */
 export const weekOf = (d: string) => addDays(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7));

@@ -17,7 +17,7 @@ export async function viewWarmup(): Promise<Screen> {
   if (!d) return `${head}<p class="muted">The warm-up is not available.</p>`;
   if (!d.ids.length) return `${head}<div class="card"><h2>Nothing to warm up yet</h2><p class="muted">Finish a lesson first. Its exercises come back here a few days later.</p></div>`;
   const html = `${head}<div class="card row warmstate"><span data-warm-streak>${esc(streakText(d))}</span><span data-warm-done>${d.done ? pill("done", "Done for today") : ""}</span></div>
-    <div class="stack warmup">${d.exercises.map((e: any) => e.selfCheck ? selfSlot(e) : exerciseSlot(e.id)).join("")}</div>`;
+    <h2 class="sr">Today's questions</h2><div class="stack warmup">${d.exercises.map((e: any) => e.selfCheck ? selfSlot(e) : exerciseSlot(e.id)).join("")}</div>`;
   return { html, mounted: () => openLesson({ session: "warmup", exercises: d.exercises.filter((e: any) => !e.selfCheck) }) };
 }
 
@@ -36,7 +36,7 @@ function selfCard(e: any): string {
   const ref = e.reference;
   const model = `<div class="reference"><p class="label">What a good answer covers</p><ul>${ref.points.map((p: string) => `<li>${inline(p)}</li>`).join("")}</ul>${ref.say?.length ? `<p class="label">Model sentences</p><ul>${ref.say.map((p: string) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}${ref.explanation ? `<p class="muted">${inline(ref.explanation)}</p>` : ""}</div>`;
   const mine = `<div class="locked"><p class="label">Your answer</p><p class="pre">${esc(e.text)}</p></div>`;
-  if (e.verdict === "self") return `${head}${mine}${model}<div class="row" role="group" aria-label="Did you have it?"><span>Did you cover these?</span><button type="button" data-warm-self="right" data-ex="${esc(e.id)}">I had it</button><button type="button" class="quiet" data-warm-self="wrong" data-ex="${esc(e.id)}">Not yet</button><span class="error" role="alert"></span></div>`;
+  if (e.verdict === "self") return `${head}${mine}${model}<div class="row"><span>Did you cover these?</span><button type="button" data-warm-self="right" data-ex="${esc(e.id)}">I had it</button><button type="button" class="quiet" data-warm-self="wrong" data-ex="${esc(e.id)}">Not yet</button><span class="error" role="alert"></span></div>`;
   return `${head}${mine}${model}<p>${e.verdict === "correct" ? pill("done", "You had it") : pill("warn", "Not yet: it comes back")}</p>`;
 }
 
@@ -84,6 +84,6 @@ export async function mountWarmupCard() {
   if (!box) return;
   const d = await get("warmup");
   if (!d || !d.ids.length || !box.isConnected) return;
-  box.outerHTML = `<a class="card excard warmcard" href="#warmup"><span class="stack"><h2>${d.done ? "Warm-up done" : "Five-minute warm-up"}</h2>
-    <span class="muted">${d.done ? `${d.right} of ${d.ids.length} right today.` : `${d.ids.length} quick questions from earlier lessons.`} ${esc(streakText(d))}</span></span>${d.done ? pill("done", "Done") : `<span class="go">Start</span>`}</a>`;
+  box.outerHTML = `<div class="card excard warmcard"><span class="stack"><h2><a class="cardlink" href="#warmup">${d.done ? "Warm-up done" : "Five-minute warm-up"}</a></h2>
+    <span class="muted">${d.done ? `${d.right} of ${d.ids.length} right today.` : `${d.ids.length} quick questions from earlier lessons.`} ${esc(streakText(d))}</span></span>${d.done ? pill("done", "Done") : `<span class="go" aria-hidden="true">Start</span>`}</div>`;
 }

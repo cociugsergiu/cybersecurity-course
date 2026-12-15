@@ -25,7 +25,7 @@ For the AI mentor (Claude Code or similar) working with a learner in this reposi
 
 Put exercises inside the lesson, right after the material they test, as a fenced block whose language is `exercise` and whose body is one JSON object. The app shows an answer form in that spot. The server strips answers, rubrics and unrevealed hints before anything reaches the browser.
 
-Every exercise has `id` (lowercase letters, digits and hyphens, unique across the course, for example `p1s3-suid-why`), `type`, `title`, `prompt` (Markdown; inside the JSON string write `\n\n` between paragraphs, since a single line break is joined into the same paragraph), and optionally `hints` (an array, smallest hint first) and `topic` (the name a knowledge gap gets if the learner misses it).
+Every exercise has `id` (3 to 40 lowercase letters, digits and hyphens, unique across the course, for example `p1s3-suid-why`), `type`, `title`, `prompt` (Markdown; inside the JSON string write `\n\n` between paragraphs, since a single line break is joined into the same paragraph), and optionally `hints` (an array, smallest hint first) and `topic` (the name a knowledge gap gets if the learner misses it).
 
 | Type | What the learner does | Extra fields |
 |---|---|---|
@@ -85,7 +85,7 @@ The last session of a phase is its checkpoint: practical challenge, quiz, mock i
 
 ## Ending a session
 
-Update `my/progress.json`. If it does not exist, ask the learner to run `npm start` once. If the session's entry already exists with `"auto": true`, the app logged it: keep its date, set the real hours, add your quiz score and notes, and delete `auto`. Build, Break and checkpoint sessions are closed by you, unless the app already reviewed and accepted the work (the reviews are in `my/work.json`). Leave `flagsFound` alone: the app counts the hidden flags the learner clicks, and they unlock bonus labs.
+Update `my/progress.json`. The app creates it with the first thing the learner saves, not when it starts. If it does not exist yet, create it with `{ "version": 1, "startDate": "YYYY-MM-DD", "plannedPace": 3, "sessions": {}, "tasks": {}, "exercises": {}, "gaps": [], "portfolio": [], "checkpointsPassed": [] }`, with today as `startDate`. If the session's entry already exists with `"auto": true`, the app logged it: keep its date, set the real hours, add your quiz score and notes, and delete `auto`. Build, Break and checkpoint sessions are closed by you, unless the app already reviewed and accepted the work (the reviews are in `my/work.json`). Leave `flagsFound` alone: the app counts the hidden flags the learner clicks, and they unlock bonus labs.
 
 - `sessions["p1-s3"] = { "date": "YYYY-MM-DD", "hours": 2.5, "quiz": { "score": 4, "total": 5 }, "notes": "..." }`
 - `gaps`: add `{ "id": "g-...", "topic": "...", "notes": "...", "noted": "YYYY-MM-DD", "source": "p1-s3 quiz", "reviewDue": "YYYY-MM-DD", "resolved": null }` for anything shaky, with `reviewDue` 3 days out. The app runs the schedule from there: it adds `streak` (correct reviews in a row) and moves `reviewDue` to 7, 21 and 60 days, then sets `resolved` after the fourth correct review. A miss sets `streak` to 0 and brings the gap back the next day. `priority: true` marks a gap the learner was certain about and got wrong. To reopen a gap by hand, set `resolved` to null, `streak` to 0 and a new `reviewDue`.

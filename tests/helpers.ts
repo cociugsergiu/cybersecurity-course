@@ -2,14 +2,13 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
-import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import os from "node:os";
 import path from "node:path";
 
 export const REPO = path.resolve(import.meta.dirname, "..");
-export const CODE = existsSync(path.join(REPO, "server")) ? ["core", "server", "ui"] : ["app"];
-const ENTRY = existsSync(path.join(REPO, "server")) ? "server/main.ts" : "app/server.ts";
+export const CODE = ["core", "server", "ui"];
+const ENTRY = "server/main.ts";
 
 const freePort = () => new Promise<number>((resolve) => {
   const s = createServer().listen(0, "127.0.0.1", () => { const { port } = s.address() as any; s.close(() => resolve(port)); });

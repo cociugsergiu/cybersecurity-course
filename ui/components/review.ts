@@ -13,7 +13,8 @@ export function reviewResult(form: HTMLFormElement, data: any) {
   if (data.unavailable) {
     form.querySelector<HTMLElement>(".error")!.textContent = "This could not be assessed right now. Use “Check it myself” instead.";
     const b = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
-    b.disabled = false; b.textContent = "Send for assessment";
+    b.disabled = false; b.textContent = "Check answer";
+    b.focus();
     return;
   }
   forgetDraft(form); // judged: the explanation kept while it was being written is no longer needed
@@ -25,6 +26,9 @@ export function reviewResult(form: HTMLFormElement, data: any) {
   const at = card.getBoundingClientRect();
   fxRipple(at.left + at.width / 2, at.top + at.height / 2, good ? 150 : 35);
   card.innerHTML = `<div class="row">${pill(good ? "done" : "warn", good ? "You have it" : "Not yet")}<span class="muted">${data.resolved ? "Right four times in a row. This gap is closed." : "Next review: " + esc(data.nextReview)}</span></div>${data.feedback ? `<p class="fb">${esc(data.feedback)}</p>` : ""}`;
+  // The buttons that were pressed are gone: focus moves to the result, so it is read and the page keeps its place.
+  card.tabIndex = -1;
+  card.focus({ preventScroll: true });
   card.querySelectorAll<HTMLElement>(".pill, .row .muted").forEach((el) => scramble(el));
   const fb = card.querySelector<HTMLElement>(".fb");
   if (fb) typeOut(fb);
@@ -54,7 +58,7 @@ export function reviewCards(): string {
       <form data-form="review" data-review="${esc(g.id)}" data-keep="review:${esc(g.id)}" class="stack">
         <textarea name="answer" rows="3" placeholder="Explain it in your own words, covering each point above" required aria-label="Your explanation of ${esc(g.topic)}"></textarea>
         <div class="reference" aria-live="polite"></div>
-        <div class="row"><button type="submit">Send for assessment</button>
+        <div class="row"><button type="submit">Check answer</button>
           <button type="button" class="quiet" data-reveal="${esc(g.id)}">Check it myself</button>${micButton()}
           <span class="error" role="alert"></span></div>
       </form></div>`).join("")}</div>`;
@@ -66,8 +70,9 @@ export async function revealReference(button: HTMLElement) {
   const errorBox = form.querySelector<HTMLElement>(".error")!;
   if (!form.querySelector<HTMLTextAreaElement>("textarea")!.value.trim()) { errorBox.textContent = "Write your explanation first, then compare."; return; }
   errorBox.textContent = "";
+  (button as HTMLButtonElement).disabled = true;
   const { data, error } = await call("review", { gap: button.dataset.reveal, reveal: true });
-  if (error) { errorBox.textContent = error; return; }
+  if (error) { (button as HTMLButtonElement).disabled = false; errorBox.textContent = error; button.focus(); return; }
   const r = data.reference;
   form.querySelector<HTMLElement>(".reference")!.innerHTML = `<div class="solution">
     ${r.points.length ? `<p class="label">A complete answer covers</p><ul>${r.points.map((x: string) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
@@ -77,4 +82,6 @@ export async function revealReference(button: HTMLElement) {
       <button type="button" class="quiet" data-selfgrade="good" data-review="${esc(button.dataset.reveal)}">I had it</button>
       <button type="button" class="quiet" data-selfgrade="again" data-review="${esc(button.dataset.reveal)}">Still shaky</button></div>`;
   button.remove();
+  // The button pressed is gone; the next step is to say how it went. The reference itself is read out as it appears.
+  form.querySelector<HTMLElement>("[data-selfgrade]")?.focus({ preventScroll: true });
 }

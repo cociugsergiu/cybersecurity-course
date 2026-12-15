@@ -1,7 +1,10 @@
 /* ---------- exercises ---------- */
 .ex{margin:6px 0;border-left:4px solid var(--accent)}
-.exbody{display:contents} /* the repainted part of an exercise card lays out as if it were the card itself */
-.card > .exbody > form{gap:16px} /* display:contents does not change matching: keep the spacing of .card > form */
+/* The repainted part of an exercise card: a column with the card's own gap, so the card looks as it did before the
+   wrapper (display:contents left the spacing to selectors like .card > form, which no longer matched). The status line
+   beside it is out of the flow (.sr), so the card adds no gap of its own. */
+.exbody{display:flex;flex-direction:column;gap:12px;min-width:0}
+.exbody > form{gap:16px}
 .exhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .exprompt{display:flex;flex-direction:column;gap:10px}
 .ex textarea{min-height:0}

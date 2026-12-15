@@ -1,15 +1,37 @@
-// Markdown, small subset: headings, lists, code, quotes, tables, links, bold, italic.
+// Markdown, small subset: headings, lists, code, quotes, tables, links, bold, italic. Every AI-written text and every
+// course text passes through here, so this is the page's sanitizer: all of it is escaped first, then a few tags added.
 import { esc } from "./html.js";
 
+const unesc = (s: string) => s.replace(/&(amp|lt|gt|quot|#39);/g, (_m, e) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" }[e as string] as string));
+
+/** A link from AI-written or course text: https or http only, opened in a new tab without telling the site where it came
+ *  from, and with its site shown beside the words, so a link that sends you (or something in its address) elsewhere is
+ *  seen before it is followed. url and text are already escaped; null when the address is not a plain web address. */
+function link(text: string, url: string): string | null {
+  let host: string;
+  try { const u = new URL(unesc(url)); if (u.protocol !== "https:" && u.protocol !== "http:") return null; host = u.hostname; } catch { return null; }
+  if (!host) return null;
+  const shown = host.replace(/^www\./, "");
+  const plain = unesc(text.replace(/<[^>]*>/g, "")).trim().toLowerCase();
+  const same = plain === shown || plain === host || plain.replace(/^https?:\/\//, "").replace(/\/$/, "") === shown;
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>${same ? "" : ` <span class="muted linkhost">(${esc(shown)})</span>`}`;
+}
+
 export function inline(s: string): string {
-  // Code spans are lifted out first, so nothing inside them is read as emphasis or a link.
-  const codes: string[] = [];
-  const text = esc(s).replace(/`([^`]+)`/g, (_m, c) => `\u0001${codes.push(c) - 1}\u0001`);
-  return text
+  // Code spans and links are lifted out first, so nothing inside them is read as emphasis, and an address is never
+  // touched by the emphasis rules. Everything is escaped before any markup is added.
+  const codes: string[] = [], links: { text: string; url: string }[] = [];
+  const text = esc(s).replace(/[\u0001\u0002]/g, "") // the markers used below cannot come from the text itself
+    .replace(/`([^`]+)`/g, (_m, c) => `\u0001${codes.push(c) - 1}\u0001`)
+    .replace(/\[([^\]\u0002]+)\]\((https?:\/\/(?:[^\s()\u0001\u0002]|\([^\s()\u0001\u0002]*\))+)\)/g, (_m, t, u) => `\u0002${links.push({ text: t, url: u }) - 1}\u0002`);
+  const emphasis = (t: string) => t
     .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
-    .replace(/(^|[\s(>])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")
-    .replace(/\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-    .replace(/\u0001(\d+)\u0001/g, (_m, n) => `<code>${codes[Number(n)]}</code>`);
+    .replace(/(^|[\s(>])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  const code = (t: string) => t.replace(/\u0001(\d+)\u0001/g, (_m, n) => `<code>${codes[Number(n)]}</code>`);
+  return code(emphasis(text).replace(/\u0002(\d+)\u0002/g, (_m, n) => {
+    const l = links[Number(n)], words = code(emphasis(l.text));
+    return link(words, l.url) ?? `[${words}](${l.url})`;
+  }));
 }
 
 // Split a table row on the pipes that are outside code spans.

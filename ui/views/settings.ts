@@ -5,6 +5,7 @@ import { hexMotionCard } from "../components/hex-motion.js";
 import { motionCard } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
 import { hoursLogged, isDone, slots } from "../app/state.js";
+import { friendlyDate } from "./dates.js";
 
 export function viewSettings(): string {
   const { settings, ai, usage, models, fastModel } = state.app;
@@ -15,9 +16,11 @@ export function viewSettings(): string {
   return `${pageHead([["settings"]], "Settings", desc("The AI that plans your courses, writes your lessons and reads your answers."))}
   <form class="card" data-form="settings"><div class="row"><h2>AI</h2>${ai.ready ? pill("done", ai.engine === "api" ? "Connected: API key" : "Connected: claude command") : pill("warn", "Not connected")}</div>
     ${ai.ready ? "" : `<p>Not connected: ${esc(ai.reason)}.</p>`}
+    <fieldset class="plain engines"><legend>Which AI to use</legend>
     ${engine("auto", "Choose for me", "Your API key if there is one, otherwise the claude command.")}
     ${engine("api", "Anthropic API with my own key", `You pay Anthropic for what you use. ${key}`)}
     ${engine("claude", "The claude command on this computer", "For people who already use Claude Code in a terminal and are signed in there. Its usage counts toward that account.")}
+    </fieldset>
     <label class="check"><input type="checkbox" name="claudeCommand" ${settings.claudeCommand ? "checked" : ""}> <span>Allow this app to use the claude command</span></label>
     <label class="check"><input type="checkbox" name="economy" ${settings.economy ? "checked" : ""}> <span>Save on light work: questions, research, grading and chat use ${esc(fastModel)}, a faster and cheaper model. Plans, reviews and lessons always use the model below.</span></label>
     <label class="check"><input type="checkbox" name="prepareAhead" ${settings.prepareAhead ? "checked" : ""}> <span>Write the next lesson in advance, while you study, so it is ready when you are. One lesson ahead at most.</span></label>
@@ -38,9 +41,9 @@ function budgetCard(): string {
   const status = !b.limit ? "No limit set." : b.over ? pill("warn", "Used up: AI requests are paused") : b.allowedToday ? pill("warn", "Over the limit, allowed for today") : `${Math.round(b.share * 100)}% used.`;
   return `<form class="card" data-form="budget"><h2>Spending limit</h2>
     <p>This month: <b>$${Number(b.spent).toFixed(2)}</b>${b.limit ? ` of $${Number(b.limit).toFixed(2)}` : ""}. ${status}</p>
-    <label class="field">Monthly budget in dollars, at API prices<input type="number" name="monthlyBudget" min="0" step="1" value="${esc(b.limit || "")}" placeholder="0 = no limit" class="short"></label>
-    <p class="muted">Counted from what each request reports. With the claude command it is an estimate of what the same work would cost through the API; your plan counts its own way. Every page warns at 80%. At 100%, new AI requests stop; nothing you have is lost.</p>
-    <div class="row"><button type="submit">Save the limit</button>${b.over ? `<button type="button" class="quiet" data-allow-today>Allow AI for the rest of today</button>` : ""}<span class="error" role="alert"></span></div></form>`;
+    <label class="field">Monthly budget in dollars, at API prices<input type="number" name="monthlyBudget" min="0" step="1" value="${esc(b.limit)}" class="short" aria-describedby="budget-help"></label>
+    <p class="muted" id="budget-help">The app starts with a small limit, so nothing runs up a surprise; set 0 for no limit. Counted from what each request reports. With the claude command it is an estimate of what the same work would cost through the API; your plan counts its own way. Every page warns at 80%. At 100%, new AI requests stop; nothing you have is lost.</p>
+    <div class="row"><button type="submit">Save limit</button>${b.over ? `<button type="button" class="quiet" data-allow-today>Allow AI for the rest of today</button>` : ""}<span class="error" role="alert"></span></div></form>`;
 }
 
 /** History lives here, out of the menu: a short summary with a link to the full log. Only while a course is open. */
@@ -48,7 +51,7 @@ function historyCard(): string {
   if (!state.course) return "";
   const done = slots.filter((s) => isDone(s.id)).length;
   return `<div class="card"><h2>History</h2>
-    <p>${done} session${done === 1 ? "" : "s"} logged, ${hoursLogged()} hours, since ${esc(state.progress.startDate)}.</p>
-    <p class="muted">Every session with its date, hours, quiz score and notes. You can undo a session that was logged by mistake there.</p>
+    <p>${done} session${done === 1 ? "" : "s"} logged, ${hoursLogged()} hours, since ${esc(friendlyDate(state.progress.startDate, state.today))}.</p>
+    <p class="muted">Every session with its date, hours, quiz score and notes. A session logged by mistake can be removed from the log there.</p>
     <p><a class="phlink" href="#history"><span>Open the history</span></a></p></div>`;
 }

@@ -50,7 +50,7 @@ function recorder() {
 test("research and the field review never see the learner's background, reason or answers", async () => {
   const { asks, call } = recorder();
   const r = await stages.research(call);
-  const before = { issues: [{ severity: "must", where: "p1", problem: "FIELD-outdated", fix: "update", role: "field" }, { severity: "must", where: "p2", problem: "TEACHING-as a nurse BACKGROUND-nurse", fix: "REASON-patients", role: "teaching" }], responses: [{ issue: 1, changed: true, answer: "updated" }, { issue: 2, changed: true, answer: "TEACHING-answer" }] };
+  const before = { issues: [{ severity: "must", where: "p1", problem: "FIELD-outdated", fix: "update", role: "field" }, { severity: "must", where: "p2", problem: "TEACHING-as a nurse BACKGROUND-nurse", fix: "REASON-patients", role: "teaching" }] as stages.PlanIssue[], responses: [{ issue: 1, changed: true, answer: "updated" }, { issue: 2, changed: true, answer: "TEACHING-answer" }] };
   await stages.review(call, "field", plan(), r, before);
   await stages.review(call, "teaching", plan(), r, before);
   const [research, field, teaching] = asks;
@@ -64,7 +64,7 @@ test("research and the field review never see the learner's background, reason o
 test("the field reviewer cannot judge issues it was not shown", async () => {
   const { call } = recorder();
   const ai = { ask: async () => ({ data: { verdict: "v", issues: [], earlier: [{ issue: 1, solved: true, note: "" }, { issue: 2, solved: false, note: "x" }], sources: [] }, seen: [], usage: {} }) } as any;
-  const before = { issues: [{ severity: "must", where: "a", problem: "p", fix: "f", role: "field" }, { severity: "must", where: "b", problem: "q", fix: "g", role: "teaching" }], responses: [] };
+  const before = { issues: [{ severity: "must", where: "a", problem: "p", fix: "f", role: "field" }, { severity: "must", where: "b", problem: "q", fix: "g", role: "teaching" }] as stages.PlanIssue[], responses: [] };
   const out = await stages.review({ ...call, ai }, "field", plan(), { summary: "s", findings: [] }, before);
   assert.deepEqual(out.earlier.map((e: any) => e.issue), [1]);
 });

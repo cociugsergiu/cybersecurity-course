@@ -6,6 +6,21 @@ import path from "node:path";
 import { AppError } from "../core/errors.ts";
 import { send } from "./http.ts";
 
+/**
+ * Node's type stripping for the page code works well but is still marked experimental, so the first use prints an
+ * ExperimentalWarning that reads like something broke. Exactly that one warning is left out, only while stripping;
+ * every other warning still shows. If a later Node changes the feature, the stripping itself fails loudly instead.
+ */
+function stripTypes(code: string): string {
+  const emit = process.emitWarning;
+  process.emitWarning = ((warning: string | Error, ...rest: any[]) => {
+    const text = typeof warning === "string" ? warning : warning?.message;
+    if (/stripTypeScriptTypes/.test(String(text))) return;
+    return (emit as any).call(process, warning, ...rest);
+  }) as typeof process.emitWarning;
+  try { return stripTypeScriptTypes(code); } finally { process.emitWarning = emit; }
+}
+
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
@@ -19,7 +34,7 @@ export async function sendFile(res: ServerResponse, route: string, ui: string) {
   const type = TYPES[path.extname(name)];
   if (!type) throw new AppError(404, "Not found");
   try {
-    if (name.endsWith(".js")) return send(res, 200, stripTypeScriptTypes(await readFile(path.join(ui, name.slice(0, -3) + ".ts"), "utf8")), type);
+    if (name.endsWith(".js")) return send(res, 200, stripTypes(await readFile(path.join(ui, name.slice(0, -3) + ".ts"), "utf8")), type);
     return send(res, 200, await readFile(path.join(ui, name)), type);
   } catch (err: any) {
     if (err.code === "ENOENT" || err.code === "EISDIR") throw new AppError(404, "Not found");

@@ -12,7 +12,11 @@ export function reply(schema, prompt, system) {
   const p = schema.properties, has = (...k) => k.every((x) => x in p);
   if (has("questions")) return { questions: prompt.includes("NOASK") ? [] : [{ question: "What level?", why: "start", options: ["None", "A little", "Good"], several: false }] };
   if (has("findings")) return { summary: "s", findings: ["a", "b", "c"], sources: [{ title: "Real", url: "https://example.org/a" }, { title: "Bad", url: "javascript:alert(1)" }] };
-  if (has("plan", "responses")) return { plan: plan("Spanish revised"), responses: [{ issue: 1, changed: true, answer: "done" }, { issue: 2, changed: false, answer: "kept" }] };
+  // The planner's answers repeat what the learner wrote, as a careless model might, so a test can see they never reach a web step.
+  if (has("plan", "responses")) {
+    const said = (label) => prompt.match(new RegExp(`${label}: (.*)`))?.[1] ?? "";
+    return { plan: plan("Spanish revised"), responses: [{ issue: 1, changed: true, answer: `done, since ${said("About the learner")}` }, { issue: 2, changed: false, answer: `kept, because ${said("Why")}` }] };
+  }
   if (has("plan", "answer")) return { plan: plan("Spanish as wished"), answer: "changed" };
   if (has("phases")) return plan();
   if (has("verdict", "issues")) return { verdict: "fine", issues: system.includes("second review") ? [] : [issue(1)], earlier: [], sources: [] };

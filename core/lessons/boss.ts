@@ -7,27 +7,27 @@
 import path from "node:path";
 import { AiError, type Ai } from "../ai/engine.ts";
 import { bonusExercise, exerciseGuide, exerciseSchema } from "../ai/exercise-shape.ts";
-import { fence } from "../ai/fence.ts";
+import { courseFence, fence } from "../ai/fence.ts";
 import { I, list, obj, S } from "../ai/schema.ts";
 import { config } from "../config.ts";
 import { loadCourse, loadLessons, stateOf } from "../domain/course.ts";
 import { today } from "../domain/dates.ts";
-import { check, cleanAnswer, emptyState, publicView, type Exercise } from "../domain/exercises.ts";
+import { check, CHECKED_TYPES, cleanAnswer, emptyState, publicView, type Exercise } from "../domain/exercises.ts";
 import { AppError } from "../errors.ts";
 import { loadJson, locked, saveJson } from "../storage/files.ts";
 import { loadAnswers, loadProgress, saveProgress, type Space } from "../storage/space.ts";
 import { str } from "../validate.ts";
-import type { Json } from "../types.ts";
+import type { BossFile, BossMap, BossNode, BossRun, BossWin, Json } from "../types.ts";
 
 const B = config.boss;
-const CHECKED = ["choice", "number", "classify", "order", "bug"];
+const CHECKED: readonly string[] = CHECKED_TYPES;
 const file = (s: Space) => path.join(s.dataDir, "boss.json");
-const load = (s: Space) => loadJson(file(s), () => ({ version: 1, bosses: {}, runs: {} }));
+const load = (s: Space) => loadJson(file(s), (): BossFile => ({ version: 1, bosses: {}, runs: {} }));
 const building = new Set<string>();
 const on = () => { if (!B.enabled) throw new AppError(404, "Unknown action"); };
 
 /** Hits still needed from each step: the shortest path to "win" over hit links. Unreachable steps get Infinity. */
-export function distances(nodes: Record<string, Json>): Record<string, number> {
+export function distances(nodes: Record<string, Pick<BossNode, "hit">>): Record<string, number> {
   const d: Record<string, number> = {};
   for (const id of Object.keys(nodes)) d[id] = Infinity;
   for (let changed = true; changed;) {
@@ -41,10 +41,10 @@ export function distances(nodes: Record<string, Json>): Record<string, number> {
 }
 
 /** The model's reply as a map, or the reason it does not hold together. */
-export function toMap(d: Json, technical: boolean): { map?: Json; problem?: string } {
+export function toMap(d: Json, technical: boolean): { map?: BossMap; problem?: string } {
   const steps = Array.isArray(d.steps) ? d.steps : [];
   if (steps.length < B.minSteps || steps.length > B.maxSteps) return { problem: `give ${B.minSteps} to ${B.maxSteps} steps` };
-  const nodes: Record<string, Json> = {};
+  const nodes: Record<string, BossNode> = {};
   for (const [i, st] of steps.entries()) {
     const ex = bonusExercise(st.exercise, `boss-${i + 1}`);
     if (!ex || !CHECKED.includes(ex.type) || (!technical && ex.type === "bug")) return { problem: `step ${i + 1} needs a complete exercise of type ${CHECKED.join(", ")}` };
@@ -65,7 +65,7 @@ export function toMap(d: Json, technical: boolean): { map?: Json; problem?: stri
 
 async function phaseOf(s: Space, id: string) {
   const course = await loadCourse(s);
-  const phase = course.phases.find((p: Json) => p.id === id);
+  const phase = course.phases.find((p) => p.id === id);
   if (!phase) throw new AppError(404, "No such phase");
   const progress = await loadProgress(s);
   const done = Array.from({ length: phase.sessions }, (_, k) => `${phase.id}-s${k + 1}`).filter((x) => progress.sessions[x]).length;
@@ -73,12 +73,12 @@ async function phaseOf(s: Space, id: string) {
 }
 
 /** What the page sees: the current step without its answer, the lives, the boss's health, and the story so far. */
-function runView(map: Json, run: Json | undefined, won: Json | null): Json {
+function runView(map: BossMap, run: BossRun | undefined, won: BossWin | null): Json {
   const base = { boss: map.boss, intro: map.intro, lives: B.lives, won };
   if (!run) return { ...base, state: "ready" };
   const full = distances(map.nodes)[map.start], over = run.state !== "playing";
   // Explanations of missed steps wait until the fight is over.
-  const log = run.log.map((l: Json) => (over ? l : { ...l, explanation: "" }));
+  const log = run.log.map((l) => (over ? l : { ...l, explanation: "" }));
   const out: Json = { ...base, state: run.state, livesLeft: run.lives, health: run.state === "won" ? 0 : run.health ?? full, fullHealth: full, log };
   if (run.state === "playing") {
     const n = map.nodes[run.node];
@@ -87,7 +87,7 @@ function runView(map: Json, run: Json | undefined, won: Json | null): Json {
   return out;
 }
 
-export async function bossView(s: Space, query: URLSearchParams): Promise<Json> {
+export async function bossView(s: Space, query: URLSearchParams) {
   on();
   const id = String(query.get("phase") ?? "");
   const { phase, progress, done, unlocked } = await phaseOf(s, id);
@@ -96,7 +96,7 @@ export async function bossView(s: Space, query: URLSearchParams): Promise<Json> 
   return map ? { ...head, ...runView(map, data.runs[id], progress.bosses?.[id] ?? null) } : { ...head, state: "none", won: progress.bosses?.[id] ?? null };
 }
 
-export async function bossBuild(s: Space, body: Json, ai: Ai): Promise<Json> {
+export async function bossBuild(s: Space, body: Json, ai: Ai) {
   on();
   const id = String(body.phase ?? "");
   const { course, phase, progress, unlocked } = await phaseOf(s, id);
@@ -108,14 +108,14 @@ export async function bossBuild(s: Space, body: Json, ai: Ai): Promise<Json> {
     const [lessons, answers] = await Promise.all([loadLessons(s, course), loadAnswers(s)]);
     const mine = lessons.filter((l) => l.session.startsWith(phase.id + "-"));
     const topics = mine.map((l) => `- ${l.title}: ${[...new Set(l.exercises.map((e) => e.topic).filter(Boolean))].join("; ")}`).join("\n");
-    const missed = mine.flatMap((l) => l.exercises).filter((e) => stateOf(answers, e.id).attempts.some((a: Json) => a.verdict === "incorrect" || a.verdict === "partly")).map((e) => e.topic || e.title);
-    const gaps = (progress.gaps ?? []).filter((g: Json) => !g.resolved).map((g: Json) => g.topic);
-    const { wrap, rule } = fence();
-    let map: Json | undefined;
+    const missed = mine.flatMap((l) => l.exercises).filter((e) => stateOf(answers, e.id).attempts.some((a) => a.verdict === "incorrect" || a.verdict === "partly")).map((e) => e.topic || e.title);
+    const gaps = (progress.gaps ?? []).filter((g) => !g.resolved).map((g) => g.topic);
+    const { wrap, rule } = fence(), c = courseFence();
+    let map: BossMap | undefined;
     try {
       const { data } = await ai.ask({
         purpose: "boss",
-        system: `You write a boss fight for a ${course.subject} course for ${course.audience}: a short, gripping scenario that tests a whole phase, played as steps.
+        system: `You write a boss fight for a ${c.inline(course.subject)} course for ${c.inline(course.audience)}: a short, gripping scenario that tests a whole phase, played as steps.
 Each step: story (2 to 4 sentences moving the scenario on, in the second person), then exercise (one question with a single right answer, answerable in under two minutes from what the phase taught), hitText (one sentence: what the right answer does to the opponent), missText (one sentence: what goes wrong).
 Links go forward only, so no question is ever asked twice. onHit is the number of a later step, or 0 when this hit wins the fight. onMiss is the number of a later step a miss leads to (a detour that tests the same idea from another side, or simply the next step), or 0 when a miss here lets the opponent escape, which ends the fight: use 0 only for the final blow. Steps are numbered from 1; step 1 is the start. At least 3 hits must be needed to win from step 1, and from every step a miss leads to, victory must stay reachable.
 boss: the opponent's name, fitting the subject (an incident, a rival, a broken system, a deadline). intro: 2 to 4 sentences setting the scene. victory and defeat: 1 to 3 sentences each.
@@ -123,8 +123,9 @@ Lean on the topics the learner found hard; never use anything the phase did not 
 Write in the language of the course plan.
 ${exerciseGuide(course.technical)}
 Only the types ${CHECKED.filter((t) => course.technical || t !== "bug").join(", ")} can be used here.
-${rule}`,
-        prompt: `Phase ${phase.n}: ${phase.name}. ${phase.why}\nCheckpoint: ${phase.checkpoint}\n\nWhat the phase taught:\n${topics || phase.understand.join("; ")}\n\nTopics the learner found hard:\n${wrap([...missed, ...gaps].slice(0, 20).join("\n") || "(none recorded)")}\n\nWrite ${B.minSteps} to ${B.maxSteps} steps.`,
+${rule}
+${c.rule}`,
+        prompt: `Phase ${phase.n}:\n${c.wrap(`${phase.name}. ${phase.why}\nCheckpoint: ${phase.checkpoint}`)}\n\nWhat the phase taught:\n${c.wrap(topics || phase.understand.join("; "))}\n\nTopics the learner found hard:\n${wrap([...missed, ...gaps].slice(0, 20).join("\n") || "(none recorded)")}\n\nWrite ${B.minSteps} to ${B.maxSteps} steps.`,
         schema: obj({ boss: S, intro: S, victory: S, defeat: S, steps: list(obj({ story: S, exercise: exerciseSchema(course.technical), hitText: S, missText: S, onHit: I, onMiss: I })) }),
         check: (d) => { const r = toMap(d, course.technical); map = r.map; return r.problem ?? null; },
       });
@@ -135,7 +136,7 @@ ${rule}`,
     }
     return await locked(async () => {
       const all = await load(s);
-      all.bosses[id] = map;
+      all.bosses[id] = map!; // set by check() whenever ask() returns
       delete all.runs[id];
       await saveJson(file(s), all);
       return bossView(s, new URLSearchParams({ phase: id }));
@@ -144,7 +145,7 @@ ${rule}`,
 }
 
 /** Starts the fight over: full lives, from the first step. Costs nothing. */
-export async function bossStart(s: Space, body: Json): Promise<Json> {
+export async function bossStart(s: Space, body: Json) {
   on();
   const id = String(body.phase ?? "");
   await locked(async () => {
@@ -156,7 +157,7 @@ export async function bossStart(s: Space, body: Json): Promise<Json> {
   return bossView(s, new URLSearchParams({ phase: id }));
 }
 
-export async function bossAnswer(s: Space, body: Json): Promise<Json> {
+export async function bossAnswer(s: Space, body: Json) {
   on();
   const id = String(body.phase ?? "");
   await locked(async () => {
@@ -174,7 +175,7 @@ export async function bossAnswer(s: Space, body: Json): Promise<Json> {
     else if (run.node === "escape" || run.lives <= 0) run.state = "lost";
     if (run.state === "won") {
       const progress = await loadProgress(s);
-      const course = await loadCourse(s), phase = course.phases.find((p: Json) => p.id === id);
+      const course = await loadCourse(s), phase = course.phases.find((p) => p.id === id);
       const best = progress.bosses?.[id];
       (progress.bosses ??= {})[id] = { won: best?.won ?? today(), livesLeft: Math.max(best?.livesLeft ?? 0, run.lives), wins: (best?.wins ?? 0) + 1 };
       // When the boss is required, a checkpoint whose work was already accepted passes now.

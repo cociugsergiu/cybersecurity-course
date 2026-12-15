@@ -88,15 +88,15 @@ h1.typing::after{content:var(--caret);margin-left:2px;color:var(--accent);animat
 [data-ticker]{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){h1.typing::after,.fb.typing::after{animation:none}}
 
-/* Terminal rank: a user id on the course's machine, with a privilege bar toward the next escalation. Colors come from the
-   terminal chip tokens (the same as the tooltips), so it reads the same in light and dark. */
+/* Terminal rank: a user id on the course's machine, with a privilege bar toward the next escalation. Its small text is
+   --matrix-ink at full opacity and at least 12px (6.36:1 on white light, far more on dark), so it reads in both. */
 .rank .badge.term{display:inline-flex;align-items:center;gap:9px;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;
   padding:4px 12px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--surface) 70%,transparent);color:var(--ink);
   border:1px solid rgb(var(--matrix-rgb) / .35);box-shadow:none;animation:none}
 .rank .badge.term > span{display:inline-flex;align-items:center;gap:9px}
-.rank .badge.term .t-key{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--matrix-rgb) / .85)}
+.rank .badge.term .t-key{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--matrix-ink)}
 .rank .badge.term b{font-weight:600;color:var(--ink)}
-.rank .badge.term .t-priv{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:rgb(var(--matrix-rgb) / .85)}
+.rank .badge.term .t-priv{font-family:var(--mono);font-size:12px;letter-spacing:1px;color:var(--matrix-ink)}
 .rank .badge.term .t-off{color:rgb(var(--matrix-rgb) / .2)}
 .rank .badge.term.root{border-color:rgb(var(--matrix-rgb) / .7)}
 /* A new rank: one soft green glow, nothing more. */

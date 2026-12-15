@@ -13,6 +13,8 @@ const VERDICT: Record<string, [string, string]> = {
 export const EX_STATUS: Record<string, [string, string]> = {
   todo: ["pending", "To do"], doing: ["current", "In progress"], pending: ["warn", "Not assessed yet"], done: ["done", "Done"], shown: ["warn", "Solution shown"],
 };
+// The kinds an AI assesses. The page cannot import core/, so this is a copy: the source of truth is AI_TYPES in
+// core/domain/exercises.ts, and the two must list the same kinds (tests/ui-views-polish.test.ts compares them).
 export const AI_KINDS = ["text", "explain", "predict", "speak"];
 const CONFIDENCE: [string, string][] = [["low", "Guessing"], ["medium", "Fairly sure"], ["high", "Certain"]];
 
@@ -52,15 +54,12 @@ export const exIds = (id: string) => {
   const b = "ex-" + id;
   return { title: b + "-title", prompt: b + "-prompt", note: b + "-note", say: b + "-say", item: (i: number) => `${b}-item-${i}` };
 };
-/** A field named by a short hidden word plus the exercise title ("Your answer, Ports and services"), described by its question.
- *  The word is `hidden`: aria-labelledby still reads it, and browse mode does not read it a second time as loose text. */
-function named(v: any, key: string, word: string, describedBy: string[]): [string, string] {
-  const ids = exIds(v.id), own = `ex-${v.id}-${key}`;
-  return [`<span id="${esc(own)}" hidden>${esc(word)},</span>`, `aria-labelledby="${esc(own)} ${esc(ids.title)}" aria-describedby="${esc(describedBy.join(" "))}"`];
-}
+/** The field of an exercise (one per form) is named by the exercise title and described by its question, both already
+ *  on screen: no hidden extra words, so browse mode reads nothing twice and the name stays short. */
+const named = (v: any, describedBy: string[]) => `aria-labelledby="${esc(exIds(v.id).title)}" aria-describedby="${esc(describedBy.join(" "))}"`;
 
-// The inner groups (options, lines, items) get a short name of their own: the card around them is already named by the
-// exercise title, so naming them by it too would read the title two or three times on the way in.
+// The card is a group named by the exercise title (components/markdown.ts). Inside it, only radio groups keep a role
+// (one choice of several, with a short name of their own); checkboxes and sort items need no group of their own.
 
 /** Selectors, best first, that find the same control again after its exercise is repainted: the same option of a radio
  *  group (else the checked one, else the first), the same category box, the same ↑/↓ button. */
@@ -105,7 +104,7 @@ export function resultSay(before: any, after: any): string {
 
 function exerciseBody(v: any): string {
   const last = v.attempts.at(-1);
-  const sendLabel = AI_KINDS.includes(v.type) ? "Send for assessment" : "Check";
+  const sendLabel = "Check answer"; // one verb for sending anything to be checked, assessed by the AI or at once
   const ids = exIds(v.id);
   const followUp = v.isFollowUp ? `<div class="followup"><p class="label">Follow-up question</p><p id="${esc(ids.note)}">${esc(v.question)}</p></div>` : "";
   // The question a written answer replies to: the follow-up when there is one, otherwise the exercise's own prompt.
@@ -113,45 +112,47 @@ function exerciseBody(v: any): string {
   let fields = "";
   switch (v.type) {
     case "text": case "explain": {
-      const [word, attrs] = named(v, "answer", "Your answer", asked);
-      fields = `${followUp}${word}<textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required ${attrs}>${esc(v.draft)}</textarea>`;
+      const attrs = named(v, asked);
+      fields = `${followUp}<textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required ${attrs}>${esc(v.draft)}</textarea>`;
       break;
     }
     case "speak": {
-      const [word, attrs] = named(v, "answer", "Your spoken answer", [...asked, `ex-${v.id}-how`]);
+      const attrs = named(v, [...asked, `ex-${v.id}-how`]);
       fields = `${followUp}<p class="muted" id="${esc(`ex-${v.id}-how`)}">${canSpeak() ? "Press Speak and answer aloud. You can correct the text before you send it." : "Say your answer aloud with your computer's dictation (the Speak button shows how), or type what you would say."}</p>
-        ${word}<textarea name="answer" data-draft="${esc(v.id)}" rows="4" placeholder="Your spoken answer appears here" required ${attrs}>${esc(v.draft)}</textarea>`;
+        <textarea name="answer" data-draft="${esc(v.id)}" rows="4" placeholder="Your spoken answer appears here" required ${attrs}>${esc(v.draft)}</textarea>`;
       break;
     }
     case "predict": {
       if (v.prediction == null) {
-        const [word, attrs] = named(v, "prediction", "Your prediction", [ids.prompt, `ex-${v.id}-lock`]);
+        const attrs = named(v, [ids.prompt, `ex-${v.id}-lock`]);
         return `<form data-form="predict" data-ex="${esc(v.id)}" class="stack">
-          ${word}<textarea name="prediction" rows="4" placeholder="Write what you expect to happen, before you run it" required ${attrs}></textarea>
+          <textarea name="prediction" rows="4" placeholder="Write what you expect to happen, before you run it" required ${attrs}></textarea>
           <div class="row"><button type="submit">Lock in my prediction</button><span class="muted" id="${esc(`ex-${v.id}-lock`)}">You see the real result after this, and your prediction can no longer be changed.</span><span class="error" role="alert"></span></div>
         </form>`;
       }
-      const [word, attrs] = named(v, "answer", "Your answer", [ids.note]);
+      const attrs = named(v, [ids.note]);
       fields = `<div class="locked"><p class="label">Your prediction, locked</p><p class="pre">${esc(v.prediction)}</p></div>
         <div class="reveal"><p class="label">What actually happens</p><pre><code>${esc(v.reveal)}</code></pre></div>
         ${v.isFollowUp ? followUp : `<p id="${esc(ids.note)}"><b>${esc(v.question)}</b></p>`}
-        ${word}<textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required ${attrs}>${esc(v.draft)}</textarea>`;
+        <textarea name="answer" data-draft="${esc(v.id)}" rows="5" placeholder="Write your answer here" required ${attrs}>${esc(v.draft)}</textarea>`;
       break;
     }
     case "choice":
-      fields = `<div class="options" role="${v.multiple ? "group" : "radiogroup"}" aria-label="Options"${v.multiple ? ` aria-describedby="${esc(`ex-${v.id}-many`)}"` : ""}>${v.options.map((o: string, i: number) =>
-        `<label><input type="${v.multiple ? "checkbox" : "radio"}" name="pick" value="${i}"> <span>${esc(o)}</span></label>`).join("")}</div>
-        ${v.multiple ? `<p class="muted" id="${esc(`ex-${v.id}-many`)}">More than one can be right.</p>` : ""}`;
+      fields = v.multiple
+        ? `<p class="muted" id="${esc(`ex-${v.id}-many`)}">More than one can be right.</p><div class="options">${v.options.map((o: string, i: number) =>
+          `<label><input type="checkbox" name="pick" value="${i}" aria-describedby="${esc(`ex-${v.id}-many`)}"> <span>${esc(o)}</span></label>`).join("")}</div>`
+        : `<div class="options" role="radiogroup" aria-label="Options">${v.options.map((o: string, i: number) =>
+          `<label><input type="radio" name="pick" value="${i}"> <span>${esc(o)}</span></label>`).join("")}</div>`;
       break;
     case "number": {
-      const [word, attrs] = named(v, "answer", "Your answer", v.unit ? [`ex-${v.id}-unit`, ids.prompt] : [ids.prompt]);
-      fields = `<div class="row">${word}<input type="number" name="answer" step="any" required class="short" ${attrs}><span id="${esc(`ex-${v.id}-unit`)}">${esc(v.unit)}</span></div>`;
+      const attrs = named(v, v.unit ? [`ex-${v.id}-unit`, ids.prompt] : [ids.prompt]);
+      fields = `<div class="row"><input type="number" name="answer" step="any" required class="short" ${attrs}><span id="${esc(`ex-${v.id}-unit`)}">${esc(v.unit)}</span></div>`;
       break;
     }
     case "classify": {
       const wrong: number[] = last?.wrong || [];
       const prev: string[] = Array.isArray(last?.answer) ? last.answer : [];
-      fields = `<div class="classify" role="group" aria-label="Items to sort">${v.items.map((t: string, i: number) =>
+      fields = `<div class="classify">${v.items.map((t: string, i: number) =>
         `<div class="citem ${wrong.includes(i) ? "wrong" : ""}"><span id="${esc(ids.item(i))}">${esc(t)}</span>
           <select data-item="${i}" required aria-labelledby="${esc(ids.item(i))}"${wrong.includes(i) ? ` aria-invalid="true"` : ""}><option value="">Choose…</option>${v.categories.map((c: string) =>
             `<option ${prev[i] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>`).join("")}</div>`;
@@ -163,8 +164,8 @@ function exerciseBody(v: any): string {
         <p class="sr" role="status" data-order-say></p>`;
       break;
     case "output": {
-      const [word, attrs] = named(v, "answer", "Your output", [ids.prompt]);
-      fields = `${word}<textarea name="answer" data-draft="${esc(v.id)}" rows="6" class="mono" placeholder="Paste the output from your terminal" required ${attrs}>${esc(v.draft)}</textarea>`;
+      const attrs = named(v, [ids.prompt]);
+      fields = `<textarea name="answer" data-draft="${esc(v.id)}" rows="6" class="mono" placeholder="Paste the output from your terminal" required ${attrs}>${esc(v.draft)}</textarea>`;
       break;
     }
     case "bug":
@@ -173,8 +174,8 @@ function exerciseBody(v: any): string {
         <p class="muted" id="${esc(`ex-${v.id}-pick`)}">Select the line where the flaw is.</p>`;
       break;
     case "flag": {
-      const [word, attrs] = named(v, "answer", "Flag", [ids.prompt]);
-      fields = `${word}<input type="text" name="answer" class="mono" placeholder="flag{...}" autocomplete="off" required ${attrs}>`;
+      const attrs = named(v, [ids.prompt]);
+      fields = `<input type="text" name="answer" class="mono" placeholder="flag{...}" autocomplete="off" required ${attrs}>`;
       break;
     }
   }
@@ -190,7 +191,7 @@ function disputeBlock(v: any): string {
     <form data-form="dispute" data-ex="${esc(v.id)}" class="stack">
       <label class="field">What is wrong, and why<textarea name="objection" rows="3" minlength="10" maxlength="1500" required placeholder="For example: options B and D are both correct, because…"></textarea></label>
       <p class="muted">A second AI checks the exercise, its answer key and your reasoning. If you are right, the exercise is corrected for you and your misses on it no longer count.</p>
-      <div class="row"><button type="submit">Ask for a check</button><span class="error" role="alert"></span></div></form></details>` : "";
+      <div class="row"><button type="submit">Check the exercise</button><span class="error" role="alert"></span></div></form></details>` : "";
   return past || form ? `<div class="disputes">${past}${form}</div>` : "";
 }
 

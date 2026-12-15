@@ -17,7 +17,7 @@ export function viewLessons(): string {
     }).join("");
     const rest = mine.length - planned.length;
     return `<div class="card phase" data-cat="${p.cat}">
-      <div class="phead"><span class="pnum">PHASE ${p.n}</span><h3>${esc(p.name)}</h3><span class="right" data-ticker="lessons-done-${p.n}">${phaseDone(p)} of ${p.sessions} done</span></div>
+      <div class="phead"><span class="pnum">Phase ${p.n}</span><h2>${esc(p.name)}</h2><span class="right" data-ticker="lessons-done-${p.n}">${phaseDone(p)} of ${p.sessions} done</span></div>
       ${rows ? `<ul class="slots">${rows}</ul>` : ""}
       ${rest ? `<p class="muted">${rest} ${rows ? "more " : ""}session${rest === 1 ? "" : "s"} outlined when you get there.</p>` : ""}
     </div>`;
@@ -25,8 +25,9 @@ export function viewLessons(): string {
   const ex = state.lessonExercises;
   const exDone = ex.filter((e: any) => e.status === "done" || e.status === "shown").length;
   const tasks = slots.reduce((n, s) => n + (s.plan?.exercises?.length || 0), 0);
-  const exCard = `<a class="card excard" href="#exercises">${icon("pencil")}
-    <span class="stack"><h3>Exercises</h3><span class="muted" data-ticker="lessons-exercises">${ex.length ? `${exDone} of ${ex.length} lesson exercises finished` : "No lesson exercises yet"} · ${tasks} ${esc(workKinds())} task${tasks === 1 ? "" : "s"}</span></span>
-    <span class="go">Open ${icon("arrow")}</span></a>`;
+  // A heading with the link in it, and the whole card as its target (card.css .cardlink).
+  const exCard = `<div class="card excard">${icon("pencil")}
+    <span class="stack"><h2><a class="cardlink" href="#exercises">Exercises</a></h2><span class="muted" data-ticker="lessons-exercises">${ex.length ? `${exDone} of ${ex.length} lesson exercises finished` : "No lesson exercises yet"} · ${tasks} ${esc(workKinds())} task${tasks === 1 ? "" : "s"}</span></span>
+    <span class="go" aria-hidden="true">Open ${icon("arrow")}</span></div>`;
   return `${pageHead([["lessons"]], "Lessons", desc("Lessons are written one session at a time, so each can build on the last. Read them here: the files on disk contain the answers."), portfolioLink())}<div class="stack">${exCard}${cards}</div>`;
 }

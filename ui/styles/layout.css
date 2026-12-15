@@ -10,6 +10,7 @@ nav{position:fixed;top:var(--navtop);left:calc(var(--mainx) + var(--padx) - var(
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:0 8px 28px rgb(var(--shadow) / .09)}
 .navtoggle{display:grid;place-items:center;width:40px;height:30px;padding:0;border-radius:var(--r);background:transparent;border:1px solid transparent;color:var(--muted)}
 .navtoggle:hover{background:var(--bg);color:var(--ink)}
+.navtoggle .nt{display:none} /* the word "Menu" shows on a phone */
 nav:is(:hover,:focus-within,.open) .navtoggle{color:var(--accent)}
 /* Closed: the icons are gone. Open: they fade and slide in. Leaving, they wait a moment before closing, so brushing
    past the edge of the rail does not snap it shut. */
@@ -27,13 +28,22 @@ nav a.sep::before{content:"";position:absolute;top:-6px;left:6px;right:6px;borde
 main{padding:var(--padtop) var(--padx) 72px;width:var(--mainw);margin:0 0 0 var(--mainx);display:flex;flex-direction:column;gap:var(--rowgap);outline:none}
 @media (prefers-reduced-motion: reduce){.navlinks,nav:is(:hover,:focus-within,.open) .navlinks{transition:none;translate:none}}
 [data-motion=reduced] :is(.navlinks,nav:is(:hover,:focus-within,.open) .navlinks){translate:none}
+/* On a phone the menu is a slim bar across the top with only its button: one row, so it never covers much of the page.
+   The button opens the list under it (components/nav.ts); Escape, a tap elsewhere or following a link closes it. Hover
+   and focus do not open it here. scroll-padding keeps whatever takes focus clear of the bar. */
 @media (max-width:760px){
-  nav{position:sticky;top:0 !important;left:auto;width:auto;border-radius:0;border-width:0 0 1px;box-shadow:none;padding:8px}
-  .navtoggle,nav .ctip{display:none}
-  .navlinks,nav:is(:hover,:focus-within,.open) .navlinks{display:flex;flex-direction:row;flex-wrap:wrap;margin:0;padding:0;border:0;opacity:1;translate:none;transition:none}
-  nav a{display:flex;gap:8px;width:auto;height:auto;padding:7px 9px;font-size:15px;color:var(--ink)}
+  :root{--navbar:54px;scroll-padding-top:calc(var(--navbar) + 12px)}
+  nav{position:sticky;top:0 !important;left:auto;width:auto;min-height:var(--navbar);border-radius:0;border-width:0 0 1px;box-shadow:none;padding:8px 12px;align-items:stretch}
+  nav .ctip{display:none}
+  .navtoggle{display:inline-flex;align-items:center;gap:8px;width:auto;height:38px;padding:0 12px;align-self:flex-start;color:var(--ink);border-color:var(--line);font-size:15px;font-weight:600}
+  .navtoggle .nt{display:inline}
+  nav:is(:hover,:focus-within) .navtoggle{color:var(--ink)}
+  nav.open .navtoggle{color:var(--accent);border-color:var(--accent)}
+  .navlinks,nav:is(:hover,:focus-within) .navlinks{display:none;transition:none}
+  nav.open .navlinks{display:flex;flex-direction:column;align-items:stretch;gap:2px;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);opacity:1;translate:none;transition:none;max-height:calc(100dvh - var(--navbar) - 16px);overflow-y:auto}
+  nav a{display:flex;gap:10px;width:auto;height:auto;min-height:44px;align-items:center;justify-content:flex-start;padding:8px 10px;font-size:15px;color:var(--ink)}
   nav a .nl{display:inline}
-  nav a.sep{margin-top:0} nav a.sep::before{display:none}
+  nav a.sep{margin-top:7px} nav a.sep::before{top:-4px;left:0;right:0}
   main{width:100%;margin:0;padding:22px 16px 56px}
 }
 
@@ -46,31 +56,29 @@ nav a.guide:hover .needle{animation-duration:1.2s}
 @keyframes needle{0%,100%{transform:rotate(-28deg)}18%{transform:rotate(40deg)}34%{transform:rotate(12deg)}50%{transform:rotate(32deg)}72%{transform:rotate(-12deg)}}
 @media (prefers-reduced-motion: reduce){nav a.guide .needle{animation:none}}
 
-/* ---------- page header: identical height on every page ----------
-   Rows: path 20px, title 38px (one line), description 44px (two lines, clamped). Only on a phone may it grow. */
-/* Frosted glass, so the header stays readable while the background moves behind it and still shows through. */
-.pagehead{position:relative;z-index:4;display:flex;align-items:center;gap:24px;height:var(--headh);flex:none;padding:15px 22px;border-radius:var(--r-l);
-  background:color-mix(in srgb,var(--surface) 60%,transparent);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+/* ---------- page header: the same height on every page, unless its text needs more ----------
+   Path, title and description. A usual page fills --headh exactly, so switching pages does not move the content; a long
+   title, a long description, zoom or wider text spacing make it grow instead of cutting text off (WCAG 1.4.4, 1.4.12). */
+/* Frosted glass, so the background still shows through a little. 92% surface keeps --muted text at 4.5:1 or more even
+   with --ink right behind it, in every style (tests/ui-views-polish.test.ts). */
+.pagehead{position:relative;z-index:4;display:flex;align-items:center;gap:24px;min-height:var(--headh);flex:none;padding:15px 22px;border-radius:var(--r-l);
+  background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
   -webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25)}
 @media (prefers-reduced-transparency: reduce){.pagehead{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
-.ph-main{flex:1;min-width:0;display:grid;grid-template-rows:20px 38px 44px;row-gap:9px}
-.ph-path{font-family:var(--label-font);font-size:12.5px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-main{flex:1;min-width:0;display:grid;grid-template-rows:auto auto minmax(44px,auto);row-gap:9px}
+.ph-path{font-family:var(--label-font);font-size:12.5px;line-height:1.6;min-height:20px;color:var(--muted);overflow-wrap:anywhere}
 .ph-path i{font-style:normal;margin:0 5px;opacity:.6}
 .ph-path .ph-root{color:var(--accent)}
 .ph-path a.ph-root{color:var(--accent)} .ph-path a.ph-root:hover{text-decoration:none;filter:brightness(1.25)}
 .ph-path a{color:var(--muted);text-decoration:none}
 .ph-path a:hover{color:var(--accent);text-decoration:underline}
 .ph-path span:last-child{color:var(--ink)}
-.pagehead h1{line-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph-sub{min-width:0;font-size:15px;line-height:22px}
-.ph-sub > p.muted{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.ph-sub > .row{flex-wrap:nowrap}
+.pagehead h1{line-height:38px;overflow-wrap:anywhere} /* 38px a line, as before; a long title simply takes two */
+.ph-sub{min-width:0;font-size:15px;line-height:1.5}
 .ph-aside{flex:none;display:grid;place-items:center}
 .ph-aside .radar{position:static;width:96px;height:96px;margin:0}
 @media (max-width:760px){
-  .pagehead{height:auto;min-height:152px;padding:14px 16px}
-  .ph-main{grid-template-rows:20px auto auto}
-  .pagehead h1{white-space:normal;line-height:1.2}
+  .pagehead{padding:14px 16px}
   .ph-aside{display:none}
 }
 body.nocourse nav a:is([href="#progress"],[href="#roadmap"],[href="#lessons"],[href="#gaps"],[href="#history"],[href="#portfolio"],[href="#guide"]){display:none}

@@ -8,7 +8,9 @@ export const view = document.getElementById("view") as HTMLElement;
 // A field counts as unsaved when it is in a form, differs from what the page drew, and nothing keeps it by itself.
 // Kept by themselves: exercise answers, lesson notes and handed-in work (saved as you type), forms kept as drafts in
 // this browser (data-keep), and anything marked data-autosave. A field outside a form applies as soon as it changes.
-// In an exercise, only what was typed counts: a pick (an option, a line, how sure you are) is quick to make again.
+// In an exercise form only writing that is not saved as you type (a prediction) stops the learner leaving: written
+// answers save themselves, and a pick or a number is quick to make again. A redraw of the same page still puts back a number typed into one; a pick (an option, a line, how sure
+// you are) is left as drawn.
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const FIELDS = "input, textarea, select";
 const SELF_SAVED = "[data-draft],[data-work-draft],[data-note],[data-keep],[data-autosave]";
@@ -18,7 +20,10 @@ export const LEAVE = "You have unsaved text on this page. Leave anyway?";
 const fields = (root: ParentNode = view) => [...root.querySelectorAll<Field>(FIELDS)].filter((el) => !NOT_TEXT.has(el.type));
 const isCheck = (el: Field): el is HTMLInputElement => el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio");
 const EXERCISE = "form[data-form=answer], form[data-form=predict]";
-const counts = (el: Field) => Boolean(el.form) && !el.closest(SELF_SAVED) && !((isCheck(el) || el instanceof HTMLSelectElement) && el.closest(EXERCISE));
+/** Put back when the same page is drawn again. */
+const kept = (el: Field) => Boolean(el.form) && !el.closest(SELF_SAVED) && !((isCheck(el) || el instanceof HTMLSelectElement) && el.closest(EXERCISE));
+/** Asked about before leaving the page. */
+const counts = (el: Field) => kept(el) && !(el.closest(EXERCISE) && !(el instanceof HTMLTextAreaElement));
 
 function changed(el: Field): boolean {
   if (el instanceof HTMLSelectElement) return differs({ kind: "select", value: el.selectedIndex, def: [...el.options].findIndex((o) => o.defaultSelected) });
@@ -56,16 +61,16 @@ export const mayLeave = () => !unsaved() || confirm(LEAVE);
 
 /** What has been typed and not saved, so that a redraw of the same page can put it back. */
 export function snapshot(): Map<string, FieldValue> {
-  const kept = new Map<string, FieldValue>();
-  for (const el of fields()) if (counts(el) && changed(el)) kept.set(key(el), read(el));
-  return kept;
+  const typed = new Map<string, FieldValue>();
+  for (const el of fields()) if (kept(el) && changed(el)) typed.set(key(el), read(el));
+  return typed;
 }
-export function restore(kept: Map<string, FieldValue>) {
-  if (!kept.size) return;
+export function restore(typed: Map<string, FieldValue>) {
+  if (!typed.size) return;
   for (const el of fields()) {
-    if (!counts(el)) continue;
+    if (!kept(el)) continue;
     const k = key(el);
-    if (kept.has(k)) put(el, kept.get(k)!);
+    if (typed.has(k)) put(el, typed.get(k)!);
   }
 }
 /** A name for the element that has focus, to find its copy after a redraw: a field by its key, the page title, or a

@@ -2,6 +2,7 @@
 // handed to it here. The learner's text and everything from the web is fenced off as data.
 import type { Ai } from "../ai/engine.ts";
 import { fence } from "../ai/fence.ts";
+import { host } from "../ai/web.ts";
 import { B, I, list, obj, oneOf, S } from "../ai/schema.ts";
 import { config } from "../config.ts";
 import { day } from "../domain/dates.ts";
@@ -29,7 +30,6 @@ const PRIVATE = "Search queries leave this computer: never put anything personal
 
 /** Keeps real web addresses. Where the engine reports the pages it saw, a source it never opened is dropped. */
 function sources(raw: Json[], seen: string[]): Json[] {
-  const host = (u: string) => { try { return new URL(u).hostname; } catch { return ""; } };
   const hosts = new Set(seen.map(host));
   return raw.filter((s) => str(s.title, 300) && web.test(s.url) && s.url.length < 600 && (!seen.length || hosts.has(host(s.url)))).slice(0, 25).map(({ title, url }) => ({ title, url }));
 }
@@ -104,9 +104,18 @@ const ROLE: Record<Role, string> = {
 ${PRIVATE}`,
   teaching: `You are an experienced teacher who designs courses for adults studying alone. Judge the plan as teaching: does it start at this learner's level and use what they know? Is anything used before it is taught? Are the session counts realistic for the content? Can each task be done alone, with ordinary means, in this text-only app? Does each checkpoint prove its phase? Does it serve the reason they gave? Will they stay motivated? Does the shareable plan give away anything personal?`,
 };
+/** The planner's answer to an earlier issue, as a reviewer sees it. The planner wrote it with the learner's own words in
+ *  front of it, so the field reviewer, who searches the web, gets only whether the plan changed, never the free text. */
+const answerFor = (role: Role, r: Json | undefined): string => {
+  if (!r) return "gave no answer";
+  if (role === "field") return r.changed ? "says the plan was changed for this" : "kept the plan as it was here";
+  return String(r.answer ?? "");
+};
 const ISSUE = obj({ severity: oneOf("must", "should", "could"), where: S, problem: S, fix: S });
+/** One problem a reviewer found in a plan, as ISSUE describes it. role: which reviewer raised it. */
+export type PlanIssue = { severity: "must" | "should" | "could"; where: string; problem: string; fix: string; role?: Role };
 
-export async function review({ ai, about, signal }: Call, role: Role, plan: Json, r: Json, before: { issues: Json[]; responses: Json[] } | null): Promise<Json> {
+export async function review({ ai, about, signal }: Call, role: Role, plan: Json, r: Json, before: { issues: PlanIssue[]; responses: Json[] } | null): Promise<Json> {
   const { wrap, rule } = fence("data");
   // The field reviewer searches the web, so it sees only the earlier issues its own side raised: the teaching reviewer's
   // were written from the learner's own words. The numbers stay those of the whole first round.
@@ -122,7 +131,7 @@ verdict: two or three sentences on the plan as a whole. sources: pages you used,
 Write in the language of the plan.
 ${rule}`,
     prompt: [(role === "field" ? subject : learner)(about, wrap), found(r, wrap), `The plan:\n${wrap(JSON.stringify(plan, null, 1))}`,
-      before ? `Issues from the first round:\n${wrap(shown.map((x) => `${x.n}. [${x.severity}] ${x.where}: ${x.problem} Suggested: ${x.fix}\n   The planner: ${before.responses.find((y) => y.issue === x.n)?.answer ?? "gave no answer"}`).join("\n") || "(none for you to check)")}` : ""].filter(Boolean).join("\n\n"),
+      before ? `Issues from the first round:\n${wrap(shown.map((x) => `${x.n}. [${x.severity}] ${x.where}: ${x.problem} Suggested: ${x.fix}\n   The planner: ${answerFor(role, before.responses.find((y) => y.issue === x.n))}`).join("\n") || "(none for you to check)")}` : ""].filter(Boolean).join("\n\n"),
     schema: obj({ verdict: S, issues: list(ISSUE), earlier: list(obj({ issue: I, solved: B, note: S })), sources: SOURCE }),
   });
   return { role, verdict: data.verdict, issues: data.issues.slice(0, 20), earlier: before ? data.earlier.filter((e: Json) => shown.some((x) => x.n === e.issue)) : [], sources: sources(data.sources, seen) };
@@ -135,7 +144,7 @@ export async function revise({ ai, about, signal }: Call, plan: Json, r: Json, i
     purpose: "plan", signal,
     system: `${PLANNER}\n${today()}
 You wrote the plan below. Independent reviewers raised numbered issues. Think about each one on its merits: fix what is right, and keep your choice where the reviewer is wrong, with the reason. Return the complete plan, not only the changed parts, and leave the rest as it was.
-responses: one per issue, with its number, changed true or false, and answer: one plain sentence for the learner saying what changed or why it stayed.
+responses: one per issue, with its number, changed true or false, and answer: one plain sentence for the learner saying what changed or why it stayed. Other reviewers read these answers, so they are about the plan only: never mention the learner personally (no name, work, health, family or reasons of their own).
 ${rule}`,
     prompt: `${learner(about, wrap)}\n\n${found(r, wrap)}\n\nThe plan:\n${wrap(JSON.stringify(plan, null, 1))}\n\nIssues:\n${wrap(issues.map((x, i) => `${i + 1}. [${x.severity}] ${x.where}: ${x.problem} Suggested: ${x.fix}`).join("\n"))}`,
     schema: obj({ plan: PLAN, responses: list(obj({ issue: I, changed: B, answer: S })) }), check: (d) => planProblem(d.plan),
@@ -159,6 +168,7 @@ ${rule}`,
 
 // ---------- 5. The look ----------
 export async function look({ ai, signal }: Call, plan: Json): Promise<Json> {
+  const { wrap, rule } = fence("data");
   const { data } = await ai.ask({
     purpose: "look", signal,
     system: `You choose the look of a study app for one course. Styles:
@@ -167,8 +177,9 @@ style: the best fit. ownHue: true only if a color is strongly tied to this subje
 texture: 24 to 40 items for the background, at most 40 characters each, correct in the subject, with nothing personal and nothing offensive.
 find, finds: singular and plural name of a small thing to collect that fits the subject, at most 20 characters, lower case.
 Every texture item may be at most 40 characters, find and finds at most 20.
-ranks: one title for each of ${plan.phases.length + 1} steps, from newcomer to mastery. Each is playful, at most 28 characters, and fits what the phase before it taught.`,
-    prompt: JSON.stringify({ title: plan.title, subject: plan.subject, audience: plan.audience, phases: plan.phases.map((p: Json) => p.name) }),
+ranks: one title for each of ${plan.phases.length + 1} steps, from newcomer to mastery. Each is playful, at most 28 characters, and fits what the phase before it taught.
+${rule}`,
+    prompt: `The course:\n${wrap(JSON.stringify({ title: plan.title, subject: plan.subject, audience: plan.audience, phases: plan.phases.map((p: Json) => p.name) }))}`,
     schema: LOOK, check: (d) => (strs(d.ranks, plan.phases.length + 1, 30, 40) ? null : `ranks must have at least ${plan.phases.length + 1} titles of at most 40 characters`),
   });
   return { ...cleanTheme({ ...data, hue: data.ownHue ? data.hue : null }), find: str(data.find, 24) ?? "", finds: str(data.finds, 24) ?? "", ranks: data.ranks };

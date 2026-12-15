@@ -24,8 +24,10 @@ export const exerciseSchema = (technical: boolean, speech = false) => obj({
 export function bonusExercise(raw: any, id: string): Exercise | null {
   const title = str(raw?.title, 120), prompt = str(raw?.prompt, 3000);
   if (!title || !prompt || !BONUS_TYPES.includes(raw.type)) return null;
-  const ex: Exercise = { id, type: raw.type, title, prompt };
-  if (str(raw.topic, 200)) ex.topic = str(raw.topic, 200);
+  // type is one of BONUS_TYPES; each case below adds the fields its type needs.
+  const ex: { id: string; type: any; title: string; prompt: string; topic?: string; hints?: string[] } = { id, type: raw.type, title, prompt };
+  const topic = str(raw.topic, 200);
+  if (topic) ex.topic = topic;
   const hints = strs(raw.hints, 1, 3, 500);
   if (hints) ex.hints = hints;
   const explanation = str(raw.explanation, 2000) ?? "";
