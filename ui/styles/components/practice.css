@@ -47,3 +47,6 @@ a.sk.tile:hover,a.sk.tile:focus-visible{border-color:var(--accent)}
 .bossend.lost h2{color:var(--warn)}
 @media (prefers-reduced-motion:reduce){.bosshp .meter > span{transition:none}}
 @media (max-width:520px){.bosshp{grid-template-columns:1fr}}
+.selfcheck h3{margin:4px 0 8px}
+.selfcheck .reference{margin:10px 0;padding:10px 14px;border-radius:8px;background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.selfcheck .reference ul{margin:4px 0 8px}

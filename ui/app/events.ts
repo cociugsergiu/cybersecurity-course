@@ -1,5 +1,6 @@
 // Clicks, typing and forms, caught once for the whole page and handed to the part they belong to.
 import { revealReference, reviewResult } from "../components/review.js";
+import { warmupSubmit } from "../views/warmup.js";
 import { buildBonus } from "../views/bonus.js";
 import { moreHelp, saveWorkDraft, handIn } from "../components/work-form.js";
 import { writerAction } from "../components/session-writer.js";
@@ -99,7 +100,7 @@ view.addEventListener("change", async (ev) => {
 view.addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const form = ev.target as HTMLFormElement;
-  if (await exerciseSubmit(form)) return;
+  if (await warmupSubmit(form) || await exerciseSubmit(form)) return;
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
   const errorBox = form.querySelector(".error:not(.fielderror)") as HTMLElement;
   const button = form.querySelector<HTMLButtonElement>("button[type=submit]");

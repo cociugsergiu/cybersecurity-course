@@ -101,17 +101,29 @@ test("the warm-up asks finished exercises again, keeps its own record and counts
   assert.equal(warmupStreak(["2026-03-07"], "2026-03-10"), 0);
 
   assert.equal((await answer("t-choice", [1])).data.exercise.status, "done");
+  assert.equal((await answer("t-text", "A full and right answer")).data.exercise.status, "done");
   const w = (await app.get("/api/warmup")).data;
+  // One written exercise, checked by the learner: model points only after writing, then an honest yes or no.
+  const written = w.exercises.find((e: any) => e.selfCheck);
+  assert.equal(written.id, "t-text");
+  assert.equal(written.reference, undefined);
+  assert.doesNotMatch(JSON.stringify(w), /RUBRIC-|CONTEXT-secret/);
+  assert.equal((await app.post("warmupAnswer", { exercise: "t-text", self: "right" })).status, 400); // write first
+  const wrote = (await app.post("warmupAnswer", { exercise: "t-text", answer: "from memory" })).data;
+  assert.deepEqual(wrote.exercise.reference.points, ["RUBRIC-one", "RUBRIC-two"]);
+  assert.equal(wrote.done, false);
+  assert.equal((await app.post("warmupAnswer", { exercise: "t-text", self: "right" })).data.exercise.verdict, "correct");
+  assert.equal((await app.post("warmupAnswer", { exercise: "t-text", self: "wrong" })).status, 409);
   assert.ok(w.ids.includes("t-choice") && w.ids.length <= 5);
   assert.deepEqual((await app.get("/api/warmup")).data.ids, w.ids); // the same all day
-  for (const e of w.exercises) assert.equal(e.answer, undefined); // no keys before answering
+  for (const e of w.exercises) assert.equal(e.solution, undefined); // no keys before answering
   const right = (await app.post("warmupAnswer", { exercise: "t-choice", answer: [1] })).data;
   assert.equal(right.exercise.attempts[0].verdict, "correct");
   assert.equal((await app.post("warmupAnswer", { exercise: "t-choice", answer: [1] })).status, 409);
   assert.equal((await app.post("warmupAnswer", { exercise: "t-text", answer: "x" })).status, 409); // not in today's set
   const shapes: Record<string, (e: any) => unknown> = { choice: () => [0], number: () => 0, classify: (e) => e.items.map(() => e.categories[0]), order: (e) => e.items.map((i: any) => i.key), bug: () => 1 };
   let last: any;
-  for (const e of w.exercises.filter((e: any) => e.id !== "t-choice")) last = (await app.post("warmupAnswer", { exercise: e.id, answer: shapes[e.type](e) })).data;
+  for (const e of w.exercises.filter((e: any) => e.id !== "t-choice" && !e.selfCheck)) last = (await app.post("warmupAnswer", { exercise: e.id, answer: shapes[e.type](e) })).data;
   last ??= right;
   assert.equal(last.done, true);
   assert.equal(last.streak, 1);
