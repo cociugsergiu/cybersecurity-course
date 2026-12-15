@@ -22,11 +22,12 @@ export function navPref(): boolean {
   return stored<number>("nav-min", 0, true) === 1;
 }
 export function setNav(min: boolean, remember: boolean) {
-  document.body.classList.toggle("navmin", min);
+  document.documentElement.classList.toggle("navmin", min);
+  document.documentElement.classList.toggle("navopened", remember && !min);
   navToggle.setAttribute("aria-expanded", String(!min));
   navToggle.setAttribute("aria-label", min ? "Show menu" : "Hide menu");
   navToggle.querySelector("[data-toggle-tip]")!.textContent = min ? "show menu" : "hide menu";
   if (remember) store("nav-min", min ? 1 : 0, true);
 }
-navToggle.addEventListener("click", () => setNav(!document.body.classList.contains("navmin"), true));
+navToggle.addEventListener("click", () => setNav(!document.documentElement.classList.contains("navmin"), true));
 setNav(navPref(), false);

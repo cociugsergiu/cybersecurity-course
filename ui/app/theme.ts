@@ -1,6 +1,7 @@
 // Dresses the page for the open course. The five styles are designed: their style sheets (ui/themes/) fix lightness and
 // contrast, and their scenes (ui/effects/) the background. A course chooses one and may turn its hue.
 import { setScrambleGlyphs } from "../components/motion.js";
+import { store } from "./browser-store.js";
 import { lab } from "../effects/lab.js";
 import { manuscript } from "../effects/manuscript.js";
 import type { Scene } from "../effects/scene.js";
@@ -51,11 +52,13 @@ export function wear(theme: { style: string; hue: number | null; texture: string
   root.dataset.style = name;
   const hue = theme?.hue ?? null;
   hues = hue == null ? style.hues : STEPS.map((s) => (hue + s) % 360);
-  if (hue == null) delete root.dataset.tuned;
+  const tuned = hue == null ? null : hues.map((h) => Math.round(okHue(h)));
+  if (!tuned) { delete root.dataset.tuned; for (let i = 1; i <= STEPS.length; i++) root.style.removeProperty(`--hue-${i}`); }
   else {
     root.dataset.tuned = "";
-    hues.forEach((h, i) => root.style.setProperty(`--hue-${i + 1}`, String(Math.round(okHue(h)))));
+    tuned.forEach((h, i) => root.style.setProperty(`--hue-${i + 1}`, String(h)));
   }
+  store("look", { style: name, hues: tuned }, true); // so boot.ts can dress the next page load before it paints
   setScrambleGlyphs(style.glyphs);
   useScene(style.scene(theme?.texture ?? []));
 }
