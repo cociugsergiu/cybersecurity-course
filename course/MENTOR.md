@@ -33,10 +33,10 @@ Every exercise has `id` (3 to 40 lowercase letters, digits and hyphens, unique a
 | `explain` | Same, used for explain-backs | `rubric`, `context` |
 | `predict` | Locks in a prediction, sees the real result, then explains | `reveal` (the real result), `question` (asked after the reveal), `rubric` |
 | `choice` | Picks one option, or several | `options`, `answer` (index, or array of indexes for several), `explanation` |
-| `number` | Enters a number | `answer`, `tolerance` (relative, default 0.02), `unit`, `explanation` |
+| `number` | Enters a number | `answer`, `tolerance` (relative, default 0.02), `within` (absolute margin, in the answer's units; give it when the answer is 0, which otherwise allows 0.005), `unit`, `explanation` |
 | `classify` | Assigns each item a category | `categories`, `items` (`[{ "text", "answer" }]`), `explanation` |
 | `order` | Arranges items | `items` in the correct order, `explanation` |
-| `output` | Pastes terminal output | `expect` (`[{ "pattern", "message" }]`, regular expressions that must all match), `explanation` |
+| `output` | Pastes terminal output | `expect` (`[{ "pattern", "message" }]`, regular expressions that must all match; at most 8; no backreferences or lookaround), `explanation` |
 | `bug` | Selects the flawed line of code | `code`, `answer` (line number, or array of accepted lines), `explanation` |
 | `flag` | Submits a secret found in a lab | `sha256` (hash of the flag, so the flag itself is not in the repository), `explanation` |
 

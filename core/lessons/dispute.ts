@@ -63,7 +63,6 @@ export async function judgeDispute(ai: Ai, i: { course: Course; ex: Exercise; le
 }
 
 export async function dispute(s: Space, body: Json, ai: Ai) {
-  if (!config.disputes.enabled) throw new AppError(404, "Unknown action");
   const { course, lessons, lesson, ex } = await findExercise(s, body.exercise);
   const objection = text(body.objection, config.disputes.maxChars, "objection");
   if (objection.length < 10) throw new AppError(400, "Say in a sentence or two what is wrong");

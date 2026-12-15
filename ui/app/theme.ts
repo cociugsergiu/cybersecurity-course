@@ -18,13 +18,13 @@ type Style = {
   /** First part of the path line above every page title. */
   root: string;
   icon: string;
-  /** Head of the tooltip about hidden finds. */
-  tip: (finds: string) => string;
+  /** Head of the tooltips about the hidden finds and the ranks. */
+  tip: (about: string) => string;
   findLooks: string;
   sealed: string; opened: string; open: string;
   glyphs: string;
-  /** Draws the rank badge and the line about the next rank. Leave it out for the plain pill. */
-  rank?: (r: RankInfo) => { badge: string; next: string };
+  /** Draws the rank badge. Leave it out for the plain pill. */
+  rank?: (r: RankInfo) => string;
 };
 /** level counts finished phases; progress is how far the current phase is, 0 to 1. */
 export type RankInfo = { name: string; nextName: string | null; nextAt: number; level: number; top: number; progress: number };
@@ -33,11 +33,9 @@ export type RankInfo = { name: string; nextName: string | null; nextAt: number; 
 function terminalRank(r: RankInfo) {
   const top = r.level >= r.top, cells = 8, filled = top ? cells : Math.round(r.progress * cells);
   const toNext = top ? "" : `, ${Math.round(r.progress * 100)}% of the way to the next`;
-  const badge = `<span class="badge term${top ? " root" : ""}" data-pulse aria-label="Rank ${r.level + 1} of ${r.top + 1}: ${esc(r.name)}${toNext}">`
+  return `<span class="badge term${top ? " root" : ""}" data-pulse aria-label="Rank ${r.level + 1} of ${r.top + 1}: ${esc(r.name)}${toNext}">`
     + `<span aria-hidden="true"><span class="t-key">Rank ${r.level + 1}</span><b data-ticker="rank">${esc(r.name)}</b>`
     + `<span class="t-priv">${"▰".repeat(filled)}<span class="t-off">${"▱".repeat(cells - filled)}</span></span></span></span>`;
-  const next = r.nextName ? `Next rank, <b>${esc(r.nextName)}</b>, at session ${r.nextAt}` : "Top rank reached. Well done.";
-  return { badge, next };
 }
 
 const PLAIN = { sealed: "Sealed fun fact", opened: "Fun fact unsealed", open: "unseal" };

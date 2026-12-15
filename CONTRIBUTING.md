@@ -37,7 +37,7 @@ server/  ──▶  core/app.ts  ──▶  core/domain/    what a course is: pl
 
 | Folder | What is in it |
 |---|---|
-| `server/` | `main.ts` starts the server and reads the environment. `http.ts` is the guard every request passes (Host header, origin, JSON only, body size, security headers) and the one way a response leaves. `routes.ts` matches `/api/<action>` to a handler and switches off the actions of disabled features. `routes/app.ts` has app-wide actions (settings, courses, planner), `routes/course.ts` the actions of the open course. `static.ts` serves `ui/`. `code-version.ts` notices when the code on disk changed, so the page can ask for a restart. |
+| `server/` | `main.ts` starts the server and reads the environment. `http.ts` is the guard every request passes (Host header, origin, JSON only, body size, security headers) and the one way a response leaves. `routes.ts` matches `/api/<action>` to a handler and is the one place that switches off the actions of disabled features. `routes/app.ts` has app-wide actions (settings, courses, planner), `routes/course.ts` the actions of the open course. `static.ts` serves `ui/`. `code-version.ts` notices when the code on disk changed, so the page can ask for a restart. |
 | `core/` | The app without a front end: give `createApp()` a course folder, a data folder and a key, and it runs every course in them. `config.ts` holds every setting and limit. `app-info.ts` says which optional features are on. `course-state.ts` is what the page receives for the open course. `paths.ts`, `validate.ts` and `errors.ts` are the small helpers everything uses. `types.ts` has the shared types. |
 | `core/domain/` | The rules: loading a course (`course.ts`, `pack.ts`, `theme.ts`), reading and checking exercises (`exercises.ts`), answering (`answers.ts`), progress and gaps (`progress.ts`, `review-brief.ts`), the warm-up, bonus labs, the skill map, dates. |
 | `core/storage/` | `files.ts` writes JSON safely (atomic, one change at a time, and redone on top of any edit someone else made meanwhile). `library.ts` lists courses, `space.ts` is one course's files, `settings.ts` settings and spending, `transfer.ts` export and import. |
@@ -126,7 +126,7 @@ In `core/` and `server/`, imports end in `.ts`. In `ui/`, they end in `.js`: the
 
 1. Write the function in `core/`, taking a `Space` (for a course action) and the request body, and validating every field of the body.
 2. Add one line to `server/routes/course.ts` (`courseGet` or `coursePost`) or, for app-wide actions, `server/routes/app.ts`. Handlers only pass input to `core/` and return what comes back.
-3. If it belongs to an optional feature, add it to `FEATURE_OF` in `server/routes.ts`, so switching the feature off removes it.
+3. If it belongs to an optional feature, add it to `FEATURE_OF` in `server/routes.ts`, so switching the feature off removes it. Do not check the switch again in `core/`: the route table is the one place that turns actions on and off.
 4. If it can move the learner on, add it to `AHEAD_AFTER`, so the next lesson can be written ahead.
 5. Call it from the page with `get("<action>?…")` or `call("<action>", body)` in `ui/app/api.ts`.
 6. Add a test in `tests/` that goes through the real server (`start()` in `tests/helpers.ts`).
@@ -134,6 +134,8 @@ In `core/` and `server/`, imports end in `.ts`. In `ui/`, they end in `.js`: the
 ### Add an optional feature
 
 Give it a section in `core/config.ts` with `enabled`, add it to `features()` in `core/app-info.ts`, map its actions in `FEATURE_OF`, and mark its menu link with `data-feature`. Switched off, it has no routes and no link.
+
+The switch is checked in one place. Over HTTP, `api()` in `server/routes.ts` looks the action up in `FEATURE_OF` and answers 404 "Unknown action" when its feature is off, before any handler runs; the functions in `core/` behind those actions do not check again. If a function of an optional feature is ever called from somewhere that does not go through a route (a background job, a chat action, another core module), that caller asks `featureOn("<feature>")` from `core/app-info.ts` first. Never read `config.<feature>.enabled` to decide whether an action may run.
 
 ### Add an exercise type
 
@@ -204,7 +206,8 @@ The rules, from `loadLesson()` in `core/domain/exercises.ts`:
 - The fence starts with exactly ```` ```exercise ```` at the start of a line and ends with ```` ``` ```` on its own line. A mistyped fence (`~~~exercise`, a space too many) refuses the lesson, because it would otherwise reach the page with its answers.
 - `id` is 3 to 40 lowercase letters, digits or hyphens, unique in the whole course: saved answers are keyed by it.
 - `type` is one of `text`, `explain`, `predict`, `speak`, `choice`, `number`, `classify`, `order`, `output`, `bug`, `flag`. The fields each one needs are in the table in [course/MENTOR.md](course/MENTOR.md#interactive-exercises-in-lessons).
-- A `bug` answer is line numbers. An `output` pattern is a regular expression of at most 300 characters, with flags from `imsu`, and no repeated group that repeats inside (such as `(a+)+`); every match also runs under a 50 ms time limit.
+- A `bug` answer is line numbers. An `output` exercise has at most 8 `expect` patterns. Each is a regular expression of at most 300 characters with flags from `imsu`, using only literals and escapes, `.`, character classes, `\d \w \s \D \W \S`, `^ $ \b \B`, groups `( )` and `(?: )`, `|`, and `* + ? {n} {n,} {n,m}` (counts up to 1000). Backreferences, lookaround, named groups and `\p` are refused when the lesson loads. Patterns run on a linear-time matcher (core/domain/pattern.ts) that never backtracks. One exercise's patterns together may compile to at most 500 states, so a check stays fast on any answer.
+- A `number` exercise accepts an answer within its relative `tolerance` (a share of the answer, default 0.02) or within its absolute margin `within` (same units as the answer, from 0 up to the answer's size or 1), whichever is wider. When the answer is 0 and `within` is not given, the margin is 0.005, so give `within` whenever 0 is the answer and learners may round.
 - A `flag` stores only the `sha256` of the flag, so the flag itself is not in the repository.
 
 A lesson that breaks a rule is skipped with a message in the server log, and the rest of the course still loads.

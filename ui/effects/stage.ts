@@ -5,13 +5,15 @@
 // - The Sessions tile has its own rain, which gets denser, faster and warmer as sessions are completed.
 // - On the Roadmap the background gets busier with each phase scrolled past.
 // - When a session has just been completed, it pours for two seconds.
-// - Now and then a hidden find turns up. It glints in the background for a few seconds, and a button for it waits by
-//   the rank badge until it is picked up (components/rank.ts), so it can be taken with the keyboard, a screen reader or
-//   with motion reduced too. Clicking the glint in the background takes the same find.
-// - Behind a finished lesson everything flashes in random colors, for as long as the lesson is open.
+// - Now and then a hidden find turns up. It glints in the background for a few seconds; a click on it takes it.
+//   Learners who asked for it, or have motion reduced, also get a button by the rank badge that waits until the find is
+//   picked up (components/accessibility.ts, rank.ts), for the keyboard and for screen readers.
+// - Behind a finished lesson everything flashes in random colors while the page is at its top. Scrolling down means
+//   the learner came back to read, so it fades out; back at the top it returns. No ripples there: they are too much.
 //
 // Everything is drawn on <canvas>, so the strict Content-Security-Policy (no inline styles) is untouched.
 // With motion reduced (by the system or in Settings, components/motion.ts) the background stands still.
+import { findButtons, onFindButtons } from "../components/accessibility.js";
 import { motionOK, onMotionChange } from "../components/motion.js";
 import { RING_SPEED, RING_WAKE, rnd, sizeCanvas, type Moment, type Ripple, type Scene } from "./scene.js";
 
@@ -37,6 +39,7 @@ let waiting = false; // a find has turned up and nobody has taken it yet
 let onFound: (() => void) | null = null;
 let onWaiting: (() => void) | null = null;
 let celebrate = false;
+let finished = false, away = false, awayTimer = 0; // a finished lesson is open; its background is scrolled out of sight
 let pointer: { x: number; y: number } | null = null;
 
 const moment = (now: number, dt: number): Moment => ({
@@ -78,7 +81,7 @@ function drawFind(ctx: CanvasRenderingContext2D, m: Moment) {
   // Letter by letter on the scene's own grid, or as one piece of text where the scene has no grid.
   if (scene.find.cellW) for (let i = 0; i < f.text.length; i++) ctx.fillText(f.text[i], f.x + i * scene.find.cellW, f.y);
   else ctx.fillText(f.text, f.x, f.y);
-  if (left <= 0) find = null; // the glint is gone; the find still waits by the rank badge
+  if (left <= 0) find = null; // the glint is gone; with a button, the find still waits by the rank badge
 }
 
 // level 0 is a slow blue drizzle, level 1 a fast golden downpour.
@@ -134,7 +137,7 @@ function tick(now: number) {
 }
 
 function start() {
-  if (running || !motionOK() || document.hidden) return;
+  if (running || away || !motionOK() || document.hidden) return;
   running = true;
   last = performance.now();
   frame = requestAnimationFrame(tick);
@@ -164,8 +167,8 @@ function placeFind(now: number) {
 }
 
 // ---- Finds ---------------------------------------------------------------------------------------------------------
-// One at a time, on a timer that runs with motion on or off. When one is due it waits until it is taken; the next one
-// is due a minute or two after that. Nothing turns up while the learner is writing, or behind a lesson: it would pull
+// One at a time, on a timer that runs with motion on or off. With a button it waits until it is taken;
+// without one it is gone when its glint fades. The next one is due a minute or two after that. Nothing turns up while the learner is writing, or behind a lesson: it would pull
 // the eye away from an answer.
 const FIND_EVERY = () => 50_000 + rnd(70_000);
 function planFind(after: number) {
@@ -175,10 +178,22 @@ function planFind(after: number) {
 function findDue() {
   if (!bg || waiting) return;
   if (!onFound || celebrate || document.hidden || document.activeElement?.matches("textarea, input, select")) { planFind(5000); return; }
-  waiting = true;
   if (running) placeFind(performance.now());
+  if (!find && !findButtons()) { planFind(5000); return; } // nowhere to show it: try again shortly
+  waiting = true;
+  clearTimeout(findTimer);
+  findTimer = setTimeout(missed, FIND_MS);
   onWaiting?.();
 }
+// Nobody took the find while it glinted. Without a button there is no other way to reach it, so it makes room for the next.
+function missed() {
+  if (!waiting || findButtons()) return;
+  waiting = false;
+  find = null;
+  planFind(FIND_EVERY());
+  onWaiting?.();
+}
+onFindButtons(() => { if (!find) missed(); onWaiting?.(); });
 /** Is a find waiting to be taken? */
 export const findWaiting = () => waiting;
 /** Called whenever a find turns up or is taken, to show or hide its button. */
@@ -195,6 +210,7 @@ export function takeFind(): boolean {
 /** Puts a find back after it could not be saved, so it is not lost. */
 export function returnFind() {
   if (waiting) return;
+  if (!findButtons()) { planFind(5000); return; } // its glint is gone, so a new one comes soon instead
   clearTimeout(findTimer);
   waiting = true;
   onWaiting?.();
@@ -209,6 +225,7 @@ function onClick(ev: MouseEvent) {
     onFound?.();
     return;
   }
+  if (finished) return;
   // Only the bare page ripples. Cards, tiles, the menu and every control keep their clicks to themselves.
   if ((ev.target as HTMLElement).closest(".card, .tile, nav, a, button, input, textarea, select, label, summary, .sheet")) return;
   hueSeed = (hueSeed + 47) % 360;
@@ -227,6 +244,7 @@ const onScheme = () => { if (bg) build(); };
 const onReduced = () => {
   if (!bg) return;
   if (!motionOK()) { pause(); ripples = []; find = null; scene.still(); build(); } else start();
+  onWaiting?.(); // without motion a waiting find needs its button
 };
 onMotionChange(onReduced);
 const wake = () => { if (bg) start(); };
@@ -252,11 +270,32 @@ export function fxPageRain(level: number | null) {
   start();
 }
 
+const AT_TOP = 8; // pixels: a nudge of the page is not scrolling yet
+const onScroll = () => { if (finished) setAway(scrollY > AT_TOP); };
+function setAway(next: boolean) {
+  if (!bg || away === next) return;
+  away = next;
+  clearTimeout(awayTimer);
+  bg.classList.toggle("away", away);
+  // Nothing is drawn while it cannot be seen. The wait matches the CSS transition.
+  if (away) awayTimer = setTimeout(pause, 400); else start();
+}
+
+/** The open page is a finished lesson or bonus lab. Call after fxToday, which forgets it. show: in view even when scrolled down, for
+    the moment the lesson is completed; the next scroll then decides. */
+export function fxFinished(show: boolean) {
+  finished = true;
+  ripples = [];
+  if (!show) onScroll();
+}
+
 /** Turn the effects on. Safe to call on every render. party: the flashing background of a finished lesson. */
 export function fxToday(view: HTMLElement, done: number, total: number, pageHue = 150, found: (() => void) | null = null, party = false) {
   hue = pageHue;
   onFound = found;
   celebrate = party;
+  finished = false;
+  setAway(false);
   clearTimeout(fadeTimer);
   bg?.classList.remove("fading");
   if (party) find = null;
@@ -267,6 +306,7 @@ export function fxToday(view: HTMLElement, done: number, total: number, pageHue 
     document.body.prepend(bg);
     document.addEventListener("click", onClick);
     window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     // Some browsers open a tab as hidden and never announce that it became visible; the first movement starts things.
     window.addEventListener("focus", wake);
@@ -306,6 +346,7 @@ export function fxStop() {
   pause();
   document.removeEventListener("click", onClick);
   window.removeEventListener("resize", onResize);
+  window.removeEventListener("scroll", onScroll);
   document.removeEventListener("visibilitychange", onVisibility);
   window.removeEventListener("focus", wake);
   document.removeEventListener("pointermove", wake);
@@ -313,6 +354,9 @@ export function fxStop() {
   darkScheme.removeEventListener("change", onScheme);
   clearTimeout(resizeTimer);
   clearTimeout(findTimer);
+  clearTimeout(awayTimer);
+  finished = away = false;
+  if (!findButtons()) waiting = false; // its glint goes with the background
   bg.remove();
   bg = null; tile = null; pageLevel = null; ripples = []; find = null; celebrate = false; pointer = null; scene.still();
 }
@@ -326,7 +370,7 @@ export function fxBurst() {
 
 /** A colored ripple from a point on the page. */
 export function fxRipple(x: number, y: number, hue: number) {
-  if (!bg || !motionOK()) return;
+  if (!bg || finished || !motionOK()) return;
   ripples.push({ x, y, start: performance.now(), hue });
   start();
 }

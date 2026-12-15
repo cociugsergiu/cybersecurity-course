@@ -13,7 +13,6 @@ import { exerciseSlot, inline, markdown } from "../components/markdown.js";
 import { scramble, typeOut } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
 import { labsUnlocked, perLab } from "../components/rank.js";
-import { fxRipple } from "../effects/stage.js";
 import { bonusBackground } from "../effects/page-background.js";
 
 export function viewBonus(): string {
@@ -104,6 +103,4 @@ export async function checkBonusFinished() {
   const state = view.querySelector<HTMLElement>("[data-lab-state]");
   if (state) state.outerHTML = pill("done", "Lab complete");
   bonusBackground(current.session, true, true);
-  const at = box.getBoundingClientRect();
-  fxRipple(at.left + at.width / 2, at.top + at.height / 2, 45);
 }

@@ -1,6 +1,7 @@
 // Settings: which AI does the writing and judging, what it has used so far, and the monthly spending limit.
 import { state } from "../app/state.js";
 import { desc, esc, pill } from "../components/html.js";
+import { accessibilityCard } from "../components/accessibility.js";
 import { hexMotionCard } from "../components/hex-motion.js";
 import { motionCard } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
@@ -23,10 +24,11 @@ export function viewSettings(): string {
     </fieldset>
     <label class="check"><input type="checkbox" name="claudeCommand" ${settings.claudeCommand ? "checked" : ""}> <span>Allow this app to use the claude command</span></label>
     <label class="check"><input type="checkbox" name="economy" ${settings.economy ? "checked" : ""}> <span>Save on light work: questions, research, grading and chat use ${esc(fastModel)}, a faster and cheaper model. Plans, reviews and lessons always use the model below.</span></label>
-    <label class="check"><input type="checkbox" name="prepareAhead" ${settings.prepareAhead ? "checked" : ""}> <span>Write the next lesson in advance, while you study, so it is ready when you are. One lesson ahead at most.</span></label>
+    <label class="check"><input type="checkbox" name="prepareAhead" ${settings.prepareAhead ? "checked" : ""}> <span>Write the next lesson in advance, while you study, so it is ready when you are. One lesson ahead at most, and it uses AI credit before you ask. Off unless you switch it on.</span></label>
     <label class="field">Model<select name="model" class="auto"><option value="">Standard</option>${models.map((m: string) => `<option ${m === settings.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <div class="row"><button type="submit">Save</button><span class="error" role="alert"></span></div></form>
   ${budgetCard()}
+  ${accessibilityCard()}
   ${motionCard()}
   ${state.app.features?.chat === false ? "" : hexMotionCard()}
   ${historyCard()}

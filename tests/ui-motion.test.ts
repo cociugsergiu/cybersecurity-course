@@ -80,3 +80,25 @@ test("progress messages go to a status line, never to a red alert box", async ()
   }
   assert.match(await readFile(path.join(ui, "views", "courses.ts"), "utf8"), /role="status" data-transfer-busy/);
 });
+
+test("a finished lesson's background has no ripples and shows only at the top of the page", async () => {
+  const stage = await readFile(path.join(ui, "effects", "stage.ts"), "utf8");
+  assert.match(stage, /if \(finished\) return;\n  \/\/ Only the bare page ripples/); // clicks
+  assert.match(stage, /if \(!bg \|\| finished \|\| !motionOK\(\)\) return;\n  ripples\.push/); // fxRipple
+  assert.match(stage, /if \(finished\) setAway\(scrollY > AT_TOP\)/);
+  assert.match(stage, /if \(running \|\| away \|\|/); // moving the pointer does not start it again while it is hidden
+  const bg = await readFile(path.join(ui, "effects", "page-background.ts"), "utf8");
+  assert.equal(bg.match(/fxFinished\(/g)?.length, 2); // finished lessons and finished bonus labs
+  assert.match(await readFile(path.join(ui, "styles", "background.css"), "utf8"), /#fx\.away\{opacity:0/);
+});
+
+test("the button for finds is opt-in, and without it a missed find makes room for the next", async () => {
+  const a11y = await readFile(path.join(ui, "components", "accessibility.ts"), "utf8");
+  assert.match(a11y, /stored\("find-button", false, true\)/); // off until asked for
+  assert.match(a11y, /wanted \|\| !motionOK\(\)/); // but never missing when there is no glint to click
+  assert.match(a11y, /box\.showModal\(\)/); // a real modal: focus stays inside, Escape closes it
+  assert.match(await readFile(path.join(ui, "main.ts"), "utf8"), /askOnFirstLaunch\(\)/);
+  assert.match(await readFile(path.join(ui, "views", "settings.ts"), "utf8"), /accessibilityCard\(\)/);
+  assert.match(await readFile(path.join(ui, "components", "rank.ts"), "utf8"), /findWaiting\(\) && findButtons\(\)/);
+  assert.match(await readFile(path.join(ui, "effects", "stage.ts"), "utf8"), /findTimer = setTimeout\(missed, FIND_MS\)/);
+});

@@ -97,15 +97,15 @@ test("a shared course cannot mark its own sessions as written by the app", async
   await refused(c, /must not say where its lesson is kept/);
 });
 
-test("a pattern that repeats a repeating group is refused, and a slow pattern cannot hang a check", async () => {
+test("a pattern outside the supported subset is refused, and a pattern that hangs a backtracking engine cannot slow a check", async () => {
   const lesson = (pattern: string) => writeFile(path.join(root, "p.md"), "# L\n\n```exercise\n" + JSON.stringify({ id: "o-2", type: "output", prompt: "?", expect: [{ pattern, message: "m" }] }) + "\n```\n");
-  for (const bad of ["^(\\w+\\s?)*$", "(x+)+", "(a(b*))*", "((ab)*c)+"]) { await lesson(bad); await assert.rejects(loadLesson(root, "p.md"), /pattern/, bad); }
-  for (const good of ["(^|\\n)[0-9a-f]{7,40} \\S", "[ ,]0(\\.0)?% packet loss", "\\(push\\)+", "(?:open|closed)+"]) { await lesson(good); assert.equal((await loadLesson(root, "p.md")).exercises.length, 1, good); }
+  for (const bad of ["(?=x)", "(a)\\1", "(?<n>a)", "(?<!a)b", "(x{1000}){1000}"]) { await lesson(bad); await assert.rejects(loadLesson(root, "p.md"), /pattern/, bad); }
+  for (const good of ["(^|\\n)[0-9a-f]{7,40} \\S", "[ ,]0(\\.0)?% packet loss", "\\(push\\)+", "(?:open|closed)+", "^(\\w+\\s?)*$", "(x+)+"]) { await lesson(good); assert.equal((await loadLesson(root, "p.md")).exercises.length, 1, good); }
   const sentence = "This is a perfectly ordinary answer, as you see it!";
   for (const pattern of ["^(\\w+\\s?)*$", "^(a|aa)*$", "^(\\w|\\w\\w)*$"]) {
     const t = Date.now();
-    assert.equal(check({ id: "o-2", type: "output", expect: [{ pattern, message: "m" }] } as any, pattern.includes("a|") ? "a".repeat(45) + "!" : sentence).verdict, "incorrect");
-    assert.ok(Date.now() - t < 2000, `${pattern} took ${Date.now() - t} ms`);
+    assert.equal(check({ id: "o-2", type: "output", expect: [{ pattern, message: "m" }] } as any, pattern.includes("a|") ? "a".repeat(5000) + "!" : sentence.repeat(100)).verdict, "incorrect");
+    assert.ok(Date.now() - t < 50, `${pattern} took ${Date.now() - t} ms`);
   }
   assert.equal(check({ id: "o-2", type: "output", expect: [{ pattern: "packet loss", message: "m" }] } as any, "0% packet loss").verdict, "correct");
 });

@@ -14,7 +14,13 @@ import { locked, readJson, saveJson } from "./files.ts";
  *  counted request, so it never flips to no limit later. */
 export const DEFAULT_BUDGET = 20;
 
-export type Settings = AiSettings & { activeCourse: string; prepareAhead: boolean; monthlyBudget: number; budgetAllowedUntil: string };
+/** Writing the next lesson ahead spends AI credit the learner did not ask for in that moment, so it is off until they
+ *  switch it on. Only a choice made through Settings counts, marked by prepareAheadChosen. Before this default every
+ *  save of settings.json (opening or creating a course included) wrote the old implicit true, so a saved true without
+ *  the mark is not a choice and reads as off; the learner switches it on again once, in Settings. */
+export const DEFAULT_PREPARE_AHEAD = false;
+
+export type Settings = AiSettings & { activeCourse: string; prepareAhead: boolean; prepareAheadChosen?: boolean; monthlyBudget: number; budgetAllowedUntil: string };
 
 /** The month a cost is counted in, by this computer's calendar. */
 export const monthOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -24,7 +30,8 @@ export function settingsStore(dataDir: string, defaults: { claudeCommand: boolea
   const read = async (): Promise<Settings> => {
     const saved = await readJson(file);
     const budget = saved?.monthlyBudget === undefined && (await readJson(usageFile)) ? 0 : DEFAULT_BUDGET;
-    return { engine: "auto", model: "", activeCourse: "", claudeCommand: defaults.claudeCommand, economy: true, prepareAhead: true, monthlyBudget: budget, budgetAllowedUntil: "", ...saved };
+    return { engine: "auto", model: "", activeCourse: "", claudeCommand: defaults.claudeCommand, economy: true, monthlyBudget: budget, budgetAllowedUntil: "", ...saved,
+      prepareAhead: saved?.prepareAheadChosen === true && typeof saved.prepareAhead === "boolean" ? saved.prepareAhead : DEFAULT_PREPARE_AHEAD }; // only a chosen true turns it on
   };
   return {
     read,
@@ -46,6 +53,7 @@ export function settingsStore(dataDir: string, defaults: { claudeCommand: boolea
       for (const flag of ["economy", "prepareAhead"] as const) if (body[flag] !== undefined) {
         if (typeof body[flag] !== "boolean") throw new AppError(400, `${flag} must be true or false`);
         next[flag] = body[flag];
+        if (flag === "prepareAhead") next.prepareAheadChosen = true; // only the Settings route passes it: the learner chose
       }
       if (body.monthlyBudget !== undefined) {
         const n = Number(body.monthlyBudget);

@@ -1,16 +1,19 @@
 // Which background a page gets, and when. How it looks is the business of the other files in this folder.
 //
 // A finished lesson keeps the background, with everything in it flashing in random colors. It stays for as long as
-// the session is logged as done; an unfinished lesson has no background at all, so nothing distracts from reading.
+// the session is logged as done, but only shows at the top of the page (stage.ts). An unfinished lesson has no
+// background at all, so nothing distracts from reading.
 import { call } from "../app/api.js";
 import { stored, store } from "../app/browser-store.js";
+import { find } from "../app/labels.js";
 import { lesson } from "../app/open-lesson.js";
 import { currentCategory, doneCount, isDone, slots } from "../app/state.js";
 import { hueOf } from "../app/theme.js";
 import { view } from "../app/view.js";
 import { pill } from "../components/html.js";
+import { findButtons } from "../components/accessibility.js";
 import { findButton, rankLine } from "../components/rank.js";
-import { findWaiting, fxBurst, fxFadeOut, fxStop, fxToday, onFindChange, returnFind, takeFind } from "./stage.js";
+import { findWaiting, fxBurst, fxFadeOut, fxFinished, fxStop, fxToday, onFindChange, returnFind, takeFind } from "./stage.js";
 
 // Lessons opened in this browser. Until the first one, a new learner gets the flashing background on every page;
 // each lesson opened for the first time gets it for three seconds, then it fades and leaves the page to the reading.
@@ -36,7 +39,9 @@ export function lessonBackground(id: string, justFinished = false) {
     return;
   }
   fxToday(view, doneCount(), slots.length, hueOf(slot.phase.cat), null, true);
-  if (justFinished && partyFor !== id) {
+  const completed = justFinished && partyFor !== id;
+  fxFinished(completed);
+  if (completed) {
     fxBurst();
     const badge = view.querySelector<HTMLElement>("[data-lesson-state]");
     if (badge) { badge.outerHTML = pill("done", "Lesson complete"); }
@@ -44,14 +49,14 @@ export function lessonBackground(id: string, justFinished = false) {
   partyFor = id;
 }
 // A bonus lab is read like a lesson: no finds, and the background fades out after three seconds (flashing on the
-// first visit, plain grey after that); once every exercise is finished, the flashing background stays for good.
+// first visit, plain grey after that); once every exercise is finished, it gets a finished lesson's background.
 export const leaveLesson = () => { partyFor = ""; };
 
 export function bonusBackground(id: string, complete: boolean, justFinished = false) {
   const first = markOpened(id);
   const hue = hueOf(currentCategory());
   fxToday(view, doneCount(), slots.length, hue, null, complete || first);
-  if (complete) { if (justFinished) fxBurst(); }
+  if (complete) { fxFinished(justFinished); if (justFinished) fxBurst(); }
   else fxFadeOut(3000); // the flashing welcome on a first visit, the plain grey background after that
 }
 
@@ -72,7 +77,7 @@ async function collect() {
   if (!takeFind()) return;
   const hadFocus = Boolean(document.activeElement?.closest("[data-find-slot]"));
   const { error } = await call("flagFound", {});
-  if (error) { returnFind(); say(`Could not keep it, so its button waits by the rank badge. ${error}`); return; }
+  if (error) { returnFind(); say(`Could not keep it. ${findButtons() ? "Its button waits by the rank badge." : "Another one will turn up soon."} ${error}`); return; }
   const rank = view.querySelector<HTMLElement>(".rank");
   if (!rank) return;
   const hadLab = Boolean(rank.querySelector(".bonusbtn"));
@@ -92,6 +97,6 @@ function say(text: string) { status.textContent = ""; setTimeout(() => { status.
 // The button for a waiting find comes and goes with it, wherever the rank line is on screen.
 onFindChange(() => {
   view.querySelectorAll<HTMLElement>("[data-find-slot]").forEach((slot) => { if (!slot.contains(document.activeElement)) slot.innerHTML = findButton(); });
-  if (findWaiting() && view.querySelector("[data-find-slot]")) say("Something glints by the rank badge. Its button waits there until you pick it up.");
+  if (findWaiting() && findButtons() && view.querySelector("[data-find-slot]")) say(`A hidden ${find()} turned up. Its button waits by the rank badge until you collect it.`);
 });
 document.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest?.("[data-take-find]")) collect(); });
