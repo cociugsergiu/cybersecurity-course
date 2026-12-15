@@ -125,7 +125,8 @@
 @keyframes hx-puff{0%,30%{opacity:0;transform:translateX(22px) scale(.2)}48%{opacity:1;transform:none}75%{opacity:.9;transform:translate(-8px,-6px) scale(1.06)}100%{opacity:0;transform:translate(-18px,-16px) scale(1.2)}}
 }
 
-/* Switched off in Settings (components/hex-motion.ts): everything stands still. */
+/* Switched off in Settings, motion reduced, or resting a few seconds after the last input (components/hex-motion.ts):
+   everything stands still. */
 html[data-hex-still] .hex *{animation:none;transition:none}
 html[data-hex-still] .hx-z:first-child{opacity:1}
 

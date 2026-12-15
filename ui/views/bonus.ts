@@ -8,7 +8,7 @@ import { style } from "../app/theme.js";
 import { view } from "../app/view.js";
 import { desc, esc, pill } from "../components/html.js";
 import { icon } from "../components/icons.js";
-import { inline, markdown } from "../components/markdown.js";
+import { exerciseSlot, inline, markdown } from "../components/markdown.js";
 import { scramble, typeOut } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
 import { labsUnlocked, perLab } from "../components/rank.js";
@@ -30,7 +30,7 @@ export function viewBonus(): string {
       <p>It is written for you from your finished lessons and open knowledge gaps: a few quick exercises with a twist, and a true story from the history of ${esc(state.course.subject)} as the prize.</p>
       ${b.missing ? `<p class="muted">The tracker server needs a restart before it can build labs: press Ctrl+C where it runs, then <code>npm start</code>.</p>`
         : b.generating ? `<p class="muted">It is being built right now. Come back in a minute.</p>`
-        : aiReady() ? `<div class="row"><button type="button" data-bonus-make>Build my lab</button><span class="error" role="alert"></span></div><p class="gen mono" aria-live="polite"></p>`
+        : aiReady() ? `<div class="row"><button type="button" data-bonus-make>Build my lab</button><span class="error" role="alert"></span></div>${busyLine("p", "gen mono")}`
         : `<p class="muted">${aiHelp()}${chatMentor() ? ` Or ask your mentor in chat: “write bonus lab ${n}”.` : ""}</p>`}</div>`;
   } else {
     next = `<div class="card"><h2>Next lab at ${n * perLab()} ${esc(finds())}</h2><p class="muted">You have ${flags}. They appear now and then in the page background; click one before it fades.</p>
@@ -40,18 +40,28 @@ export function viewBonus(): string {
     <div class="stack">${next}${labs}</div>`;
 }
 
+/** A busy line ("> Drawing the map…"). Screen readers hear only the plain status copy, once per step; the copy on screen,
+ *  with its "> " sign and rolling letters, is hidden from them. */
+export const busyLine = (tag: string, cls: string) =>
+  `<${tag} class="${cls}"><span class="sr" role="status" data-busy-say></span><span aria-hidden="true" data-busy-show></span></${tag}>`;
+export function showBusy(el: HTMLElement, text: string) {
+  const say = el.querySelector<HTMLElement>("[data-busy-say]"), show = el.querySelector<HTMLElement>("[data-busy-show]");
+  if (say) say.textContent = text;
+  if (show) { show.textContent = text; if (text) scramble(show); }
+}
+
 export async function buildBonus(button: HTMLButtonElement) {
   const card = button.closest(".card")!, status = card.querySelector<HTMLElement>(".gen")!, errorBox = card.querySelector<HTMLElement>(".error")!;
   button.disabled = true;
   errorBox.textContent = "";
   const steps = buildSteps();
   let step = 0;
-  const show = () => { status.textContent = `> ${steps[step++ % steps.length]}…`; scramble(status); };
+  const show = () => showBusy(status, `${steps[step++ % steps.length]}…`);
   show();
   const timer = setInterval(show, 4000);
   const { data, error } = await call("bonusCreate", {});
   clearInterval(timer);
-  if (error) { errorBox.textContent = error; status.textContent = ""; button.disabled = false; return; }
+  if (error) { errorBox.textContent = error; showBusy(status, ""); button.disabled = false; return; }
   location.hash = "#bonus/" + data.id;
 }
 
@@ -67,7 +77,7 @@ export async function viewBonusLab(id: string): Promise<Screen> {
   const sub = `<p class="row"><span class="muted">Bonus lab ${esc(data.n)} · about ${esc(data.minutes)} minutes</span>${data.complete ? pill("done", "Lab complete") : `<span data-lab-state></span>`}</p>`;
   const html = `${pageHead([["bonus", "#bonus"], [`lab-${data.n}`]], data.title, sub)}<article class="sheet bonuslab">
     <p class="label">Mission briefing</p>
-    <div class="prose">${markdown(data.story)}${data.exercises.map((e: any) => `<div class="ex card" id="ex-${esc(e.id)}" tabindex="-1" aria-live="polite"></div>`).join("")}</div>
+    <div class="prose">${markdown(data.story)}${data.exercises.map((e: any) => exerciseSlot(e.id)).join("")}</div>
     <div data-funfact>${funFact(data)}</div></article>`;
   return { html, mounted: () => { openLesson(data); bonusBackground(id, Boolean(data.complete)); } };
 }

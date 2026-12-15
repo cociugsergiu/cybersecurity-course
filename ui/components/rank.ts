@@ -4,7 +4,7 @@ import { phaseDone, state } from "../app/state.js";
 import { style, type RankInfo } from "../app/theme.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
-import { motionOK } from "./motion.js";
+import { findWaiting } from "../effects/stage.js";
 
 // The rank rises each time a whole phase is behind you. The style draws the badge (app/theme.ts); this is the plain one.
 export function rankLine(): string {
@@ -22,7 +22,7 @@ export function rankLine(): string {
   const flags = Number(state.progress.flagsFound) || 0;
   return `<p class="rank">${drawn.badge}
     <span class="muted" data-ticker="rank-next">${drawn.next}</span>
-    ${motionOK() || flags ? flagsLine(flags) : ""}</p>`;
+    ${flagsLine(flags)}</p>`;
 }
 
 // Every perLab() finds unlock a short bonus lab, built from past lessons and open gaps.
@@ -36,9 +36,44 @@ function flagsLine(flags: number): string {
   return `<span class="flaggroup"><span class="muted flags has-ctip" tabindex="0" aria-describedby="flags-tip">${esc(capital(finds()))} found: <b data-flags>${flags}</b>
     <span class="ctip" role="tooltip" id="flags-tip">
       <span class="ctip-head">${esc(style.tip(finds()))}</span>
-      <span>Now and then ${style.findLooks} surfaces in the page background. Click it before it fades to keep it.</span>
+      <span>Now and then ${style.findLooks} surfaces in the page background, and a button to pick it up appears here. Click either one to keep it; the button waits until you do.</span>
       <span>Every ${perLab()} ${esc(finds())} unlock a <b>bonus lab</b>: a quick mission built from your past lessons and open gaps, with a twist. Finish it to ${style.open} a true story from the history of ${esc(state.course.subject)}.</span>
       <span class="ctip-bar" aria-label="${into} of ${perLab()} ${esc(finds())} toward the next lab">[${"█".repeat(filled)}${"░".repeat(12 - filled)}] ${into}/${perLab()}</span>
     </span></span>
+    <span class="findslot" data-find-slot>${findButton()}</span>
     ${bonusWaiting() ? `<a class="bonusbtn" href="#bonus">${icon(style.icon)}<span>Bonus lab ready</span></a>` : ""}</span>`;
 }
+
+/** The button for a find that has turned up (effects/stage.ts): the way to take it without chasing the glint. */
+export const findButton = () => findWaiting()
+  ? `<button type="button" class="quiet findbtn" data-take-find>${icon(style.icon)}<span>Something glints here: pick it up</span></button>` : "";
+
+// Every tooltip (.ctip) can be put away with Escape, and stays away until the pointer and the focus have both left
+// its element. Hovering the tooltip itself keeps it open (tooltip.css), so it can be read at any zoom. A tooltip counts
+// as open while it is visible, which includes the moment it lingers after the pointer leaves. Escape that puts a
+// tooltip away does nothing else: the menu or the chat behind it stays open (hence the capture on window).
+const TIP_HOSTS = ".has-ctip, nav a, .navtoggle";
+const tipShown = (host: HTMLElement) => {
+  const tip = host.querySelector<HTMLElement>(":scope > .ctip");
+  return Boolean(tip) && getComputedStyle(tip!).visibility === "visible";
+};
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  let dismissed = false;
+  document.querySelectorAll<HTMLElement>(TIP_HOSTS).forEach((host) => {
+    if (host.classList.contains("tip-off") || !tipShown(host)) return;
+    dismissed = true;
+    host.classList.add("tip-off");
+    const back = () => setTimeout(() => {
+      if (host.matches(":hover, :focus-within")) return;
+      host.classList.remove("tip-off");
+      host.removeEventListener("pointerleave", back);
+      host.removeEventListener("focusout", back);
+    });
+    host.addEventListener("pointerleave", back);
+    host.addEventListener("focusout", back);
+    // Already left (the tooltip was only lingering): it comes back the next time it is wanted.
+    back();
+  });
+  if (dismissed) e.stopPropagation();
+}, true);

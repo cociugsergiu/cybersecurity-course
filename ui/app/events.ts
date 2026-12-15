@@ -5,13 +5,14 @@ import { buildBonus } from "../views/bonus.js";
 import { moreHelp, saveWorkDraft, handIn } from "../components/work-form.js";
 import { writerAction } from "../components/session-writer.js";
 import { fieldInput } from "../components/choices.js";
+import { scrollBehavior } from "../components/motion.js";
 import { createSubmit, draftAction, planCost } from "../views/create.js";
 import { exportCourse, importCourse, openCourse, unlockImport } from "../views/courses.js";
 import { call, post } from "./api.js";
 import { debounce, exerciseSubmit, lesson, paintExercise } from "./open-lesson.js";
 import { refresh } from "./refresh.js";
 import { load } from "./state.js";
-import { view } from "./view.js";
+import { findFocus, focusKey, focusTitle, view } from "./view.js";
 
 view.addEventListener("input", (ev) => {
   const t = ev.target as HTMLTextAreaElement;
@@ -49,10 +50,12 @@ view.addEventListener("click", async (ev) => {
     else { await load(); await refresh(); }
   } else if (t.matches("[data-unlock-open]")) {
     (t as HTMLButtonElement).disabled = true;
-    const box = t.closest(".transfer")?.querySelector<HTMLElement>(".error");
-    if (box) box.textContent = "Opening it…";
+    const card = t.closest(".transfer"), box = card?.querySelector<HTMLElement>(".error"), busy = card?.querySelector<HTMLElement>("[data-transfer-busy]");
+    if (box) box.textContent = "";
+    if (busy) busy.textContent = "Opening it…"; // progress goes to the status line; the alert box only ever holds real errors
     const error = await unlockImport();
     (t as HTMLButtonElement).disabled = false;
+    if (busy) busy.textContent = "";
     if (box) box.textContent = error ?? "";
   } else if (t.dataset.export) {
     (t as HTMLButtonElement).disabled = true;
@@ -87,9 +90,11 @@ view.addEventListener("input", (ev) => fieldInput(ev.target as HTMLElement)); //
 view.addEventListener("change", async (ev) => {
   const t = ev.target as HTMLInputElement;
   if (t.matches("[data-import]")) {
-    const box = t.closest(".transfer")?.querySelector<HTMLElement>(".error");
-    if (box) box.textContent = "Bringing it in…";
+    const card = t.closest(".transfer"), box = card?.querySelector<HTMLElement>(".error"), busy = card?.querySelector<HTMLElement>("[data-transfer-busy]");
+    if (box) box.textContent = "";
+    if (busy) busy.textContent = "Bringing it in…";
     const error = await importCourse(t);
+    if (busy) busy.textContent = "";
     if (box) box.textContent = error ?? "";
     t.value = "";
     return;
@@ -146,7 +151,7 @@ view.addEventListener("submit", async (ev) => {
   }
   if (button) button.disabled = false;
   if (err) errorBox.textContent = err;
-  else { await refresh(); view.focus(); }
+  else { form.reset(); await refresh(); focusTitle(true); } // saved: the redraw must not bring the sent text back as unsaved; focus starts again at the title
 });
 
 view.addEventListener("click", async (ev) => {
@@ -154,13 +159,19 @@ view.addEventListener("click", async (ev) => {
   if (!t) return;
   if (t.dataset.jump) {
     ev.preventDefault();
-    document.getElementById(t.dataset.jump)?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById(t.dataset.jump)?.scrollIntoView({ behavior: scrollBehavior() });
     return;
   }
   if ((t as HTMLButtonElement).disabled) return;
   if (t.dataset.reopen && !confirm("Remove this session from your log? Its notes and quiz score are deleted. Your exercise answers stay.")) return;
+  const had = focusKey(); // taken before the button is disabled, which can drop focus
   (t as HTMLButtonElement).disabled = true;
   if (t.dataset.gapToggle) await post("gapResolve", { id: t.dataset.gapToggle, resolved: t.dataset.resolved === "1" });
   if (t.dataset.reopen) await post("reopen", { session: t.dataset.reopen });
   await refresh();
+  // Focus goes back to the same button (it now says the opposite), or to the title when that button is gone.
+  if (had && (!document.activeElement || document.activeElement === document.body)) {
+    const copy = findFocus(had);
+    if (copy) copy.focus(); else focusTitle(true);
+  }
 });

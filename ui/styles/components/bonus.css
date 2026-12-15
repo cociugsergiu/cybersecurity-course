@@ -4,6 +4,10 @@
 .bonusbtn .gi{width:15px;height:15px;stroke:var(--prize-ink)}
 .bonusbtn:hover{filter:brightness(1.08)}
 .bonusbtn.fresh{animation:beacon 1.4s ease-in-out infinite,pop .7s}
+/* A find waiting by the rank badge (components/rank.ts): it stays until it is picked up. */
+.findslot:empty{display:none}
+.findbtn{display:inline-flex;align-items:center;gap:6px;padding:3px 12px 3px 8px;border-radius:var(--r-pill);font-size:13px;border-color:var(--prize-line)}
+.findbtn .gi{width:15px;height:15px;stroke:currentColor}
 @keyframes beacon{0%,100%{box-shadow:0 0 0 0 rgb(var(--prize-glow) / .65);filter:brightness(1)}50%{box-shadow:0 0 0 7px rgb(var(--prize-glow) / 0),0 0 18px rgb(var(--prize-glow-2) / .7);filter:brightness(1.18)}}
 
 /* ---------- bonus labs ---------- */

@@ -2,6 +2,8 @@
 .warmcard .go{font-weight:600;color:var(--accent)}
 .warmstate{flex-direction:row;justify-content:space-between;align-items:center}
 .warmup .ex{margin:0}
+/* A busy line ("> Drawing the map…"): the prompt sign goes on the copy that is hidden from screen readers. */
+.gen [data-busy-show]:not(:empty)::before{content:"> "}
 
 /* Skill map: five steps from shaky (warn) to solid (ok), mixed in the course's own colors. */
 .skilllegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px}

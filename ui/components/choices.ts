@@ -1,6 +1,7 @@
 // Form fields that guide: cards to pick from, and text fields that say how much they take. Both show what is missing
 // right where it is missing, and stop showing it as soon as it is fixed.
 import { esc } from "./html.js";
+import { scrollBehavior } from "./motion.js";
 
 export type Choice = { value: string; title: string; note?: string };
 const optionalMark = (optional?: boolean) => (optional ? ` <span class="muted">(optional)</span>` : "");
@@ -70,6 +71,6 @@ export function checkForm(form: HTMLFormElement): string | null {
   if (!bad.length) return null;
   const first = bad.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
   first.querySelector<HTMLElement>("input,textarea")!.focus({ preventScroll: true });
-  first.scrollIntoView({ block: "center", behavior: "smooth" });
+  first.scrollIntoView({ block: "center", behavior: scrollBehavior() });
   return bad.length === 1 ? "One answer is still missing" : `${bad.length} answers are still missing`;
 }

@@ -24,6 +24,13 @@ function tableCells(row: string): string[] {
   return cells;
 }
 
+/** The place an exercise is painted into. The card is named by the exercise title, and only its small status line is
+ *  live: a repaint replaces the body, never the status line, so a screen reader hears the result and not the whole card. */
+export function exerciseSlot(id: string): string {
+  const i = esc(id);
+  return `<div class="ex card" id="ex-${i}" data-ex="${i}" tabindex="-1" role="group" aria-labelledby="ex-${i}-title"><div class="exbody" data-ex-body></div><p class="sr" role="status" data-ex-say></p></div>`;
+}
+
 const LIST_ITEM = /^\s*([-*]|\d+\.) /;
 
 export function markdown(src: string): string {
@@ -34,7 +41,7 @@ export function markdown(src: string): string {
     const line = lines[i];
     const marker = /^@@exercise:([a-z0-9-]+)@@$/.exec(line);
     if (marker) {
-      out.push(`<div class="ex card" id="ex-${marker[1]}" data-ex="${marker[1]}" tabindex="-1" aria-live="polite"></div>`);
+      out.push(exerciseSlot(marker[1]));
       i++;
     } else if (line.startsWith("```")) {
       const code: string[] = [];

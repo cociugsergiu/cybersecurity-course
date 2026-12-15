@@ -65,6 +65,7 @@ a.tile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .circuits circle.via{fill:none;stroke:var(--matrix);stroke-width:1}
 .circuits.on circle{opacity:.95}
 @media (prefers-reduced-motion: reduce){.circuits{display:none}}
+[data-motion=reduced] .circuits{display:none}
 /* Knowledge gaps: a calm list. The topic, then what is unclear in readable text, then one quiet line of details. */
 h2 .count{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--muted);margin-left:6px}
 .gaplist{list-style:none;margin:0;padding:0}

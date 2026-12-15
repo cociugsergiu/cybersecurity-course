@@ -6,7 +6,7 @@
 // works at his laptop during exercises, is frustrated by a missed answer (hex-scene.ts), and goes after the cursor when
 // it comes near (hex-grab.ts). In the chat, his state says what he is doing.
 import { afterCursor, armMarkup, grab, hasCursor } from "./hex-grab.js";
-import { hexStill } from "./hex-motion.js";
+import { hexResting, hexStill } from "./hex-motion.js";
 import { greeting, missed, scene, watchScene } from "./hex-scene.js";
 
 export type HexState = "idle" | "thinking" | "listening" | "speaking" | "error";
@@ -145,11 +145,14 @@ export function hexState(root: ParentNode, state: HexState) {
 
 // ---- Playing ------------------------------------------------------------------------------------------------------
 // One clock for every Hex on the page, ten times a second. A Hex is picked up when it appears and forgotten when it is
-// removed. Those that cannot be seen wait; when he should stay still (hex-motion.ts) each state shows its first pose and face.
+// removed. Those that cannot be seen wait; when he should stay still (hex-motion.ts) each state shows its first pose and face,
+// and when he is resting (nobody did anything for a few seconds) he keeps the pose he is in, with its first face.
 interface Playing { act: string; step: number; left: number; pose: Pose; face: number; faceLeft: number; faces: Faces | null; shown: string; scramble: number; greeted: number }
 const playing = new WeakMap<HTMLElement, Playing>();
 const NOISE = "#%*+=01x";
 const noise = () => NOISE[Math.floor(Math.random() * NOISE.length)];
+/** Nothing moves: no crouch, no flying characters, no changing faces. */
+const still = () => hexStill() || hexResting();
 
 function setFace(h: HTMLElement, p: Playing, face: string) {
   if (p.shown === face) return;
@@ -163,8 +166,8 @@ function changePose(h: HTMLElement, p: Playing, pose: Pose) {
   const stage = h.querySelector<SVGGElement>(".hx-stage");
   p.pose = pose; p.face = 0; p.shown = "";
   if (!stage) return;
-  const put = () => { stage.innerHTML = `<g class="hx hx-${p.pose}">${PUPPETS[p.pose]()}</g>${hexStill() ? "" : BURST}`; p.shown = ""; };
-  if (hexStill()) { stage.getAnimations().forEach((a) => a.cancel()); put(); return; }
+  const put = () => { stage.innerHTML = `<g class="hx hx-${p.pose}">${PUPPETS[p.pose]()}</g>${still() ? "" : BURST}`; p.shown = ""; };
+  if (still()) { stage.getAnimations().forEach((a) => a.cancel()); put(); return; }
   p.scramble = 6;
   stage.animate([{ transform: "none" }, { transform: "scale(1.1, .8)" }], { duration: 170, easing: "ease-in", fill: "forwards" }).onfinish = (e) => {
     put();
@@ -206,13 +209,13 @@ function tick() {
     if (p.act !== act.name || greet) { p.act = act.name; nextPose(h, p, act, true); }
     else if (--p.left <= 0) {
       if (act.once) { h.dataset.state = "idle"; return; }
-      if (!hexStill()) nextPose(h, p, act, false);
+      if (!still()) nextPose(h, p, act, false);
     }
     if (act === GRABBING) grab(h);
     if (p.scramble > 0) { p.scramble--; setFace(h, p, `${noise()} ${noise()}`); p.faceLeft = 0; p.face = 0; return; }
     const faces = act === GRABBING && hasCursor() ? GOT_IT : act.faces ?? FACES[small ? act.poses[p.step][0] : p.pose];
     if (p.faces !== faces) { p.faces = faces; p.face = p.faceLeft = 0; }
-    if (hexStill()) { setFace(h, p, faces[0][0]); return; }
+    if (still()) { setFace(h, p, faces[0][0]); p.faceLeft = 0; return; }
     if (p.faceLeft <= 0) { setFace(h, p, faces[p.face % faces.length][0]); p.faceLeft = faces[p.face % faces.length][1]; p.face++; }
     p.faceLeft--;
   });

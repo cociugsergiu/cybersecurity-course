@@ -6,7 +6,8 @@ import type { Screen } from "../app/screen.js";
 import { aiReady } from "../app/state.js";
 import { view } from "../app/view.js";
 import { applyGeometry, desc, esc, pill } from "../components/html.js";
-import { inline } from "../components/markdown.js";
+import { exerciseSlot, inline } from "../components/markdown.js";
+import { busyLine, showBusy } from "./bonus.js";
 import { hexAnswer } from "../components/hex-scene.js";
 import { scramble, typeOut } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
@@ -21,11 +22,11 @@ function body(d: any): string {
   if (d.state === "none") return `<div class="card bosscard"><h2>Face the boss</h2>
     <p>A short scenario over everything this phase taught, leaning on what you found hard. Every step is one question with an instant check. A hit moves the story on; a miss costs one of your ${d.lives} lives and may send you on a detour.</p>
     <p class="muted">Building it takes one AI request, usually under a minute. Playing it, and playing it again, costs nothing.</p>
-    <div class="row"><button type="button" data-boss-build ${aiReady() ? "" : "disabled"}>Build the boss</button><span class="gen muted" aria-live="polite"></span><span class="error" role="alert">${aiReady() ? "" : "No AI is connected. Set one up in Settings first."}</span></div></div>`;
-  const again = `<div class="row"><button type="button" data-boss-start>${d.state === "ready" ? "Start the fight" : "Fight again"}</button>${d.state !== "ready" && d.unlocked ? `<button type="button" class="quiet" data-boss-build>Build a new boss</button>` : ""}<span class="gen muted" aria-live="polite"></span><span class="error" role="alert"></span></div>`;
+    <div class="row"><button type="button" data-boss-build ${aiReady() ? "" : "disabled"}>Build the boss</button>${busyLine("span", "gen muted")}<span class="error" role="alert">${aiReady() ? "" : "No AI is connected. Set one up in Settings first."}</span></div></div>`;
+  const again = `<div class="row"><button type="button" data-boss-start>${d.state === "ready" ? "Start the fight" : "Fight again"}</button>${d.state !== "ready" && d.unlocked ? `<button type="button" class="quiet" data-boss-build>Build a new boss</button>` : ""}${busyLine("span", "gen muted")}<span class="error" role="alert"></span></div>`;
   if (d.state === "ready") return `<div class="card bosscard"><h2>${esc(d.boss)}</h2><p>${inline(d.intro)}</p><p class="muted">${d.lives} lives. Answers are checked at once.</p>${again}</div>`;
   const status = `<div class="card bossbar">${hearts(d.livesLeft, d.lives)}${health(d)}</div>`;
-  if (d.state === "playing") return `${status}${log(d)}<div class="card bossstep" tabindex="-1"><p class="story" data-story>${inline(d.step.story)}</p></div><div class="ex card" id="ex-${esc(d.step.exercise.id)}" tabindex="-1" aria-live="polite"></div>`;
+  if (d.state === "playing") return `${status}${log(d)}<div class="card bossstep" tabindex="-1"><p class="story" data-story>${inline(d.step.story)}</p></div>${exerciseSlot(d.step.exercise.id)}`;
   return `${status}<div class="card bossend ${d.state}"><h2 tabindex="-1">${d.state === "won" ? "Victory" : d.livesLeft > 0 ? "It got away" : "Defeated"}</h2><p data-story>${inline(d.ending)}</p>${again}</div>${log(d)}`;
 }
 
@@ -85,12 +86,12 @@ document.addEventListener("click", async (e) => {
     if (current.state !== "none" && !confirm("Replace this boss with a new one? That takes another AI request.")) { t.disabled = false; return; }
     const steps = ["Reading the phase", "Finding your weak spots", "Drawing the map", "Hiding the answers"];
     let i = 0;
-    const tick = () => { gen.textContent = `> ${steps[i++ % steps.length]}…`; scramble(gen); };
+    const tick = () => showBusy(gen, `${steps[i++ % steps.length]}…`);
     tick();
     const timer = setInterval(tick, 4000);
     const { data, error } = await call("bossBuild", { phase: current.phase.id });
     clearInterval(timer);
-    gen.textContent = "";
+    showBusy(gen, "");
     if (error) { err.textContent = error; t.disabled = false; return; }
     paint(data);
   } else {

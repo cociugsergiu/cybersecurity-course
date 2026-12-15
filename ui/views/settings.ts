@@ -2,6 +2,7 @@
 import { state } from "../app/state.js";
 import { desc, esc, pill } from "../components/html.js";
 import { hexMotionCard } from "../components/hex-motion.js";
+import { motionCard } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
 import { hoursLogged, isDone, slots } from "../app/state.js";
 
@@ -23,6 +24,7 @@ export function viewSettings(): string {
     <label class="field">Model<select name="model" class="auto"><option value="">Standard</option>${models.map((m: string) => `<option ${m === settings.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <div class="row"><button type="submit">Save</button><span class="error" role="alert"></span></div></form>
   ${budgetCard()}
+  ${motionCard()}
   ${state.app.features?.chat === false ? "" : hexMotionCard()}
   ${historyCard()}
   <div class="card"><h2>Used so far</h2>

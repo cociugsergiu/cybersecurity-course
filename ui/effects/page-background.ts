@@ -9,8 +9,8 @@ import { currentCategory, doneCount, isDone, slots } from "../app/state.js";
 import { hueOf } from "../app/theme.js";
 import { view } from "../app/view.js";
 import { pill } from "../components/html.js";
-import { rankLine } from "../components/rank.js";
-import { fxBurst, fxFadeOut, fxStop, fxToday } from "./stage.js";
+import { findButton, rankLine } from "../components/rank.js";
+import { findWaiting, fxBurst, fxFadeOut, fxStop, fxToday, onFindChange, returnFind, takeFind } from "./stage.js";
 
 // Lessons opened in this browser. Until the first one, a new learner gets the flashing background on every page;
 // each lesson opened for the first time gets it for three seconds, then it fades and leaves the page to the reading.
@@ -64,13 +64,34 @@ export function checkLessonFinished() {
 // A newcomer, who has not opened a lesson yet, gets the flashing background of a finished lesson instead.
 export function background() {
   const welcome = newcomer();
-  fxToday(view, doneCount(), slots.length, hueOf(currentCategory()), welcome ? null : async () => {
-    const { error } = await call("flagFound", {});
-    const rank = view.querySelector<HTMLElement>(".rank");
-    if (error || !rank) return;
-    const hadLab = Boolean(rank.querySelector(".bonusbtn"));
-    rank.outerHTML = rankLine();
-    view.querySelector(".rank .flags")?.classList.add("found");
-    if (!hadLab) view.querySelector(".rank .bonusbtn")?.classList.add("fresh"); // a lab was just unlocked
-  }, welcome);
+  fxToday(view, doneCount(), slots.length, hueOf(currentCategory()), welcome ? null : collect, welcome);
 }
+
+/** Takes the waiting find, from its glint in the background or its button by the rank badge, and counts it once. */
+async function collect() {
+  if (!takeFind()) return;
+  const hadFocus = Boolean(document.activeElement?.closest("[data-find-slot]"));
+  const { error } = await call("flagFound", {});
+  if (error) { returnFind(); say(`Could not keep it, so its button waits by the rank badge. ${error}`); return; }
+  const rank = view.querySelector<HTMLElement>(".rank");
+  if (!rank) return;
+  const hadLab = Boolean(rank.querySelector(".bonusbtn"));
+  rank.outerHTML = rankLine();
+  const flags = view.querySelector<HTMLElement>(".rank .flags");
+  flags?.classList.add("found");
+  if (!hadLab) view.querySelector(".rank .bonusbtn")?.classList.add("fresh"); // a lab was just unlocked
+  if (hadFocus) flags?.focus(); // the button is gone: the count that just went up takes the focus
+}
+// Says politely what happened to a find, for screen readers: a live region that outlives every redraw of the page.
+const status = document.createElement("p");
+status.className = "sr";
+status.setAttribute("role", "status");
+document.body.append(status);
+function say(text: string) { status.textContent = ""; setTimeout(() => { status.textContent = text; }, 50); }
+
+// The button for a waiting find comes and goes with it, wherever the rank line is on screen.
+onFindChange(() => {
+  view.querySelectorAll<HTMLElement>("[data-find-slot]").forEach((slot) => { if (!slot.contains(document.activeElement)) slot.innerHTML = findButton(); });
+  if (findWaiting() && view.querySelector("[data-find-slot]")) say("Something glints by the rank badge. Its button waits there until you pick it up.");
+});
+document.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest?.("[data-take-find]")) collect(); });

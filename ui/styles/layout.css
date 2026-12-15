@@ -26,6 +26,7 @@ nav a.sep::before{content:"";position:absolute;top:-6px;left:6px;right:6px;borde
 .ni{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 main{padding:var(--padtop) var(--padx) 72px;width:var(--mainw);margin:0 0 0 var(--mainx);display:flex;flex-direction:column;gap:var(--rowgap);outline:none}
 @media (prefers-reduced-motion: reduce){.navlinks,nav:is(:hover,:focus-within,.open) .navlinks{transition:none;translate:none}}
+[data-motion=reduced] :is(.navlinks,nav:is(:hover,:focus-within,.open) .navlinks){translate:none}
 @media (max-width:760px){
   nav{position:sticky;top:0 !important;left:auto;width:auto;border-radius:0;border-width:0 0 1px;box-shadow:none;padding:8px}
   .navtoggle,nav .ctip{display:none}
