@@ -9,7 +9,7 @@ import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { config } from "../config.ts";
-import { withDefaults } from "../domain/pack.ts";
+import { checkPlan, withDefaults } from "../domain/pack.ts";
 import { AppError } from "../errors.ts";
 import type { Json } from "../types.ts";
 import { newSpace, type Library } from "./library.ts";
@@ -76,6 +76,7 @@ export async function importCourse(lib: Library, file: Json): Promise<{ id: stri
   }
   let course: Json;
   try { course = withDefaults(JSON.parse(files["pack/course.json"])); } catch { throw new AppError(400, "The course file has no usable plan (pack/course.json)"); }
+  checkPlan(course);
   const s = await newSpace(lib, course.title);
   for (const name of names) {
     const [top, ...rest] = name.split("/");

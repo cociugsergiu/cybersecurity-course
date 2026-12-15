@@ -7,6 +7,7 @@ import { loadCourse, loadLessons } from "../domain/course.ts";
 import { openGaps, studiedSoFar } from "../domain/progress.ts";
 import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
+import { inside } from "../paths.ts";
 import { locked, readJson, saveJson } from "../storage/files.ts";
 import { loadAnswers, loadProgress, loadWritten, saveWritten, writtenDir, type Space } from "../storage/space.ts";
 import type { Json } from "../types.ts";
@@ -58,7 +59,8 @@ export function createLessonDesk(ai: Ai, prepareAhead: () => Promise<boolean> = 
   const jobs = new Map<string, Job>(), errors = new Map<string, string>();
 
   async function work(s: Space, b: Brief, job: Job) {
-    const draftFile = path.join(writtenDir(s), "drafts", `${b.session}.json`);
+    // The session id comes from the course file; loadCourse checks it, and every path is contained here once more.
+    const draftFile = inside(writtenDir(s), `drafts/${b.session}.json`, [".json"]);
     const d: Json = (await readJson(draftFile).catch(() => null)) ?? {};
     d.lesson ??= await write(ai, b, job.stop.signal);
     await saveJson(draftFile, d);
@@ -67,8 +69,9 @@ export function createLessonDesk(ai: Ai, prepareAhead: () => Promise<boolean> = 
     await saveJson(draftFile, d);
     if (d.check.issues.length) { job.step = 2; d.lesson = await correct(ai, b, d.lesson, d.check.issues, job.stop.signal); }
     const { markdown, entry } = assemble(b, d.lesson, d.check.reading);
-    await mkdir(path.join(writtenDir(s), "lessons"), { recursive: true });
-    await writeFile(path.join(writtenDir(s), entry.lesson), markdown);
+    const lessonFile = inside(writtenDir(s), entry.lesson, [".md"]);
+    await mkdir(path.dirname(lessonFile), { recursive: true });
+    await writeFile(lessonFile, markdown);
     await locked(async () => { const w = await loadWritten(s); w.sessions[b.session] = entry; await saveWritten(s, w); });
     await rm(draftFile, { force: true });
   }
@@ -97,13 +100,17 @@ export function createLessonDesk(ai: Ai, prepareAhead: () => Promise<boolean> = 
         if (err instanceof AiError && err.kind === "stopped") return;
         if (!(err instanceof AiError)) console.error(err);
         errors.set(s.id, err instanceof AiError ? err.message : "something went wrong in the app; the log has the details");
-      }).finally(() => { jobs.delete(s.id); if (!ahead) void this.ahead(s); });
+      }).finally(() => { jobs.delete(s.id); if (!ahead) void this.ahead(s); }); // ahead() never rejects
       return this.status(s);
     },
     /** Writes the session after the open one, when the learner wants that. Quietly does nothing otherwise. */
     async ahead(s: Space): Promise<void> {
-      if (jobs.has(s.id) || errors.has(s.id) || !(await prepareAhead()) || !studiedLately(await loadProgress(s))) return;
-      await this.start(s, true).catch(() => {});
+      try {
+        if (jobs.has(s.id) || errors.has(s.id) || !(await prepareAhead()) || !studiedLately(await loadProgress(s))) return;
+        await this.start(s, true);
+      } catch (err) {
+        if (!(err instanceof AppError && err.status === 409)) console.error("Writing ahead failed:", err); // a broken settings or progress file must not stop the app
+      }
     },
     stop(s: Space) { jobs.get(s.id)?.stop.abort(); return {}; },
   };

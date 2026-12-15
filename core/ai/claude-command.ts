@@ -21,7 +21,7 @@ export async function findClaude(): Promise<string | null> {
   const name = process.platform === "win32" ? "claude.exe" : "claude";
   const candidates = [
     process.env.COURSE_CLAUDE_BIN,
-    ...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean).map((d) => path.join(d, name)),
+    ...(process.env.PATH ?? "").split(path.delimiter).filter((d) => path.isAbsolute(d)).map((d) => path.join(d, name)), // a relative entry would run whatever sits in the current folder
     path.join(home, ".local", "bin", name), path.join(home, ".claude", "local", name),
     "/opt/homebrew/bin/claude", "/usr/local/bin/claude",
   ].filter(Boolean) as string[];
@@ -33,12 +33,25 @@ export async function findClaude(): Promise<string | null> {
   return bin;
 }
 
+/** The command line for one request. Web search only, never WebFetch: a page found by a search could otherwise make it
+ *  open any address, with the prompt in hand. --safe-mode leaves out the person's own CLAUDE.md, hooks, plugins and skills. */
+export function claudeArgs(a: Pick<Ask, "web" | "system" | "schema">, model: string): string[] {
+  const tools = a.web ? "WebSearch" : "";
+  const args = ["-p", "--safe-mode", "--tools", tools, "--strict-mcp-config", "--no-session-persistence", "--output-format", "json", "--system-prompt", a.system, "--json-schema", JSON.stringify(closed(a.schema))];
+  if (a.web) args.push("--allowedTools", tools, "--permission-prompts", "none");
+  if (model) args.push("--model", model);
+  return args;
+}
+
+/** The JSON object in a reply that has text around it: from the first { to the last }, or "" if there is none. */
+export function jsonIn(text: string): string {
+  const from = text.indexOf("{"), to = text.lastIndexOf("}");
+  return from < 0 || to < from ? "" : text.slice(from, to + 1);
+}
+
 function run(bin: string, cwd: string, a: Ask, model: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const tools = a.web ? "WebSearch,WebFetch" : "";
-    const args = ["-p", "--tools", tools, "--strict-mcp-config", "--no-session-persistence", "--output-format", "json", "--system-prompt", a.system, "--json-schema", JSON.stringify(closed(a.schema))];
-    if (a.web) args.push("--allowedTools", tools, "--permission-prompts", "none");
-    if (model) args.push("--model", model);
+    const args = claudeArgs(a, model);
     const child = spawn(bin, args, { cwd, stdio: ["pipe", "pipe", "ignore"] });
     children.add(child);
     child.on("close", () => children.delete(child));
@@ -75,7 +88,7 @@ export const claudeCommand = (model: ModelFor): Engine => ({
       }
       let data = envelope.structured_output;
       if (data === undefined) {
-        try { data = JSON.parse(String(envelope.result).replace(/^[^{]*/, "").replace(/[^}]*$/, "")); } catch { throw new AiError("reply", "The reply was not in the expected form"); }
+        try { data = JSON.parse(jsonIn(String(envelope.result))); } catch { throw new AiError("reply", "The reply was not in the expected form"); }
       }
       const u = envelope.usage ?? {};
       return {

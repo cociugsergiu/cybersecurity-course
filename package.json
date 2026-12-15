@@ -1,6 +1,7 @@
 {
   "name": "course-studio",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
   "description": "Builds and runs personal courses. The shared course is in course/, everything personal in my/ (not shared).",

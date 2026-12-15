@@ -19,6 +19,11 @@ const learner = (about: Json, wrap: (s: string) => string) => wrap([
   `About the learner: ${about.background || "(nothing more said)"}`, `Time: ${about.hours} hours a week`,
   ...(about.answers ?? []).map((a: Json) => `Asked "${a.question}", the learner said: ${a.answer || "(no answer)"}`),
 ].join("\n"));
+// What a web-enabled step sees: the subject and how far, never who the learner is or why. Text the model reads on the web
+// can steer it, so personal free text (background, reason, intake answers) stays in the steps that cannot search.
+const subject = (about: Json, wrap: (s: string) => string) => wrap([
+  `Wants to learn: ${about.goal}`, ...(about.level ? [`Knows already: ${about.level}`, `Wants to get to: ${about.target}`, `Likes to learn by: ${about.approach}`] : []), `Time: ${about.hours} hours a week`,
+].join("\n"));
 const today = () => `Today is ${day()}.`; // this computer's calendar date, not UTC's
 const PRIVATE = "Search queries leave this computer: never put anything personal about the learner into one, only the subject itself.";
 
@@ -63,7 +68,7 @@ Prefer primary sources and recent pages. Report only what you found. Where sourc
 findings: 10 to 25 short, specific points. sources: the pages the findings rest on.
 ${PRIVATE}
 ${rule}`,
-    prompt: learner(about, wrap), schema: obj({ summary: S, findings: list(S), sources: SOURCE }),
+    prompt: subject(about, wrap), schema: obj({ summary: S, findings: list(S), sources: SOURCE }),
     check: (d) => (d.findings.length < 3 ? "there are too few findings" : null),
   });
   return { summary: data.summary, findings: data.findings.slice(0, 40), sources: sources(data.sources, seen) };
@@ -103,21 +108,24 @@ const ISSUE = obj({ severity: oneOf("must", "should", "could"), where: S, proble
 
 export async function review({ ai, about, signal }: Call, role: Role, plan: Json, r: Json, before: { issues: Json[]; responses: Json[] } | null): Promise<Json> {
   const { wrap, rule } = fence("data");
+  // The field reviewer searches the web, so it sees only the earlier issues its own side raised: the teaching reviewer's
+  // were written from the learner's own words. The numbers stay those of the whole first round.
+  const shown = (before?.issues ?? []).map((x, i) => ({ ...x, n: i + 1 })).filter((x) => role !== "field" || x.role === "field");
   const { data, seen } = await ai.ask({
     purpose: "review", web: role === "field", signal,
     system: `You review a course plan written by someone else. ${today()}
 ${ROLE[role]}
 ${FORMAT}
-${before ? `This is the second review. An earlier round, by other reviewers, raised the numbered issues below and the planner answered them. For every one, check in the plan itself whether it was really dealt with; do not take the planner's word. A well-argued decision to keep something can be fine. Then look at the whole plan with fresh eyes, also for problems the changes brought in.` : "earlier: leave this list empty."}
+${before ? `This is the second review. An earlier round, by other reviewers, raised the numbered issues below and the planner answered them. Fill earlier only for the numbers shown to you. For every one, check in the plan itself whether it was really dealt with; do not take the planner's word. A well-argued decision to keep something can be fine. Then look at the whole plan with fresh eyes, also for problems the changes brought in.` : "earlier: leave this list empty."}
 issues: only real problems, each with the exact place, what is wrong and a concrete fix. severity "must": the learner would fail, be misled or be unsafe. "should": clearly better if fixed. "could": a nice touch. Do not invent problems; an empty list is a good review. Do not ask for content to be cut to save time.
 verdict: two or three sentences on the plan as a whole. sources: pages you used, if you searched.
 Write in the language of the plan.
 ${rule}`,
-    prompt: [learner(about, wrap), found(r, wrap), `The plan:\n${wrap(JSON.stringify(plan, null, 1))}`,
-      before ? `Issues from the first round:\n${wrap(before.issues.map((x, i) => `${i + 1}. [${x.severity}] ${x.where}: ${x.problem} Suggested: ${x.fix}\n   The planner: ${before.responses.find((y) => y.issue === i + 1)?.answer ?? "gave no answer"}`).join("\n"))}` : ""].filter(Boolean).join("\n\n"),
+    prompt: [(role === "field" ? subject : learner)(about, wrap), found(r, wrap), `The plan:\n${wrap(JSON.stringify(plan, null, 1))}`,
+      before ? `Issues from the first round:\n${wrap(shown.map((x) => `${x.n}. [${x.severity}] ${x.where}: ${x.problem} Suggested: ${x.fix}\n   The planner: ${before.responses.find((y) => y.issue === x.n)?.answer ?? "gave no answer"}`).join("\n") || "(none for you to check)")}` : ""].filter(Boolean).join("\n\n"),
     schema: obj({ verdict: S, issues: list(ISSUE), earlier: list(obj({ issue: I, solved: B, note: S })), sources: SOURCE }),
   });
-  return { role, verdict: data.verdict, issues: data.issues.slice(0, 20), earlier: before ? data.earlier : [], sources: sources(data.sources, seen) };
+  return { role, verdict: data.verdict, issues: data.issues.slice(0, 20), earlier: before ? data.earlier.filter((e: Json) => shown.some((x) => x.n === e.issue)) : [], sources: sources(data.sources, seen) };
 }
 
 // ---------- 4. Revisions ----------

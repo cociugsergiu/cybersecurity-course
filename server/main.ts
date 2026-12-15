@@ -26,6 +26,10 @@ const app = createApp({
 });
 // Stopping the server also stops what it started.
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => process.exit(0));
+// Last resort. A promise nobody waited for failed: log it and keep serving, since each request stands on its own.
+process.on("unhandledRejection", (err) => console.error("Unhandled failure (the app keeps running):", err));
+// A throw nobody caught may have left the process half-way through something: log it and stop rather than run on broken.
+process.on("uncaughtException", (err) => { console.error(err); process.exit(1); });
 
 const startedWith = await codeHash(ROOT);
 let port = Number(process.env.PORT ?? config.port);
@@ -44,6 +48,11 @@ const server = createServer(async (req, res) => {
     if (!known) console.error(err);
     send(res, known ? err.status : 500, JSON.stringify({ error: known ? err.message : "Server error; the log has the details" }));
   }
+});
+server.on("error", (err: any) => {
+  if (err.code === "EADDRINUSE") console.error(`Port ${port} is already in use: ${APP_NAME} may be running already. Close it, or start with another port: PORT=4000 npm start`);
+  else console.error(err);
+  process.exit(1);
 });
 server.listen(port, "127.0.0.1", () => {
   port = (server.address() as any).port;

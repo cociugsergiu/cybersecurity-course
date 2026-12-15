@@ -46,7 +46,8 @@ test("a plan waits for answers, survives a failure, and passes two rounds of sep
   assert.deepEqual(done.sources.map((s: any) => s.url), ["https://example.org/a"]); // no script address
   const calls = (await readFile(log, "utf8")).trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(calls.length - before + 1, 5); // teaching review, revision, two new reviewers, look: nothing repeated
-  for (const c of calls) assert.ok(["", "WebSearch,WebFetch"].includes(c.tools));
+  for (const c of calls) assert.ok(["", "WebSearch"].includes(c.tools));
+  for (const c of calls.filter((c) => c.tools === "WebSearch")) for (const personal of [about.background, about.reason, "beginner"]) assert.ok(!c.input.includes(personal), "personal text in a web request");
 });
 
 test("the learner can ask for changes, and accepting makes a course with nothing personal in its pack", async () => {

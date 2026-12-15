@@ -1,5 +1,7 @@
 // A course pack is everything that makes one course different from another: subject, audience, the names of its session
 // kinds and ranks, its look. This file fills in whatever a pack leaves out, so the rest of the app never has to ask.
+import { config } from "../config.ts";
+import { AppError } from "../errors.ts";
 import type { Json } from "../types.ts";
 import { str, strs } from "../validate.ts";
 import { cleanTheme, STYLES } from "./theme.ts";
@@ -38,4 +40,35 @@ export function withDefaults(course: Json): Json {
     rules: strs(course.rules, 1, 6, MAX.rule) ?? [],
     portfolioNote: line(course.portfolioNote, MAX.portfolioNote, "Nothing yet. Work you finish in this course is listed here."),
   };
+}
+
+// A course file decides folder and file names (phase ids, lesson paths) and how much work is laid out (sessions), so its
+// structure is checked before anything uses it: when a course is loaded and when one is imported.
+const PHASE_ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
+/** A plain relative path to a Markdown file: no "..", no absolute path, no backslash, no part starting with a dot. */
+export const LESSON_PATH = /^([a-z0-9][a-z0-9._-]{0,80}\/){0,6}[a-z0-9][a-z0-9._-]{0,120}\.md$/i;
+
+/** Throws an AppError naming the first problem in the course's phases and plan. Returns the course for chaining. */
+export function checkPlan(course: Json): Json {
+  const bad = (m: string): never => { throw new AppError(400, `The course plan is not valid: ${m}`); };
+  if (!Array.isArray(course?.phases) || !course.phases.length || course.phases.length > 100) bad("it needs a list of phases");
+  const ids = new Set<string>();
+  let total = 0;
+  for (const p of course.phases) {
+    if (!p || typeof p !== "object" || typeof p.id !== "string" || !PHASE_ID.test(p.id)) bad(`phase id ${JSON.stringify(String(p?.id)).slice(0, 50)} is not allowed`);
+    if (ids.has(p.id)) bad(`phase id ${p.id} is used twice`);
+    ids.add(p.id);
+    if (!Number.isInteger(p.sessions) || p.sessions < 1 || p.sessions > config.planner.maxSessions) bad(`phase ${p.id} must have 1 to ${config.planner.maxSessions} sessions`);
+    if ((total += p.sessions) > config.planner.maxSessions) bad(`a course has at most ${config.planner.maxSessions} sessions`);
+    if (p.plan === undefined) continue;
+    if (!Array.isArray(p.plan) || p.plan.length > p.sessions) bad(`the plan of phase ${p.id} does not fit its sessions`);
+    for (const e of p.plan) {
+      const k = typeof e?.id === "string" && e.id.startsWith(p.id + "-s") ? e.id.slice(p.id.length + 2) : "";
+      if (!/^[1-9]\d{0,3}$/.test(k) || Number(k) > p.sessions) bad(`session ${JSON.stringify(String(e?.id)).slice(0, 50)} is not a session of phase ${p.id}`);
+      // Only sessions the app wrote itself (written.json, laid over the plan in loadCourse) are read from the learner's folder.
+      if (Object.hasOwn(e, "own")) bad(`session ${e.id} must not say where its lesson is kept`);
+      if (e.lesson != null && (typeof e.lesson !== "string" || !LESSON_PATH.test(e.lesson))) bad(`the lesson of ${e.id} is not a plain path to a .md file`);
+    }
+  }
+  return course;
 }

@@ -10,6 +10,7 @@ import { today } from "../domain/dates.ts";
 import { restartReview } from "../domain/progress.ts";
 import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
+import { inside } from "../paths.ts";
 import { locked, readJson, saveJson, uniqueId } from "../storage/files.ts";
 import { loadProgress, loadWritten, saveProgress, writtenDir, type Space } from "../storage/space.ts";
 import type { Json } from "../types.ts";
@@ -79,7 +80,7 @@ export async function workSubmit(s: Space, body: Json, ai: Ai): Promise<Json> {
   busy.add(key);
   try {
     await change(s, id, (w) => { w.draft = answer; }); // kept, whatever happens to the review
-    const task = entry.lesson ? await readFile(path.join(entry.own ? writtenDir(s) : s.packDir, entry.lesson), "utf8").catch(() => "") : "";
+    const task = entry.lesson ? await readFile(inside(entry.own ? writtenDir(s) : s.packDir, entry.lesson, [".md"]), "utf8").catch(() => "") : ""; // a path outside the folder throws before reading
     let data: Json;
     try { data = await reviewWork(ai, course, task || entry.title, criteria, answer); } catch (err) {
       if (err instanceof AiError) throw new AppError(503, `Your work is saved, but it could not be reviewed: ${err.message}`);

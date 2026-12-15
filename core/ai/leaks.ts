@@ -22,8 +22,8 @@ export function keyLeak(ex: Exercise, text: string): string | null {
     return hit ? `the right option "${hit.slice(0, 60)}"` : null;
   }
   if (ex.type === "bug") {
-    const lines = [ex.answer].flat();
-    return lines.some((n: number) => new RegExp(`\\blines?\\s*${n}\\b`, "i").test(text)) ? "the flawed line" : null;
+    const lines = [ex.answer].flat().filter((n) => Number.isInteger(n)); // the lesson loader allows nothing else; checked again for corrections
+    return lines.some((n: number) => new RegExp(`\\blines?\\s*${String(n).replace(/[^0-9-]/g, "")}\\b`, "i").test(text)) ? "the flawed line" : null;
   }
   return null;
 }

@@ -1,7 +1,7 @@
 // The shape in which a model writes an exercise (one field per kind of answer), and its conversion to the lesson format.
 // Every field is checked. Anything that does not hold together is dropped, so a strange reply can at worst give fewer
 // exercises, never one that crashes a check or leaks an answer to the browser.
-import type { Exercise } from "../domain/exercises.ts";
+import { nestedRepeat, type Exercise } from "../domain/exercises.ts";
 import { str, strs } from "../validate.ts";
 import { I, list, N, obj, oneOf, S } from "./schema.ts";
 
@@ -81,6 +81,7 @@ export function bonusExercise(raw: any, id: string): Exercise | null {
       for (const e of clean) {
         if (!e.pattern || !e.message) return null;
         try { new RegExp(e.pattern, "i"); } catch { return null; }
+        if (nestedRepeat(e.pattern)) return null; // could backtrack for a long time on an answer
       }
       return { ...ex, expect: clean, explanation };
     }
