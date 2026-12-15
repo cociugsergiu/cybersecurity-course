@@ -98,7 +98,7 @@ The app keeps a few more things of its own. Read them for context; leave them to
 - `my/chat.json`: the learner's conversation with the mentor chat in the app. Gaps it suggested carry `"source": "chat"`.
 - `my/boss.json`: the boss fights' maps and the current run. It holds the answers, so never show it to the learner.
 
-The app writes these files while it runs. Ask the learner to close any open answer first, and make your changes in one go, so the two of you do not overwrite each other.
+The app may be running and writing these files while you work. It notices when you changed a file under it and redoes its own change on your version, so it never overwrites you. Do the same for it: read a file right before you change it, change only what you mean to, and write it back at once. Never write from a copy you read earlier in the session.
 
 The learner's work goes under `my/work/<phase slug>/`.
 

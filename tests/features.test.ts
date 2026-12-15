@@ -290,3 +290,23 @@ test("a monthly budget stops new AI requests once used up, until raised or allow
   await app.post("settings", { monthlyBudget: 0 });
   assert.equal((await app.get("/api/app")).data.budget.over, false);
 });
+
+test("a change never overwrites an edit made to the same file meanwhile: it is done again on the new file", async () => {
+  const { locked, readJson, saveJson } = await import("../core/storage/files.ts");
+  const { mkdtemp, writeFile } = await import("node:fs/promises");
+  const os = await import("node:os");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "files-")), file = path.join(dir, "progress.json");
+  await saveJson(file, { notes: ["start"] });
+  let runs = 0;
+  await locked(async () => {
+    runs++;
+    const p = (await readJson(file))!;
+    if (runs === 1) await writeFile(file, JSON.stringify({ notes: [...p.notes, "mentor"] })); // someone else edits meanwhile
+    p.notes.push("app");
+    await saveJson(file, p);
+  });
+  assert.equal(runs, 2);
+  assert.deepEqual((await readJson(file))!.notes, ["start", "mentor", "app"]);
+  // Something that keeps changing gives up cleanly instead of overwriting.
+  await assert.rejects(locked(async () => { const p = (await readJson(file))!; await writeFile(file, JSON.stringify({ notes: [...p.notes, "x" + Math.random()] })); await saveJson(file, p); }), /kept changing/);
+});
