@@ -71,8 +71,7 @@ function autoCompletedCards(): string {
 
 let typedFor = "";
 
-// A welcome when the app is opened or refreshed on this page: three pulses spread through the background letters,
-// a moment apart. Only once per page load, not when coming back from another page. fxRipple skips it when the
+// A welcome when the app is opened or refreshed on this page: one pulse spreads through the background letters. Only once per page load, not when coming back from another page. fxRipple skips it when the
 // system asks for reduced motion.
 let welcomed = false;
 function welcome() {
@@ -80,7 +79,7 @@ function welcome() {
   welcomed = true;
   if (performance.now() > 6000) return; // the app was opened on another page and the learner came here later
   const x = innerWidth / 2, y = Math.min(innerHeight * 0.42, 420);
-  [250, 900, 1550].forEach((ms) => setTimeout(() => fxRipple(x, y, 140), ms));
+  setTimeout(() => fxRipple(x, y, 140), 300);
 }
 
 // Runs after the Today screen is on the page: starts the background and animates whatever changed since last time.
