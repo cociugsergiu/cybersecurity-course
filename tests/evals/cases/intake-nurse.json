@@ -1,0 +1,4 @@
+{"kind":"intake","about":"Before planning, ask only the questions that would change the plan (none is fine).",
+ "input":{"about":{"goal":"Spanish, to talk with patients at work","reason":"For my job","level":"Completely new to it","target":"Confident in practice","approach":"Practising and doing","hours":4,"background":"Emergency department nurse in Chicago. School French long ago.","answers":[]}},
+ "checks":[{"path":"questions","maxItems":4}],
+ "rubric":["Every question asked would change the course plan if answered differently","No question asks for something the learner already said","Questions are short and come with sensible answer options"]}

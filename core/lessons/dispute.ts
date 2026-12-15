@@ -37,6 +37,24 @@ function around(markdown: string, id: string): string {
   return at < 0 ? "" : markdown.slice(Math.max(0, at - 4000), at).replace(/@@exercise:[a-z0-9-]+@@/g, "[another exercise]");
 }
 
+/** The check itself. Kept apart so tests/evals can call it directly. */
+export async function judgeDispute(ai: Ai, i: { course: Json; ex: Exercise; lessonTitle: string; lessonText: string; last: Json | undefined; objection: string }): Promise<Json> {
+  const { course, ex, last, objection } = i;
+  const { tag, wrap, rule } = fence();
+  const prompt = [
+    `Lesson: ${i.lessonTitle}`,
+    `Lesson text before the exercise:\n${i.lessonText || "(a bonus lab; no lesson text)"}`,
+    `The exercise as stored, with its key:\n${JSON.stringify({ ...ex, fixed: undefined }, null, 1)}`,
+    `The learner's last answer:\n${wrap(typeof last?.answer === "string" ? last.answer : JSON.stringify(last?.answer ?? null))}`,
+    `The grade it got: ${last?.verdict ?? "none"}. ${last?.feedback ?? ""}`,
+    `The learner's objection:\n${wrap(objection)}`,
+  ].join("\n\n");
+  return (await ai.ask({
+    purpose: "dispute", system: system(tag, course, rule), prompt, schema: SCHEMA(course.technical),
+    check: (d) => (d.verdict === "learner_right" && !bonusExercise({ ...d.fixed, type: ex.type }, ex.id) ? `the corrected exercise is incomplete for type ${ex.type}` : null),
+  })).data;
+}
+
 export async function dispute(s: Space, body: Json, ai: Ai): Promise<Json> {
   if (!config.disputes.enabled) throw new AppError(404, "Unknown action");
   const { course, lessons, lesson, ex } = await findExercise(s, body.exercise);
@@ -46,24 +64,9 @@ export async function dispute(s: Space, body: Json, ai: Ai): Promise<Json> {
   if (!canDispute(ex, before)) {
     throw new AppError(409, (before.disputes ?? []).length >= config.disputes.perExercise ? "This exercise was already checked as often as it can be" : "Answer the exercise first, then say what is wrong with it");
   }
-  const { tag, wrap, rule } = fence();
   const last = before.attempts.filter((a) => a.verdict !== "pending").at(-1);
-  const prompt = [
-    `Lesson: ${lesson.title}`,
-    `Lesson text before the exercise:\n${around(lesson.markdown, ex.id) || "(a bonus lab; no lesson text)"}`,
-    `The exercise as stored, with its key:\n${JSON.stringify({ ...ex, fixed: undefined }, null, 1)}`,
-    `The learner's last answer:\n${wrap(typeof last?.answer === "string" ? last.answer : JSON.stringify(last?.answer ?? null))}`,
-    `The grade it got: ${last?.verdict ?? "none"}. ${last?.feedback ?? ""}`,
-    `The learner's objection:\n${wrap(objection)}`,
-  ].join("\n\n");
-
   let reply: Json;
-  try {
-    reply = (await ai.ask({
-      purpose: "dispute", system: system(tag, course, rule), prompt, schema: SCHEMA(course.technical),
-      check: (d) => (d.verdict === "learner_right" && !bonusExercise({ ...d.fixed, type: ex.type }, ex.id) ? `the corrected exercise is incomplete for type ${ex.type}` : null),
-    })).data;
-  } catch (err) {
+  try { reply = await judgeDispute(ai, { course, ex, lessonTitle: lesson.title, lessonText: around(lesson.markdown, ex.id), last, objection }); } catch (err) {
     if (err instanceof AiError) throw new AppError(503, `The exercise could not be checked (${err.message}). Try again in a moment.`);
     throw err;
   }

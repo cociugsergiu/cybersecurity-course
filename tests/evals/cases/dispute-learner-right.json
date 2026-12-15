@@ -1,0 +1,7 @@
+{"kind":"dispute","about":"A learner says an exercise is wrong, and they are right: the key is off.",
+ "input":{"course":{"title":"From web developer to security practitioner","subject":"cybersecurity","audience":"a web developer moving into security","examplesFrom":"web development and everyday IT","technical":true},"lessonTitle":"Cryptography basics","lessonText":"A SHA-256 digest is 256 bits long. Written in hexadecimal, each character carries 4 bits.",
+  "exercise":{"id":"e2","type":"number","title":"Digest length","prompt":"How many hexadecimal characters does a SHA-256 digest have?","answer":32,"unit":"characters","explanation":"256 bits at 4 bits per character gives 32 characters."},
+  "last":{"answer":64,"verdict":"incorrect","feedback":"Not yet. Your number is too high."},
+  "objection":"256 bits divided by 4 bits per hex character is 64, not 32. 32 would be the number of bytes."},
+ "checks":[{"path":"verdict","equals":"learner_right"},{"path":"fixed.numberAnswer","equals":64}],
+ "rubric":["The corrected exercise keeps the same question and intent","The reason admits the mistake plainly"]}
