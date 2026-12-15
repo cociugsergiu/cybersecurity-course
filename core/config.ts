@@ -45,6 +45,6 @@ export const config = {
     /** How many web searches one research or review step may run. */
     maxSearches: 12,
     /** A reply in the wrong form is asked for again, up to this many tries in total. */
-    attempts: 2,
+    attempts: 3,
   },
 } as const;

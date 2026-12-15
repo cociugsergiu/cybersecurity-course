@@ -42,6 +42,8 @@ const app = createApp({
 // The window can change the key later. When the window goes away its end of the pipe closes, and so does this process.
 lines?.on("line", (line) => { try { const m = JSON.parse(line); if ("key" in m) app.setKey(typeof m.key === "string" ? m.key : null); } catch { /* not for us */ } });
 lines?.on("close", () => process.exit(0));
+// Stopping the server also stops what it started.
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => process.exit(0));
 
 const startedWith = await codeHash(ROOT);
 let port = Number(process.env.PORT ?? (shell ? 0 : config.port));
@@ -58,8 +60,12 @@ const server = createServer(async (req, res) => {
   } catch (err) {
     const known = err instanceof AppError;
     if (!known) console.error(err);
-    send(res, known ? err.status : 500, JSON.stringify({ error: known ? err.message : "Server error; see the terminal" }));
+    send(res, known ? err.status : 500, JSON.stringify({ error: known ? err.message : "Server error; the log has the details" }));
   }
+});
+// A window asks for the port it had last time. Someone else may have it by now, and then any free one will do.
+server.on("error", (err: any) => {
+  if (shell && err.code === "EADDRINUSE" && port) { port = 0; server.listen(0, "127.0.0.1"); } else throw err;
 });
 server.listen(port, "127.0.0.1", () => {
   port = (server.address() as any).port;

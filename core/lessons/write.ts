@@ -22,8 +22,8 @@ const exercises = (b: Brief, section: Json, from: number): Exercise[] => {
 };
 
 function problem(b: Brief, d: Json): string | null {
-  if (!str(d.title, 110)) return "title must be 1 to 110 characters";
-  if (!strs(d.tasks, 2, 8, 200)) return "tasks must be 2 to 8 items of at most 200 characters";
+  if (!str(d.title, 160)) return "title must be 1 to 160 characters";
+  if (!strs(d.tasks, 2, 8, 350)) return "tasks must be 2 to 8 items of at most 350 characters";
   if (!d.sections.length || d.sections.some((s: Json) => !str(s.heading, 120) || !str(s.body, 20_000))) return "every section needs a heading and a body";
   if (d.sections.some((s: Json) => /^\s*(```|~~~)\s*exercise/im.test(s.body) || /^@@exercise/m.test(s.body))) return "exercises belong in the exercises list, not in a section's body";
   const all = d.sections.flatMap((s: Json) => s.exercises);
@@ -33,7 +33,7 @@ function problem(b: Brief, d: Json): string | null {
     return all.length < 4 ? "an understand session needs at least 4 exercises" : null;
   }
   if (all.length) return "only an understand session has exercises; put the work into the text and criteria";
-  return strs(d.criteria, 3, 7, 300) ? null : "criteria must be 3 to 7 items of at most 300 characters";
+  return strs(d.criteria, 3, 8, 600) ? null : "criteria must be 3 to 8 items of at most 600 characters";
 }
 
 const writer = (b: Brief, rule: string) => `You write one study session of a ${b.course.subject} course for ${b.course.audience}, who study alone. Session length: about ${b.course.sessionHours} hours, exercises included.
@@ -52,6 +52,7 @@ This is the checkpoint of the phase: one practical challenge over the whole phas
 Body text is Markdown: paragraphs, one-level lists, tables, quotes, bold, italic, code blocks where useful. No headings inside a body, no images, no nested lists.${b.course.technical ? "" : " No program code and no terminal commands."}
 Do not name web pages or books; a checker adds verified reading. State only facts you are sure of. Never give medical, legal or financial advice as if it were individual advice.
 tasks: the learner's checklist for the session, 3 to 6 short items, starting with "Clear your review cards" when there are earlier sessions.
+Lengths, in characters, at most: title 80, a task 140, a criterion 220, a hint 300.
 Use the learner's background to choose examples and level, but do not mention personal details in the text.
 Write in the language of the course plan.
 

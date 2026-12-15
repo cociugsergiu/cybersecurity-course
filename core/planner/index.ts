@@ -99,7 +99,7 @@ export function createPlanner(lib: Library, ai: Ai) {
       const stopped = err instanceof AiError && err.kind === "stopped";
       if (!(err instanceof AiError)) console.error(err);
       d.status = stopped ? "paused" : "failed";
-      d.error = stopped ? null : err instanceof AiError ? err.message : "something went wrong in the app; the terminal has the details";
+      d.error = stopped ? null : err instanceof AiError ? err.message : "something went wrong in the app; the log has the details";
     } finally {
       await save(d).catch((e) => console.error(e));
       running.delete(d.id);

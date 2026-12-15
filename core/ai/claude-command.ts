@@ -1,12 +1,16 @@
 // Engine 1: the claude command the person installed and signed in to themselves.
 // It runs with no tools (or only web search), no saved session, no outside servers, in an empty folder.
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { access, constants, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { config } from "../config.ts";
 import { AiError, type Ask, type Engine } from "./engine.ts";
 import { closed } from "./schema.ts";
+
+// A request still running must not go on by itself, and cost something, when the app closes.
+const children = new Set<ChildProcess>();
+process.on("exit", () => { for (const c of children) c.kill(); });
 
 let cachedBin: { at: number; bin: string | null } | null = null;
 
@@ -36,6 +40,8 @@ function run(bin: string, cwd: string, a: Ask, model: string): Promise<string> {
     if (a.web) args.push("--allowedTools", tools, "--permission-prompts", "none");
     if (model) args.push("--model", model);
     const child = spawn(bin, args, { cwd, stdio: ["pipe", "pipe", "ignore"] });
+    children.add(child);
+    child.on("close", () => children.delete(child));
     let out = "", settled = false;
     const done = (fn: () => void) => { if (settled) return; settled = true; clearTimeout(timer); a.signal?.removeEventListener("abort", stop); fn(); };
     const stop = () => { child.kill(); done(() => reject(new AiError("stopped", "Stopped"))); };

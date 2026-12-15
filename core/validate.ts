@@ -18,7 +18,7 @@ export function realDate(v: unknown): string {
 
 // For text written by an AI model: null when it does not fit, so the caller can drop it.
 export const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() && v.length <= max ? v.trim() : null);
-export const strs = (v: unknown, min: number, max: number, each = 300) => {
+export const strs = (v: unknown, min: number, max: number, each = 400) => {
   if (!Array.isArray(v) || v.length < min || v.length > max) return null;
   const out = v.map((x) => str(x, each));
   return out.every(Boolean) ? (out as string[]) : null;
