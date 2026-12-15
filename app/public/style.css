@@ -198,7 +198,7 @@ button:disabled{opacity:.6;cursor:progress}
 .reference:empty{display:none}
 
 /* ---------- background effects (drawn by fx.ts) ---------- */
-#fx,#fxrain{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+#fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 .tile.sessions{position:relative;overflow:hidden;isolation:isolate;transition:border-color .6s, box-shadow .6s}
 .tile.sessions > *{position:relative;z-index:1}
 .tile.sessions canvas.rain{position:absolute;inset:0;width:100%;height:100%;z-index:0}

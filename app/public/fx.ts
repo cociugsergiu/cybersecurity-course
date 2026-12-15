@@ -27,7 +27,7 @@ const RAIN = "01<>{}[]()/\\=+-*#$%&;:_|ｱｲｳｴｵｶｷｸｹｺｻｼｽ�
 type Ripple = { x: number; y: number; start: number; hue: number };
 type Drop = { col: number; row: number; speed: number; len: number };
 type Flag = { col: number; row: number; text: string; from: number; until: number };
-type Spark = { col: number; row: number; start: number; life: number; hue: number; glitch?: number }; // glitch: the cell cycles through random characters
+type Spark = { col: number; row: number; start: number; life: number; hue: number; glitch?: number; grey?: boolean }; // glitch: the cell cycles through random characters; grey: in the background's own grey
 const FLAG_MS = 8000;
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -41,10 +41,10 @@ let cols = 0, rows = 0;
 let ripples: Ripple[] = [];
 let drops: Drop[] = [];
 // A rain of characters: the Sessions tile, or the whole page on the Roadmap. level runs from 0 to 1; it eases toward target.
-// boost: the Roadmap's page rain, whose intensity multiplies with every phase instead of growing evenly.
-type Rain = { canvas: HTMLCanvasElement; heads: number[]; level: number; target: number; cw: number; ch: number; font: number; strength: number; boost?: boolean };
+type Rain = { canvas: HTMLCanvasElement; heads: number[]; level: number; target: number; cw: number; ch: number; font: number; strength: number };
 let tile: Rain | null = null;
-let pageRain: Rain | null = null;
+// The Roadmap: the background's own drops, more and faster with every phase scrolled past. null on other pages.
+let pageLevel: number | null = null, pageNow = 0;
 let running = false, frame = 0, last = 0, hueSeed = 150, dropHue = 150;
 let burstUntil = 0;
 let flag: Flag | null = null, nextFlagAt = 0;
@@ -66,6 +66,9 @@ function sizeCanvas(c: HTMLCanvasElement, w: number, h: number): CanvasRendering
   return ctx;
 }
 
+// The color of the background's characters, shared by the layer and the cursor scramble so they always match.
+const GREY = () => (darkScheme.matches ? "rgba(200,220,255,0.055)" : "rgba(20,40,80,0.05)");
+
 function buildBackground() {
   if (!bg) return;
   const w = window.innerWidth, h = window.innerHeight;
@@ -79,7 +82,7 @@ function buildBackground() {
   }
   layer = document.createElement("canvas");
   const lctx = sizeCanvas(layer, w, h);
-  lctx.fillStyle = darkScheme.matches ? "rgba(200,220,255,0.055)" : "rgba(20,40,80,0.05)";
+  lctx.fillStyle = GREY();
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const ch = grid[r][c];
     if (ch !== " ") lctx.fillText(ch, c * CELL_W, r * CELL_H);
@@ -99,15 +102,21 @@ function drawBackground(now: number) {
   const light = darkScheme.matches ? 62 : 38;
 
   // Falling drops: a bright head and a fading tail of the characters already on the page.
-  for (const d of drops) {
-    const head = Math.floor(d.row);
-    for (let k = 0; k < d.len; k++) {
-      const r = head - k;
-      if (r < 0 || r >= rows) continue;
-      const ch = grid[r][d.col];
-      if (!ch || ch === " ") continue;
-      ctx.fillStyle = `hsla(${dropHue}, 75%, ${light}%, ${(1 - k / d.len) * (k === 0 ? 0.55 : 0.28)})`;
-      ctx.fillText(ch, d.col * CELL_W, r * CELL_H);
+  // Drawn shade by shade (12 steps down the tail) so the color is set a dozen times a frame, not once per character:
+  // the Roadmap can have hundreds of drops at once.
+  const STEPS = 12;
+  for (let step = 0; step < STEPS; step++) {
+    ctx.fillStyle = `hsla(${dropHue}, 75%, ${light}%, ${step === 0 ? 0.55 : (1 - step / STEPS) * 0.28})`;
+    for (const d of drops) {
+      const head = Math.floor(d.row);
+      const k0 = step === 0 ? 0 : Math.max(1, Math.ceil((step * d.len) / STEPS)), k1 = step === 0 ? 1 : Math.ceil(((step + 1) * d.len) / STEPS);
+      for (let k = k0; k < k1; k++) {
+        const r = head - k;
+        if (r < 0 || r >= rows) continue;
+        const ch = grid[r][d.col];
+        if (!ch || ch === " ") continue;
+        ctx.fillText(ch, d.col * CELL_W, r * CELL_H);
+      }
     }
   }
 
@@ -115,7 +124,12 @@ function drawBackground(now: number) {
   for (const s of sparks) {
     const t = (now - s.start) / s.life;
     if (t < 0 || t > 1 || s.row >= rows || s.col >= cols) continue;
-    if (s.glitch == null) {
+    if (s.grey) {
+      // The plain background under the cursor: its own grey characters scramble, in exactly the same grey, then settle back.
+      ctx.clearRect(s.col * CELL_W, s.row * CELL_H, CELL_W, CELL_H);
+      ctx.fillStyle = GREY();
+      ctx.fillText(t > 0.85 ? grid[s.row][s.col] : RAIN[(s.glitch! + Math.floor((now - s.start) / 70)) % RAIN.length], s.col * CELL_W, s.row * CELL_H);
+    } else if (s.glitch == null) {
       ctx.fillStyle = `hsla(${s.hue}, 90%, ${light}%, ${Math.sin(Math.PI * t) * 0.75})`;
       ctx.fillText(grid[s.row][s.col], s.col * CELL_W, s.row * CELL_H);
     } else {
@@ -165,41 +179,30 @@ function drawRain(rain: Rain | null, dt: number) {
   const ctx = canvas.getContext("2d")!;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const tRows = Math.ceil(h / ch);
-  // k grows with the square of the level, so each step adds more than the one before: the last phases explode.
-  const k = rain.boost ? level * level : 0;
-  // Each frame the old picture is dimmed a little, which is what gives the drops their tails. Boosted rain keeps longer tails.
+  // Each frame the old picture is dimmed a little, which is what gives the drops their tails.
   ctx.globalCompositeOperation = "destination-out";
-  ctx.fillStyle = `rgba(0,0,0,${rain.boost ? 0.13 - k * 0.08 : 0.1 + level * 0.1})`;
+  ctx.fillStyle = `rgba(0,0,0,${0.1 + level * 0.1})`;
   ctx.fillRect(0, 0, w, h);
   ctx.globalCompositeOperation = "source-over";
   const hue = level < 0.5 ? 220 - level * 2 * 70 : 150 - (level - 0.5) * 2 * 105; // blue, then green, then gold
-  const speed = (3 + level * 24) * (1 + k * 2.5); // rows per second
-  const spawn = (0.05 + level * 2.2) * (1 + k * 14); // drops started per idle column per second
-  const alpha = Math.min(1, (0.3 + level * 0.6) * rain.strength * (1 + k * 0.8));
+  const speed = 3 + level * 24; // rows per second
+  const alpha = (0.3 + level * 0.6) * rain.strength;
   const light = darkScheme.matches ? 64 : 40;
-  // Near the top, every drop's head glows white-hot.
-  const glow = rain.boost && level > 0.35;
-  if (glow) { ctx.shadowBlur = 4 + k * 14; }
   for (let c = 0; c < heads.length; c++) {
     if (heads[c] < 0) {
       // An idle column starts a drop now and then; far more often at a high level.
-      if (Math.random() < dt * spawn) heads[c] = 0;
+      if (Math.random() < dt * (0.05 + level * 2.2)) heads[c] = 0;
       continue;
     }
     const before = Math.floor(heads[c]);
     heads[c] += speed * dt * (0.6 + ((c * 7) % 5) / 6);
     const row = Math.floor(heads[c]);
-    // A fast drop can skip rows in one frame; draw each so the trail stays unbroken.
-    for (let r = before + 1; r <= row; r++) {
-      const h2 = hue + ((c * 13) % 30) - 15;
-      const head = r === row && glow;
-      ctx.fillStyle = head ? `hsla(${h2}, 100%, ${Math.min(95, light + 30 * k)}%, 1)` : `hsla(${h2}, 85%, ${light}%, ${alpha})`;
-      if (glow) ctx.shadowColor = head ? `hsla(${h2}, 100%, 60%, ${0.5 + k * 0.5})` : "transparent";
-      ctx.fillText(RAIN[rnd(RAIN.length)], c * cw, r * ch);
+    if (row !== before) {
+      ctx.fillStyle = `hsla(${hue + ((c * 13) % 30) - 15}, 85%, ${light}%, ${alpha})`;
+      ctx.fillText(RAIN[rnd(RAIN.length)], c * cw, row * ch);
     }
     if (row > tRows) heads[c] = -1;
   }
-  if (glow) { ctx.shadowBlur = 0; ctx.shadowColor = "transparent"; }
 }
 
 function tick(now: number) {
@@ -210,9 +213,28 @@ function tick(now: number) {
   last = now;
   const burst = now < burstUntil;
   if (burst) { for (let i = 0; i < 4 && drops.length < 90; i++) drops.push({ col: rnd(cols), row: -rnd(10), speed: 26 + Math.random() * 30, len: 10 + rnd(16) }); }
-  else if (drops.length < 7 && Math.random() < dt * 1.2) drops.push({ col: rnd(cols), row: -rnd(8), speed: 7 + Math.random() * 12, len: 8 + rnd(14) });
+  else if (pageLevel == null) { if (drops.length < 7 && Math.random() < dt * 1.2) drops.push({ col: rnd(cols), row: -rnd(8), speed: 7 + Math.random() * 12, len: 8 + rnd(14) }); }
+  else {
+    // The same drops as every page, only more of them, faster and longer. k is squared, so the last phases pour.
+    pageNow += (pageLevel - pageNow) * Math.min(1, dt * 1.5);
+    const k = pageNow * pageNow;
+    const most = 7 + Math.round(pageNow * 40 + k * 400);
+    const rate = 1.2 + pageNow * 20 + k * 300; // new drops a second
+    for (let n = Math.floor(rate * dt + Math.random()); n > 0 && drops.length < most; n--) {
+      drops.push({ col: rnd(cols), row: -rnd(8), speed: (7 + Math.random() * 12) * (1 + pageNow * 0.8 + k * 1.6), len: 8 + rnd(14) + Math.round(k * 10) });
+    }
+  }
+  sparks = sparks.filter((s) => now - s.start < s.life);
+  if (!celebrate && pointer.moved) {
+    // Any page with the background: only the grey characters already there scramble, blank cells stay blank.
+    pointer.moved = false;
+    for (let i = 0, tries = 0; i < 10 && tries < 40; tries++) {
+      const a = Math.random() * Math.PI * 2, d = 70 * Math.sqrt(Math.random()) * Math.random();
+      const col = Math.floor((pointer.x + Math.cos(a) * d * 1.4) / CELL_W), row = Math.floor((pointer.y + Math.sin(a) * d) / CELL_H);
+      if (grid[row]?.[col] && grid[row][col] !== " ") { sparks.push({ col, row, start: now, life: 350 + rnd(450), hue: 0, glitch: rnd(RAIN.length), grey: true }); i++; }
+    }
+  }
   if (celebrate) {
-    sparks = sparks.filter((s) => now - s.start < s.life);
     // About one cell in eight lights up each second, whatever the window size.
     const want = Math.min(320, Math.ceil(cols * rows * 0.12 * dt));
     for (let i = 0, tries = 0; i < want && tries < want * 4; tries++) {
@@ -235,7 +257,6 @@ function tick(now: number) {
   drops = drops.filter((d) => d.row - d.len < rows);
   drawBackground(now);
   drawRain(tile, dt);
-  drawRain(pageRain, dt);
 }
 
 function start() {
@@ -290,7 +311,7 @@ function onClick(ev: MouseEvent) {
 let resizeTimer = 0;
 const onResize = () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (!bg) return; buildBackground(); sizeRain(tile); sizeRain(pageRain); }, 150);
+  resizeTimer = setTimeout(() => { if (!bg) return; buildBackground(); sizeRain(tile); }, 150);
 };
 const onScheme = () => { if (bg) buildBackground(); };
 const onReduced = () => {
@@ -300,7 +321,7 @@ const onReduced = () => {
 const wake = () => { if (bg) start(); };
 // Only the bare background reacts to the cursor: over the lesson, a card or the menu nothing happens.
 const onPointer = (ev: PointerEvent) => {
-  if (!celebrate || (ev.target as HTMLElement).closest?.(".card, .tile, nav, .sheet, a, button, input, textarea, select, label")) return;
+  if ((ev.target as HTMLElement).closest?.(".card, .tile, nav, .sheet, a, button, input, textarea, select, label")) return;
   pointer = { x: ev.clientX, y: ev.clientY, moved: true };
 };
 const onVisibility = () => (document.hidden ? pause() : bg && start());
@@ -312,22 +333,11 @@ function sizeRain(rain: Rain | null) {
   rain.heads = Array.from({ length: Math.ceil(rain.canvas.clientWidth / rain.cw) }, () => -1);
 }
 
-/** The Roadmap's page rain, at a level from 0 to 1; null takes it away. */
+/** The Roadmap: from 0 to 1, how heavily the background's own drops fall; null puts them back to normal. */
 export function fxPageRain(level: number | null) {
-  if (level == null || !bg) {
-    pageRain?.canvas.remove();
-    pageRain = null;
-    return;
-  }
-  if (!pageRain) {
-    const canvas = document.createElement("canvas");
-    canvas.id = "fxrain";
-    canvas.setAttribute("aria-hidden", "true");
-    bg.after(canvas);
-    pageRain = { canvas, heads: [], level, target: level, cw: 13, ch: 17, font: 13, strength: 0.8, boost: true };
-    sizeRain(pageRain);
-  }
-  pageRain.target = Math.max(0, Math.min(1, level));
+  if (level == null || !bg) { pageLevel = null; pageNow = 0; return; }
+  if (pageLevel == null) pageNow = level; // arriving on the page: start at the right strength
+  pageLevel = Math.max(0, Math.min(1, level));
   start();
 }
 
@@ -395,8 +405,7 @@ export function fxStop() {
   reduced.removeEventListener("change", onReduced);
   clearTimeout(resizeTimer);
   bg.remove();
-  pageRain?.canvas.remove();
-  bg = null; layer = null; tile = null; pageRain = null; ripples = []; drops = []; sparks = []; flag = null; celebrate = false;
+  bg = null; layer = null; tile = null; pageLevel = null; ripples = []; drops = []; sparks = []; flag = null; celebrate = false;
 }
 
 /** Two seconds of heavy rain, for the moment a session is completed. */
