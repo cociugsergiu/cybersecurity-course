@@ -250,3 +250,12 @@ test("leaked keys are spotted in text, but not values the question itself gives"
   assert.match(said[0], /gives away/);
   assert.equal(said[1], "ok");
 });
+
+test("near-identical topic names count as one topic", async () => {
+  const { sameTopic } = await import("../core/domain/skills.ts");
+  assert.ok(sameTopic("Security mindset", "The security mindset"));
+  assert.ok(sameTopic("Threat models", "threat model"));
+  assert.ok(sameTopic("Trust boundaries, data versus code", "Trust boundaries: data vs. code versus"));
+  assert.ok(!sameTopic("Threat models", "Threat actors"));
+  assert.ok(!sameTopic("Rate limiting", "Rate limiting bypass"));
+});

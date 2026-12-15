@@ -10,7 +10,18 @@ import { today } from "./dates.ts";
 import { status, type Exercise } from "./exercises.ts";
 
 const W = config.skills;
-const key = (t: string) => t.trim().toLowerCase().replace(/\s+/g, " ");
+const SMALL = new Set(["the", "a", "an", "of", "and", "to", "in", "on", "for", "with", "its", "your"]);
+/** The words of a topic name that matter: lower case, no punctuation, no small words, no plural s. */
+export const topicWords = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s-]/g, " ").split(/[\s-]+/)
+  .filter((w) => w && !SMALL.has(w)).map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
+const key = (t: string) => topicWords(t).sort().join(" ");
+/** Two names for the same topic: the same words, or nearly (at least 80% shared, for names of three words or more). */
+export function sameTopic(a: string, b: string): boolean {
+  const x = new Set(topicWords(a)), y = new Set(topicWords(b));
+  if (!x.size || !y.size) return false;
+  const shared = [...x].filter((w) => y.has(w)).length, all = new Set([...x, ...y]).size;
+  return shared === all || (Math.min(x.size, y.size) >= 3 && shared / all >= 0.8);
+}
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /** What one exercise says about its topic, and when the learner last got it right. */
@@ -51,13 +62,15 @@ export async function skillMap(s: Space): Promise<Json> {
       for (const ex of l?.exercises ?? []) {
         const name = String(ex.topic || ex.title || "").slice(0, 120);
         if (!name) continue;
-        const t = topics.get(key(name)) ?? { topic: name, items: [] as { value: number; rightOn: string | null }[], exercises: 0, gaps: [] as Json[], lessons: new Map<string, string>() };
+        const found = topics.get(key(name)) ?? [...topics.values()].find((x) => sameTopic(x.topic, name));
+        const t = found ?? { topic: name, items: [] as { value: number; rightOn: string | null }[], exercises: 0, gaps: [] as Json[], lessons: new Map<string, string>() };
         t.exercises++;
         t.lessons.set(l!.session, l!.title);
         const e = evidence(ex, stateOf(answers, ex.id), warm[ex.id]);
         if (e) t.items.push(e);
         t.gaps.push(...progress.gaps.filter((g: Json) => g.source === ex.id));
-        topics.set(key(name), t);
+        if (!found) topics.set(key(name), t);
+        else if (name.length < t.topic.length) t.topic = name; // the shorter name reads better
       }
     }
     const taught = [...topics.values()].map((t) => ({
