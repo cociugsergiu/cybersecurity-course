@@ -8,8 +8,9 @@ input.short{width:160px}
 fieldset.conf{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14.5px}
 fieldset.conf legend{float:left;margin-right:14px;color:var(--muted);padding:0}
 .options{display:flex;flex-direction:column;gap:6px}
-.options label,.conf label{display:flex;gap:8px;align-items:baseline;cursor:pointer}
-.options input,.conf input,.line input{accent-color:var(--accent)}
+.options label,.conf label{display:flex;gap:10px;align-items:center;cursor:pointer;padding:3px 0}
+.line input[type=radio]{width:16px;height:16px} /* a code line keeps its height */
+.line input[type=radio]:checked{box-shadow:inset 0 0 0 3px var(--bg)}
 .classify{display:flex;flex-direction:column;gap:8px}
 .citem{display:grid;grid-template-columns:1fr 220px;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s)}
 .citem.wrong{border-color:var(--warn);background:var(--warn-soft)}
@@ -20,7 +21,7 @@ ol.order li::before{content:counter(o);font-family:var(--label-font);color:var(-
 ol.order li > span:first-of-type{flex:1}
 .moves{display:flex;gap:4px}
 .code{border:1px solid var(--line);border-radius:var(--r-s);overflow-x:auto;background:var(--bg);padding:6px 0}
-.line{display:flex;gap:10px;align-items:baseline;padding:1px 12px;cursor:pointer;white-space:pre}
+.line{display:flex;gap:10px;align-items:center;padding:1px 12px;cursor:pointer;white-space:pre}
 .line:hover,.line:has(input:checked){background:var(--accent-soft)}
 .line .ln{font-family:var(--label-font);font-size:12px;color:var(--muted);width:18px;text-align:right}
 .line code{border:0;background:none;padding:0;font-size:13.5px}

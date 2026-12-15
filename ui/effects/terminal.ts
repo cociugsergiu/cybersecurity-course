@@ -12,7 +12,7 @@ type Drop = { col: number; row: number; speed: number; len: number };
 type Spark = { col: number; row: number; start: number; life: number; hue: number; glitch?: number; grey?: boolean };
 
 // The color of the still characters, shared with the cursor scramble so they always match.
-const grey = (dark: boolean) => (dark ? "rgba(200,220,255,0.055)" : "rgba(20,40,80,0.05)");
+const grey = (dark: boolean) => (dark ? "rgba(200,220,255,0.055)" : "rgba(20,40,80,0.085)"); // light paper needs a little more ink
 
 export function terminal(snippets: string[]): Scene {
   const lines = snippets.length ? snippets : ["while (learning) { practice(); review(); }", "read -> try -> check -> repeat"];
@@ -93,7 +93,7 @@ export function terminal(snippets: string[]): Scene {
       // the Roadmap can have hundreds of drops at once.
       const STEPS = 12;
       for (let step = 0; step < STEPS; step++) {
-        ctx.fillStyle = `hsla(${m.hue}, 75%, ${light}%, ${step === 0 ? 0.55 : (1 - step / STEPS) * 0.28})`;
+        ctx.fillStyle = `hsla(${m.hue}, 75%, ${light}%, ${(step === 0 ? 0.55 : (1 - step / STEPS) * 0.28) * (dark ? 1 : 1.25)})`;
         for (const d of drops) {
           const head = Math.floor(d.row);
           const k0 = step === 0 ? 0 : Math.max(1, Math.ceil((step * d.len) / STEPS)), k1 = step === 0 ? 1 : Math.ceil(((step + 1) * d.len) / STEPS);
