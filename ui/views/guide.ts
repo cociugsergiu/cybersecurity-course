@@ -22,21 +22,21 @@ export function viewGuide(): string {
 
   <ol class="flow">
     ${step(1, "book", "Start", chat ? [
-      "Run <code>npm start</code> and open <a href=\"#today\">Today</a>.",
+      "Run <code>npm start</code> and open <a href=\"#progress\">Progress</a>.",
       "In Claude Code, say <b>start the next session</b>. Your mentor writes the lesson and sets the tasks.",
-      "Or press <b>Write this session</b> on Today to have it written here.",
+      "Or press <b>Write this session</b> on Progress to have it written here.",
     ] : [
-      "Open <a href=\"#today\">Today</a>. It always shows your next session.",
+      "Open <a href=\"#progress\">Progress</a>. It always shows your next session.",
       "Press <b>Write this session</b>. The lesson is written for you, then a second reader checks its facts and answers.",
       "Lessons are written one at a time, so each can build on what you found hard.",
     ])}
     ${step(2, "pencil", "Study", [
-      "Clear any review cards on Today first.",
+      "Clear any review cards on Progress first.",
       "Read the lesson and answer its exercises where they appear.",
       chat ? "Ask your mentor anything, at any point. Code and write-ups go in <code>my/work/</code>." : `In ${work} sessions, do the task yourself first. Take hints one at a time.`,
     ])}
     ${step(3, "check", "Finish", [
-      `${/^[aeiou]/i.test(kindName("understand")) ? "An" : "A"} ${esc(kindName("understand"))} session logs itself when every exercise is finished. Today then asks how long it took.`,
+      `${/^[aeiou]/i.test(kindName("understand")) ? "An" : "A"} ${esc(kindName("understand"))} session logs itself when every exercise is finished. Progress then asks how long it took.`,
       `${work} sessions end when you hand in your work and it is accepted.`,
       chat ? "Your mentor can review and close them too. Tell them roughly how long it took." : "Work that is not there yet comes back with what to improve. You can hand it in as often as you like.",
     ])}
@@ -61,7 +61,7 @@ export function viewGuide(): string {
     <ol class="timeline" aria-label="Review schedule: after 3, 7, 21 and 60 days, then closed">
       <li class="miss"><b>Miss</b><span>gap opened</span></li><li><b>3</b><span>days</span></li><li><b>7</b><span>days</span></li><li><b>21</b><span>days</span></li><li><b>60</b><span>days</span></li><li class="closed"><b>${icon("check")}</b><span>closed</span></li>
     </ol>
-    <p>An exercise you miss twice, or miss while certain, becomes a <a href="#gaps">knowledge gap</a> and returns as a review card on Today. So does a right answer you said was a guess.${technical ? " Pasted output and lab flags never do." : ""} Four correct reviews in a row close a gap. A wrong one brings it back the next day.</p></div>
+    <p>An exercise you miss twice, or miss while certain, becomes a <a href="#gaps">knowledge gap</a> and returns as a review card on Progress. So does a right answer you said was a guess.${technical ? " Pasted output and lab flags never do." : ""} Four correct reviews in a row close a gap. A wrong one brings it back the next day.</p></div>
 
   <div class="card"><h2>Three kinds of session</h2>
     <div class="kinds">
@@ -94,6 +94,6 @@ export function viewGuide(): string {
     <ul class="chips wide">
       ${chip("hand", "Try first, ask second. The struggle is where the skill forms.")}
       ${(state.course.rules as string[]).map((r) => chip("shield", esc(r))).join("")}
-      ${chip("solo", "Studied away from this app? Log the session with the form at the bottom of Today.")}
+      ${chip("solo", "Studied away from this app? Log the session with the form at the bottom of Progress.")}
     </ul></div>`;
 }

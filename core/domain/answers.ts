@@ -11,6 +11,7 @@ import { bonusLessons, loadCourse, loadLessons, stateOf, validSessionIds } from 
 import { day, today } from "./dates.ts";
 import { AI_TYPES, check, cleanAnswer, currentQuestion, finished, hintsOpen, publicView, status, type ExState } from "./exercises.ts";
 import { completeFinishedSessions, noteGap, REVIEW_STEPS } from "./progress.ts";
+import { reviewBrief } from "./review-brief.ts";
 
 export async function findExercise(s: Space, id: unknown) {
   const course = await loadCourse(s);
@@ -166,7 +167,8 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
     const course = await loadCourse(s);
     const lessons = [...(await loadLessons(s, course)), ...(await bonusLessons(s))];
     const ex = lessons.flatMap((l) => l.exercises).find((e) => e.id === gap.source);
-    const exDone = ex ? finished(status(ex, stateOf(await loadAnswers(s), ex.id))) : false;
+    const brief = reviewBrief(gap, lessons, await loadAnswers(s));
+    const exDone = ex ? !brief.open : false;
     const written = ex && AI_TYPES.has(ex.type);
 
     if (body.reveal === true) {
@@ -184,10 +186,15 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
       const { result, reason } = await assess(ai, {
         course,
         lesson: "Review of an earlier knowledge gap",
-        question: ex ? `Explain in your own words: ${gap.topic}` : "Explain in your own words the topic named below.",
+        question: ex ? `Explain in your own words: ${gap.topic}, as it applies to the original exercise.` : "Explain in your own words the topic named below.",
+        original: ex ? brief.question : undefined,
         learnerTopic: ex ? undefined : String(gap.topic), // a gap the learner added is the learner's own text
-        rubric: written && ex!.rubric?.length ? ex!.rubric : ["Shows a correct understanding of the topic, in substance"],
-        context: ex ? [`The gap was found in this exercise: ${ex.type === "predict" ? ex.question : ex.prompt}`, ex.explanation, ex.context].filter(Boolean).join(" ") : "",
+        rubric: brief.checks,
+        context: [
+          "This is a spaced review of a topic the learner missed before. The learner was shown the original exercise and, when it is finished, every rubric point below, and wrote to cover them.",
+          "Judge only against those points: a short answer that covers each point in substance is correct. Do not ask for depth, terms or examples the points do not require, and do not mark a general answer down for being general when it covers them.",
+          ex ? [ex.explanation, ex.context].filter(Boolean).join(" ") : "",
+        ].filter(Boolean).join(" "),
         answer,
       });
       if (!result) return { unavailable: true, reason };
