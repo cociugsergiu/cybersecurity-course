@@ -57,6 +57,11 @@ export const config = {
     /** When true, a phase's checkpoint counts as passed only once its boss is beaten too. */
     requiredForCheckpoint: false,
   },
+  /** Writing the next lesson in advance. */
+  writeAhead: {
+    /** Only for a learner who logged a session in this many days, so a paused course costs nothing. */
+    activeDays: 7,
+  },
   /** The monthly AI budget set in Settings, counted at API prices (an estimate with the claude command). */
   budget: {
     /** Share of the budget at which every page shows a warning. */
