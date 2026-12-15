@@ -7,6 +7,7 @@ import { publicView, status } from "../../core/domain/exercises.ts";
 import { actions, completeFinishedSessions } from "../../core/domain/progress.ts";
 import { workDraft, workHint, workSubmit, workView } from "../../core/lessons/work.ts";
 import { dispute } from "../../core/lessons/dispute.ts";
+import { exportCourse } from "../../core/storage/transfer.ts";
 import { AppError } from "../../core/errors.ts";
 import { locked } from "../../core/storage/files.ts";
 import { loadAnswers, loadBonus, loadProgress, saveProgress, type Space } from "../../core/storage/space.ts";
@@ -43,6 +44,7 @@ export const courseGet: Routes = {
   work: ({ space, query }) => workView(space, query.get("session")),
   lessonJob: async ({ space, app }) => app.lessons.status(space),
   bonus: ({ space, query }) => bonusView(space, query.get("id")),
+  export: ({ space, query }) => exportCourse(space, query.get("kind") === "course" ? "course" : "backup"),
 };
 
 export const coursePost: Routes = {

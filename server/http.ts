@@ -21,7 +21,7 @@ export function send(res: ServerResponse, status: number, body: string | Buffer,
 
 export const sendJson = (res: ServerResponse, data: unknown) => send(res, 200, JSON.stringify(data));
 
-export type Guard = { check(req: IncomingMessage, res?: ServerResponse): boolean; readBody(req: IncomingMessage): Promise<Json> };
+export type Guard = { check(req: IncomingMessage, res?: ServerResponse): boolean; readBody(req: IncomingMessage, limit?: number): Promise<Json> };
 
 export function createGuard(port: () => number): Guard {
   const hosts = () => [`localhost:${port()}`, `127.0.0.1:${port()}`];
@@ -32,7 +32,7 @@ export function createGuard(port: () => number): Guard {
       if (!hosts().includes(req.headers.host ?? "")) throw new AppError(403, "Unexpected Host header");
       return true;
     },
-    async readBody(req) {
+    async readBody(req, limit = config.maxBodyBytes) {
       if (!(req.headers["content-type"] || "").startsWith("application/json")) throw new AppError(415, "Send JSON");
       const origin = req.headers.origin;
       if (origin && !hosts().includes(origin.replace(/^http:\/\//, ""))) throw new AppError(403, "Cross-site request refused");
@@ -40,7 +40,7 @@ export function createGuard(port: () => number): Guard {
       const chunks: Buffer[] = [];
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > config.maxBodyBytes) throw new AppError(413, "Request too large");
+        if (size > limit) throw new AppError(413, "Request too large");
         chunks.push(chunk);
       }
       let body: unknown;
