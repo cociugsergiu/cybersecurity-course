@@ -1,7 +1,7 @@
 // What every AI engine can do. The rest of the app only knows this file, never which engine is behind it.
 import type { Json } from "../types.ts";
 
-export type Purpose = "assess" | "bonus" | "intake" | "research" | "plan" | "review" | "lesson" | "check" | "look" | "work";
+export type Purpose = "assess" | "bonus" | "intake" | "research" | "plan" | "review" | "lesson" | "check" | "look" | "work" | "chat" | "dispute" | "boss" | "judge";
 
 export type Ask = {
   purpose: Purpose;
@@ -43,4 +43,6 @@ export class AiError extends Error {
 }
 
 export const noUsage = (): Usage => ({ input: 0, output: 0, searches: 0, cost: 0 });
+/** Which model a request goes to: the strong one, or the fast one for light work (see config.ai.tier). */
+export type ModelFor = (purpose: Purpose) => string;
 export const addUsage = (a: Usage, b: Usage): Usage => ({ input: a.input + b.input, output: a.output + b.output, searches: a.searches + b.searches, cost: a.cost + b.cost });

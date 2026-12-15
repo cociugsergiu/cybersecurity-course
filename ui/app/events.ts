@@ -4,7 +4,7 @@ import { buildBonus } from "../views/bonus.js";
 import { moreHelp, saveWorkDraft, handIn } from "../components/work-form.js";
 import { writerAction } from "../components/session-writer.js";
 import { fieldInput } from "../components/choices.js";
-import { createSubmit, draftAction } from "../views/create.js";
+import { createSubmit, draftAction, planCost } from "../views/create.js";
 import { openCourse } from "../views/courses.js";
 import { call, post } from "./api.js";
 import { debounce, exerciseSubmit, lesson, paintExercise } from "./open-lesson.js";
@@ -65,6 +65,10 @@ view.addEventListener("click", async (ev) => {
 });
 
 view.addEventListener("input", (ev) => fieldInput(ev.target as HTMLElement)); // counters, and errors that go away once fixed
+view.addEventListener("change", (ev) => {
+  const t = ev.target as HTMLInputElement;
+  if (t.name === "target" && t.closest("[data-form=course]")) view.querySelector("[data-plan-cost]")!.textContent = planCost(t.value);
+});
 
 view.addEventListener("change", async (ev) => {
   const t = ev.target as HTMLInputElement;
@@ -107,7 +111,7 @@ view.addEventListener("submit", async (ev) => {
     errorBox.textContent = error ?? "";
     return;
   } else if (form.dataset.form === "settings") {
-    err = await post("settings", { engine: data.engine, model: data.model, claudeCommand: data.claudeCommand != null });
+    err = await post("settings", { engine: data.engine, model: data.model, claudeCommand: data.claudeCommand != null, economy: data.economy != null, prepareAhead: data.prepareAhead != null });
     if (!err) await load();
   }
   if (button) button.disabled = false;

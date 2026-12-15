@@ -1,5 +1,6 @@
 // Everything about the app itself: the library of courses, settings and AI access.
 import { APP_NAME, config } from "../../core/config.ts";
+import { planEstimates } from "../../core/ai/estimate.ts";
 import { describe, listSpaces, spaceFor } from "../../core/storage/library.ts";
 import type { App } from "../../core/app.ts";
 import type { Json } from "../../core/types.ts";
@@ -7,10 +8,12 @@ import type { AppContext, AppRoutes } from "../routes.ts";
 
 /** Never includes the key, only whether there is one. */
 export async function appInfo(app: App): Promise<Json> {
-  const [settings, ai, usage, spaces, drafts] = await Promise.all([app.settings.read(), app.ai.status(), app.settings.usage(), listSpaces(app.lib), app.planner.list()]);
+  const [settings, ai, usage, spaces, drafts, seen] = await Promise.all([app.settings.read(), app.ai.status(), app.settings.usage(), listSpaces(app.lib), app.planner.list(), app.settings.byPurpose()]);
+  const strong = settings.model || config.ai.model;
   return {
     name: APP_NAME,
-    settings: { engine: settings.engine, model: settings.model, claudeCommand: settings.claudeCommand }, models: config.ai.models,
+    settings: { engine: settings.engine, model: settings.model, claudeCommand: settings.claudeCommand, economy: settings.economy, prepareAhead: settings.prepareAhead }, models: config.ai.models,
+    fastModel: config.ai.fastModel, planCost: planEstimates(seen, { strong, fast: config.ai.fastModel, economy: settings.economy }),
     ai: { ...ai, hasKey: app.hasKey() }, usage,
     limits: config.planner.text, drafts, courses: (await Promise.all(spaces.map(describe))).filter(Boolean),
   };
@@ -23,8 +26,8 @@ export const appGet: AppRoutes = {
 
 export const appPost: AppRoutes = {
   async settings({ app, body }) {
-    const { engine, model, claudeCommand } = body;
-    await app.settings.change({ engine, model, claudeCommand });
+    const { engine, model, claudeCommand, economy, prepareAhead } = body;
+    await app.settings.change({ engine, model, claudeCommand, economy, prepareAhead });
     return appInfo(app);
   },
   async openCourse({ app, body }) {

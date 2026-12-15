@@ -24,15 +24,30 @@ export const config = {
     text: { goalMin: 3, goal: 300, background: 1500, answer: 200, request: 1000 },
     maxPhases: 16,
     maxSessions: 400,
+    /** For the estimate before a plan starts: how often each kind of request runs in one plan, and what a typical one
+        reads and writes. Once this computer has made plans, their real average replaces these. */
+    estimate: {
+      calls: { intake: 1, research: 1, plan: 3, review: 4, look: 1 },
+      tokens: { intake: [8_000, 2_000], research: [60_000, 12_000], plan: [30_000, 25_000], review: [40_000, 8_000], look: [6_000, 1_500] },
+      searches: { research: 10, review: 4 },
+      /** How much smaller a plan is for each answer to "How far do you want to get?", in the order the form lists them. */
+      size: [0.35, 0.6, 0.85, 1],
+    },
   },
   bonus: {
     findsPerLab: 20,
   },
   ai: {
-    /** Used with an API key unless Settings names another model. The claude command uses its own default. */
+    /** The strong model: planning, reviews, lessons, checking. Used with an API key unless Settings names another one.
+        With the claude command, empty means its own default. */
     model: "claude-opus-5-5",
+    /** The fast, cheaper model for light steps, unless Settings turns economy off. */
+    fastModel: "claude-sonnet-5-5",
+    /** Which model each kind of request uses. A new kind of request is added here, in timeout and in effort. */
+    tier: { assess: "fast", bonus: "fast", intake: "fast", research: "fast", plan: "strong", review: "strong", lesson: "strong", check: "strong", look: "fast", work: "strong", chat: "fast", dispute: "strong", boss: "strong", judge: "strong" },
     models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"],
-    /** Dollars per million tokens, for the estimate shown in Settings. */
+    /** Dollars per million tokens, for the estimates. Cached input is cheaper: written at cacheWrite, read at cacheRead times the price. */
+    cacheWrite: 1.25, cacheRead: 0.1,
     price: {
       "claude-opus-5-5": { input: 4, output: 20 },
       "claude-sonnet-5-5": { input: 2, output: 10 },
@@ -41,9 +56,9 @@ export const config = {
     pricePerSearch: 0.01,
     maxTokens: 64_000,
     /** Seconds each kind of request may take. */
-    timeout: { assess: 120, bonus: 300, intake: 180, research: 900, plan: 1200, review: 900, lesson: 1200, check: 900, look: 300, work: 300 },
+    timeout: { assess: 120, bonus: 300, intake: 180, research: 900, plan: 1200, review: 900, lesson: 1200, check: 900, look: 300, work: 300, chat: 180, dispute: 300, boss: 600, judge: 300 },
     /** How hard the model thinks about each kind of request. */
-    effort: { assess: "medium", bonus: "medium", intake: "low", research: "medium", plan: "high", review: "high", lesson: "high", check: "high", look: "low", work: "medium" },
+    effort: { assess: "medium", bonus: "medium", intake: "low", research: "medium", plan: "high", review: "high", lesson: "high", check: "high", look: "low", work: "medium", chat: "low", dispute: "high", boss: "medium", judge: "medium" },
     /** How many web searches one research or review step may run. */
     maxSearches: 12,
     /** A reply in the wrong form is asked for again, up to this many tries in total. */
