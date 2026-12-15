@@ -1,0 +1,26 @@
+/* Every color, font and radius of the app. Other style sheets only use these names, so a theme can change the whole look
+   by changing this list. System fonts, so it works offline. */
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --ink:#15202c; --muted:#5a6775; --line:#d5dbe3;
+  --accent:#2747c9; --accent-ink:#ffffff; --accent-soft:#e4e9fb;
+  --warn:#a85b00; --warn-soft:#fbefd9; --ok:#17734f; --ok-soft:#dff3ea;
+  --c-found:#3559d6; --c-attack:#c44a30; --c-defend:#17836a; --c-career:#7d4fc0; --seg-ink:#ffffff;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --seg-done:rgba(0,0,0,.28); --shadow:10 20 40;
+  /* streak flame */
+  --flame-core:#ffe27a; --flame-mid:#ff9d2e; --flame-edge:#e2452b; --flame-glow:#ff8a2a88; --flame-glow-2:#ff8a2aaa; --flame-glow-3:#ffb02acc;
+  /* tooltip */
+  --tip-bg:#04080b; --tip-edge:#000; --tip-ink:#a6f7cf; --tip-strong:#fff; --tip-bright:#5dffb4; --tip-bright-rgb:93 255 180; --tip-code:#ffd35c; --tip-glow:46 230 150; --tip-scan:rgba(120,255,190,.035);
+  /* bonus labs: the prize color */
+  --prize:#ffcf4a; --prize-2:#ff8a3d; --prize-ink:#1a1000; --prize-line:#ffb020; --prize-icon:#e09a00; --prize-glow:255 190 60; --prize-glow-2:255 170 50;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#10151c; --surface:#18202a; --ink:#e7ecf2; --muted:#98a5b3; --line:#2b3643;
+    --accent:#8ea4ff; --accent-ink:#0d1320; --accent-soft:#1f2a4a;
+    --warn:#f0b45a; --warn-soft:#3a2c12; --ok:#5fd0a4; --ok-soft:#143327;
+    --c-found:#7f9bff; --c-attack:#f0846a; --c-defend:#4fc3a3; --c-career:#b594ee; --seg-ink:#0d1320;
+  }
+}

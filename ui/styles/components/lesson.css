@@ -1,0 +1,19 @@
+/* A lesson's text and the sheet it lies on. */
+.prose{max-width:72ch;display:flex;flex-direction:column;gap:12px}
+.prose h1{font-size:26px} .prose h2{font-size:20px;margin-top:10px} .prose h3{font-size:17px;margin-top:6px}
+.prose ul,.prose ol{margin:0;padding-left:22px}
+.prose pre{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:14px;margin:0}
+.prose code{font-family:var(--mono);font-size:.92em;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.prose pre code{border:0;padding:0;background:none}
+.prose blockquote{margin:0;padding-left:14px;border-left:3px solid var(--line);color:var(--muted)}
+
+/* An open lesson sits on a solid sheet as wide as the cards on every other page, so the background never shows through the text. */
+article.sheet{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 10px 40px rgb(var(--shadow) / .12);padding:32px 48px 44px;display:flex;flex-direction:column;gap:14px}
+article.sheet > .row{justify-content:space-between}
+.sheet .prose{max-width:none}
+.sheet .prose pre,.sheet .prose code{background:var(--bg)}
+.sheet .prose pre code{background:none}
+.sheet .card{background:var(--bg)}
+.sheet .card input[type=text],.sheet .card input[type=number],.sheet .card textarea,.sheet .card select{background:var(--surface)}
+@media (max-width:760px){article.sheet{padding:20px 16px 28px;border-radius:8px}}

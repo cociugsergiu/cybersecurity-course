@@ -1,0 +1,38 @@
+/* The track, its milestones and the phase cards. */
+.track{min-width:720px;display:flex;flex-direction:column;gap:6px}
+.pins{position:relative;height:26px}
+.pin{position:absolute;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-family:var(--mono);font-size:12px}
+.pin span{min-width:20px;height:20px;border-radius:999px;border:1.5px solid var(--ink);background:var(--surface);display:grid;place-items:center;padding:0 5px}
+.pin::after{content:"";width:1.5px;height:6px;background:var(--ink)}
+.pin.here span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pin.here::after{background:var(--accent)}
+.bar{display:flex;gap:2px;height:40px}
+.seg{position:relative;display:grid;place-items:center;color:var(--seg-ink);font-family:var(--mono);font-size:13px;border-radius:3px;min-width:0;text-decoration:none;overflow:hidden;background:var(--cat)}
+.seg i{position:absolute;inset:0 auto 0 0;background:var(--seg-done)}
+.seg b{position:relative;font-weight:500}
+
+.ticks{position:relative;height:18px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}
+.ticks span:last-child{transform:translateX(-100%)}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin:0;padding:0;list-style:none}
+.key li{display:flex;align-items:center;gap:8px}
+.sw{width:13px;height:13px;border-radius:3px;background:var(--cat)}
+
+.phase{border-top:3px solid var(--cat);scroll-margin-top:16px}
+.phase.current{box-shadow:0 0 0 2px var(--accent)}
+.phead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.phead .right{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.pnum{font-family:var(--mono);font-size:13px;color:var(--cat)}
+.cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:16px 22px}
+@media (max-width:980px){.cols{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.cols{grid-template-columns:1fr}}
+.cols div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cols ul{margin:0;padding-left:18px;font-size:14.5px}
+.cols p{font-size:14.5px}
+.note{font-size:14px;border-top:1px dashed var(--line);padding-top:10px}
+
+.slots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.slots li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
+.slots li:last-child{border-bottom:0}
+.slots .n{font-family:var(--mono);font-size:13px;color:var(--muted);width:64px}

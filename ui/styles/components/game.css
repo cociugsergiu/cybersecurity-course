@@ -1,0 +1,44 @@
+/* ---------- game layer ---------- */
+/* The page takes the color of the phase you are in. */
+main[data-cat=found],main[data-cat=attack],main[data-cat=defend],main[data-cat=career]{--accent:var(--cat);--accent-soft:color-mix(in srgb,var(--cat) 14%,var(--surface))}
+.rank{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14.5px}
+.rank .badge{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;padding:3px 12px;border-radius:999px;color:var(--accent-ink);background:linear-gradient(100deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--c-career)));background-size:200% 100%;animation:sheen 6s linear infinite}
+.rank .flaggroup{margin-left:auto;display:flex;align-items:center;gap:12px}
+.rank .flags.found b{color:var(--warn);animation:pop .7s}
+@keyframes sheen{to{background-position:-200% 0}}
+@keyframes pop{30%{transform:scale(1.6)}}
+.rank .flags b{display:inline-block}
+
+.tile.streak,.tile.gaps{position:relative;padding-right:58px}
+.flame{position:absolute;right:20px;bottom:22px;width:22px;height:22px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);transform-origin:center;background:radial-gradient(circle at 70% 70%,var(--flame-core) 0 22%,var(--flame-mid) 45%,var(--flame-edge) 80%);box-shadow:0 0 14px var(--flame-glow);animation:flicker 1.1s ease-in-out infinite alternate}
+.flame[data-heat="2"]{width:26px;height:26px} .flame[data-heat="3"]{width:30px;height:30px}
+.flame[data-heat="4"]{width:34px;height:34px;box-shadow:0 0 22px var(--flame-glow-2)} .flame[data-heat="5"]{width:38px;height:38px;box-shadow:0 0 30px var(--flame-glow-3);animation-duration:.7s}
+.flame[data-state=low]{filter:saturate(.45) brightness(.9);opacity:.75;animation-duration:2.2s}
+.flame[data-state=out]{background:var(--line);box-shadow:none;animation:none;opacity:.7}
+@keyframes flicker{0%{transform:rotate(-45deg) scale(.92,1)}50%{transform:rotate(-41deg) scale(1.04,.96)}100%{transform:rotate(-48deg) scale(.97,1.07)}}
+
+.radar{position:absolute;right:6px;top:50%;width:50px;height:50px;margin-top:-25px}
+.radar .ring{fill:none;stroke:var(--line);stroke-width:.8}
+.radar .sweep{fill:var(--ok);opacity:.22;animation:sweep 4s linear infinite}
+.radar .blip{fill:var(--muted);transition:opacity 1.2s, r 1.2s}
+.radar .blip.due{fill:var(--warn);animation:blip 1.4s ease-in-out infinite}
+.radar .blip.gone{opacity:0}
+@keyframes sweep{to{transform:rotate(360deg)}}
+@keyframes blip{50%{opacity:.25}}
+
+[data-typed].typing::after{content:"▍";margin-left:2px;color:var(--accent);animation:caret .8s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+
+.tile.sessions.leveled{animation:unlock 1.6s ease-out}
+
+@media (prefers-reduced-motion: reduce){
+  .rank .badge,.flame,.radar .sweep,.radar .blip.due,.card.unlocked,.tile.sessions.leveled,.ex.flash-ok,.ex.flash-miss,[data-typed].typing::after{animation:none}
+}
+
+.tile.streak b .muted{font-size:14px;font-weight:500}
+
+/* ---------- animations shared by the other pages ---------- */
+h1.typing::after{content:"▍";margin-left:2px;color:var(--accent);animation:caret .8s steps(1) infinite}
+.fb.typing::after{content:"▍";color:var(--accent);animation:caret .8s steps(1) infinite}
+[data-ticker]{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){h1.typing::after,.fb.typing::after{animation:none}}
