@@ -8,10 +8,11 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { config } from "../config.ts";
 
 export type Exercise = Record<string, any> & { id: string; type: string };
 export type Attempt = Record<string, any>;
-export type ExState = { attempts: Attempt[]; hints: number; prediction: string | null; draft: string; revealed?: boolean; covered?: number[] };
+export type ExState = { attempts: Attempt[]; hints: number; prediction: string | null; draft: string; revealed?: boolean; covered?: number[]; disputes?: Attempt[] };
 export type Status = "todo" | "doing" | "pending" | "done" | "shown";
 /** Finished means nothing more to do here: solved, or the solution was shown after repeated misses. */
 export const finished = (s: Status) => s === "done" || s === "shown";
@@ -43,6 +44,11 @@ export async function loadLesson(courseDir: string, relPath: string): Promise<{ 
   return { markdown, exercises };
 }
 
+/** Types a checker can correct: a flag's answer is only a hash, so there is nothing to show it. */
+export const DISPUTABLE = new Set(["text", "explain", "predict", "choice", "number", "classify", "order", "output", "bug"]);
+export const canDispute = (ex: Exercise, st: ExState) => config.disputes.enabled && DISPUTABLE.has(ex.type)
+  && st.attempts.filter((a) => a.verdict !== "pending").length >= config.disputes.afterAttempts && (st.disputes ?? []).length < config.disputes.perExercise;
+
 export function status(ex: Exercise, st: ExState): Status {
   const last = st.attempts.at(-1);
   if (last?.verdict === "correct") return "done";
@@ -72,6 +78,8 @@ export function publicView(ex: Exercise, st: ExState) {
     hintCount: hintsOpen(ex, st) ? (ex.hints ?? []).length : 0, hints: hintsOpen(ex, st) ? (ex.hints ?? []).slice(0, st.hints) : [],
     attempts: st.attempts, draft: st.draft, question: currentQuestion(ex, st),
     isFollowUp: currentQuestion(ex, st) !== (ex.type === "predict" ? ex.question : ex.prompt),
+    disputes: (st.disputes ?? []).map((d) => ({ at: d.at, verdict: d.verdict, reason: d.reason })), fixed: Boolean(ex.fixed),
+    canDispute: canDispute(ex, st),
   };
   if (ex.type === "choice") Object.assign(view, { options: ex.options, multiple: Array.isArray(ex.answer) });
   if (ex.type === "number") view.unit = ex.unit ?? "";

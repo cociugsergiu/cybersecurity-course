@@ -48,3 +48,12 @@ button:disabled{opacity:.6;cursor:progress}
 .ex.flash-miss{animation:flashmiss .9s ease-out}
 @keyframes flashok{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 75%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
 @keyframes flashmiss{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--warn) 75%,transparent)}20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}100%{box-shadow:0 0 0 16px transparent;transform:none}}
+
+/* "This is wrong": the checks so far, and the form to ask for one. */
+.disputes{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.dispute{border-left:3px solid var(--line);padding:4px 0 4px 12px}
+.dispute.won{border-left-color:var(--ok)}
+.dispute p{margin:2px 0}
+.disputeform summary{cursor:pointer;color:var(--muted);font-size:14px}
+.disputeform summary:hover{color:var(--accent)}
+.disputeform form{margin-top:10px}

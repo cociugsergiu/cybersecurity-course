@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Space } from "../storage/space.ts";
-import { loadBonus, loadWritten, writtenDir } from "../storage/space.ts";
+import { loadBonus, loadFixes, loadWritten, writtenDir } from "../storage/space.ts";
 import type { Json } from "../types.ts";
 import { withDefaults } from "./pack.ts";
 import { emptyState, loadLesson, type Exercise, type ExState } from "./exercises.ts";
@@ -29,6 +29,14 @@ export function validSessionIds(course: Json): Set<string> {
   return ids;
 }
 
+/** Lays corrected exercises over the ones in the files. A correction must keep the exercise's id and type. */
+async function withFixes<T extends { exercises: Exercise[] }>(s: Space, lessons: T[]): Promise<T[]> {
+  const fixes = (await loadFixes(s)).exercises ?? {};
+  if (!Object.keys(fixes).length) return lessons;
+  for (const l of lessons) l.exercises = l.exercises.map((e) => (fixes[e.id]?.type === e.type ? { ...fixes[e.id], id: e.id, fixed: true } : e));
+  return lessons;
+}
+
 export type LessonInfo = { session: string; title: string; kind: string; checkpoint: boolean; markdown: string; exercises: Exercise[] };
 
 /** Every session that has a lesson file, with its exercises. */
@@ -45,14 +53,14 @@ export async function loadLessons(s: Space, course: Json): Promise<LessonInfo[]>
       out.push({ session: entry.id, title: String(entry.title ?? ""), kind: String(entry.kind ?? ""), checkpoint: entry.id === `${p.id}-s${p.sessions}`, ...lesson });
     } catch (err: any) { console.error(`Skipping lesson for ${entry.id}: ${err.message}`); }
   }
-  return out;
+  return withFixes(s, out);
 }
 
 /** Bonus labs, shaped like lessons so the exercise actions treat both the same way. */
 export async function bonusLessons(s: Space): Promise<LessonInfo[]> {
-  return (await loadBonus(s)).labs.filter((l: Json) => Array.isArray(l.exercises)).map((l: Json) => ({
+  return withFixes(s, (await loadBonus(s)).labs.filter((l: Json) => Array.isArray(l.exercises)).map((l: Json) => ({
     session: String(l.id), title: `Bonus lab: ${l.title}`, kind: "bonus", checkpoint: false, markdown: "", exercises: l.exercises,
-  }));
+  })));
 }
 
 export const stateOf = (answers: Json, id: string): ExState => ({ ...emptyState(), ...(answers.exercises[id] ?? {}) });
