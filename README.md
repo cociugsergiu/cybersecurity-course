@@ -1,8 +1,10 @@
-# Cybersecurity course
+# Course Studio
 
-A self-paced course from web developer to security practitioner: 244 sessions of about 2.5 hours, in 14 phases. The full plan is in [ROADMAP.md](ROADMAP.md).
+An app that builds a course for one person and then teaches it. You describe yourself, what you want to learn and why. It researches the field, plans a course, has the plan reviewed twice by separate AI agents, and writes your lessons one at a time, with a look that fits the subject.
 
-## Run the tracker
+It comes with its first course: from web developer to security practitioner, 244 sessions of about 2.5 hours, in 14 phases. That plan is in [ROADMAP.md](ROADMAP.md).
+
+## Run it
 
 Needs Node 24 or newer. Nothing to install.
 
@@ -10,11 +12,43 @@ Needs Node 24 or newer. Nothing to install.
 npm start
 ```
 
-Then open http://localhost:4310. The tracker shows your next session, the roadmap with a finish forecast, lessons, exercises, knowledge gaps, history and portfolio.
+Then open http://localhost:4310.
+
+## Create a course
+
+1. Open **Settings** and connect an AI (see below).
+2. Open **Courses**, then **Create a course**. Write a few sentences about yourself, your goal, your reason and your weekly hours. You may get up to four questions back.
+3. Wait. The app researches the subject on the web, drafts a plan, has two separate reviewers check it, improves it, and has two new reviewers check the result. Finished steps are saved, so you can close the app and continue later.
+4. Read the plan, what the reviews changed and the sources. Accept it, or say what you want different.
+5. On **Today**, choose **Write this session** whenever you are ready for the next one. A second agent checks its facts and answer keys first.
+
+## Connect an AI
+
+| Engine | For | Cost |
+|---|---|---|
+| Anthropic API with your own key | Everyone | Anthropic bills you for what you use |
+| The `claude` command | People who already use [Claude Code](https://claude.com/claude-code) in a terminal | Counts toward that account |
+
+For the API, set `ANTHROPIC_API_KEY` in the environment. If the `claude` command is installed somewhere unusual, set `COURSE_CLAUDE_BIN=/path/to/claude`. The AI never gets access to your files or a terminal. The Settings page shows an estimate of what was used.
+
+### What uses the AI, and what does not
+
+| Feature | AI | Notes |
+|---|---|---|
+| Planner, lessons, written-answer grading, work review | Yes | Planning, lessons and reviews use the strong model; quick steps (grading, intake, chat) the fast one. "Economy" in Settings controls this. |
+| Writing the next lesson ahead | Yes, one lesson | Off in Settings if you prefer to wait. Only one lesson ahead, never more. |
+| "Something wrong with this exercise?" | One request | After at least one attempt, twice per exercise at most. |
+| Mentor chat | One request per message | The last 20 messages go along. |
+| Boss fights | One request to build | Playing and replaying cost nothing. |
+| Saved test conversations (`npm run eval`) | Yes | Shows an estimate and asks first. Never part of `npm test`. |
+| Warm-up, skill map (off for now), collection, review cards, backups, rank | No | Free. |
+| Speaking instead of typing | No AI, but | The browser does it: Chrome and Edge send the audio to Google or Microsoft, Safari to Apple. The app asks once before the first use. |
+
+With the API key, web searches during planning cost about $0.01 each on top. With the `claude` command, everything counts toward your Claude plan.
 
 ## How a session works
 
-You study with an AI mentor. The same guide is in the tracker under **How it works**.
+This describes the security course with an AI mentor in Claude Code. In any course you can also stay in the app: it writes the sessions and reviews your work itself. The same guide is in the app under **How it works**.
 
 **Starting**
 
@@ -45,25 +79,20 @@ Session 1's lesson is already written, so you can open it from the Today screen 
 
 Progress is counted in sessions, not dates. A session is a unit of content planned for about 2.5 hours; log the hours it really took. A long day can cover several sessions, a short evening covers part of one, and the tracker forecasts your finish date from your real pace.
 
-## Getting written answers assessed in the app
-
-The tracker sends written answers to the Claude Code command line on your own computer and shows the assessment in a few seconds. For that, the `claude` command must be installed and signed in (see [Claude Code](https://claude.com/claude-code) for how to install it). The assessor runs with all of its tools switched off. The lesson page tells you whether the command was found. If it is installed somewhere unusual, start the tracker with `COURSE_CLAUDE_BIN=/path/to/claude npm start`. Assessments use your own Claude account.
-
-Without it, the tracker still saves your answers. Ask the mentor in chat to check them and the results appear in the tracker.
-
 ## What is shared and what is private
 
 | Folder | What it holds | Shared |
 |---|---|---|
 | `course/` | The plan, lessons, exercises | Yes |
-| `app/` | The tracker | Yes |
-| `my/` | Your progress, answers, write-ups and code | No, excluded from Git |
+| `core/` | The app without a front end: courses, progress, planner, lessons, AI | Yes |
+| `server/`, `ui/` | The local server and the screens | Yes |
+| `my/` | Your progress, answers, write-ups and code, and the courses you create (`my/courses/`) | No, excluded from Git |
 
 If you received this course from someone else, you start with an empty `my/` folder. The tracker creates it on first run and you begin at session 1. In your first session the mentor asks about your background and goals and saves them in `my/profile.md`, so the teaching fits you.
 
 ## Without a mentor
 
-You can still read the lessons, do the exercises and log sessions yourself: the Today screen has a "Log this session yourself" form. Lessons are written one session ahead, so only the lessons already in the course are available this way.
+Connect an AI in Settings. **Write this session** then prepares the next lesson, and the work of Build, Break and checkpoint sessions is handed in at the bottom of its page. Accepted work closes the session. Without any AI you can still read the lessons that exist, answer the instant-check exercises and log sessions yourself.
 
 ## Read lessons in the tracker, not in the folder
 
@@ -73,10 +102,39 @@ The files in `course/lessons/` contain every answer, rubric and hint, because th
 
 - Node 24 or newer. There is nothing to install: `npm start` runs the tracker as it is.
 - A macOS or Linux shell with `curl` (on Windows, use WSL).
-- Claude Code with your own Claude subscription, for the mentor and for assessed answers.
+- An AI connection for assessed answers and new lessons, and Claude Code if you want the mentor in chat.
 
 ## Following along from a copy
 
-New lessons are published in this repository by the course owner. Get them with `git pull`. If you reach a session whose lesson does not exist yet, your own mentor writes one locally in `course/`; before your next `git pull`, set those local changes aside with `git stash`, or the two versions will conflict.
+New lessons are published in this repository by the course owner. Get them with `git pull`. If you reach a session whose lesson does not exist yet, the app can write one for you in `my/written/`, which never conflicts. A mentor in Claude Code writes it locally in `course/` instead; then, before your next `git pull`, set those local changes aside with `git stash`, or the two versions will conflict.
 
 The mentor's own instructions are in [course/MENTOR.md](course/MENTOR.md).
+
+## Change the app
+
+No framework, no packages and no build step. Settings and limits are in [core/config.ts](core/config.ts), colors and fonts in `ui/styles/tokens.css` and `ui/themes/`. 
+Every optional feature has its own section in `core/config.ts` with an `enabled` switch; switching one off removes its routes and its menu link:
+
+| Feature | Config | Files |
+|---|---|---|
+| Corrections ("this is wrong") | `disputes` | `core/lessons/dispute.ts` |
+| Backups and shared courses | `transfer` | `core/storage/transfer.ts`, Courses page |
+| Daily warm-up | `warmup` | `core/domain/warmup.ts`, `ui/views/warmup.ts` |
+| Skill map (off for now: `enabled: false`) | `skills` (all weights) | `core/domain/skills.ts`, `ui/views/skills.ts` |
+| Collection book | `collection` | `ui/views/collection.ts` |
+| Mentor chat | `chat` | `core/mentor/chat.ts`, `ui/components/chat.ts` |
+| Boss fights | `boss` (lives, steps, unlock share, `requiredForCheckpoint`) | `core/lessons/boss.ts`, `ui/views/boss.ts` |
+| Spoken answers | `course.json` → `speech.lang` | `ui/components/speech.ts`, exercise type `speak` |
+| Models and prices | `ai` (`tier`, `fastModel`, cache prices) | `core/ai/` |
+
+To add a page: a view in `ui/views/`, one line in the `views` table in `ui/app/router.ts`, and a menu link in `ui/index.html`. To add a server action: a function in `core/`, one line in `server/routes/*.ts`. Run the tests with:
+
+```bash
+npm test
+```
+
+Saved test conversations with the real AI (costs money or plan usage; it asks first):
+
+```bash
+npm run eval
+```

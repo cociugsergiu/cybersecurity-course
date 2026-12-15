@@ -1,0 +1,51 @@
+// Starts the app's local server. No packages: Node runs this TypeScript directly.
+//
+// It listens on 127.0.0.1 only, so nothing else on the network can reach it. See http.ts for the checks on each request.
+//
+//   npm start      a page in your own browser, using course/ and my/ in this folder
+//
+// With ANTHROPIC_API_KEY set, the app can use the Anthropic API. The key stays in this process's memory only.
+import { createServer } from "node:http";
+import path from "node:path";
+import { createApp } from "../core/app.ts";
+import { APP_NAME, config } from "../core/config.ts";
+import { AppError } from "../core/errors.ts";
+import { codeHash } from "./code-version.ts";
+import { createGuard, send } from "./http.ts";
+import { api } from "./routes.ts";
+import { sendFile } from "./static.ts";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const key = process.env.ANTHROPIC_API_KEY || null;
+delete process.env.ANTHROPIC_API_KEY; // so no program started from here inherits it
+
+const app = createApp({
+  packDir: path.resolve(process.env.COURSE_PACK_DIR || path.join(ROOT, "course")),
+  dataDir: path.resolve(process.env.COURSE_DATA_DIR || path.join(ROOT, "my")),
+  key,
+});
+// Stopping the server also stops what it started.
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => process.exit(0));
+
+const startedWith = await codeHash(ROOT);
+let port = Number(process.env.PORT ?? config.port);
+const guard = createGuard(() => port);
+
+const server = createServer(async (req, res) => {
+  try {
+    if (!guard.check(req, res)) return;
+    const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
+    if (req.method !== "GET" && req.method !== "POST") throw new AppError(405, "Method not allowed");
+    if (url.pathname.startsWith("/api/")) return await api(app, guard, req, res, url, async () => ({ serverCode: startedWith, diskCode: await codeHash(ROOT) }));
+    if (req.method !== "GET") throw new AppError(405, "Method not allowed");
+    await sendFile(res, url.pathname, path.join(ROOT, "ui"));
+  } catch (err) {
+    const known = err instanceof AppError;
+    if (!known) console.error(err);
+    send(res, known ? err.status : 500, JSON.stringify({ error: known ? err.message : "Server error; the log has the details" }));
+  }
+});
+server.listen(port, "127.0.0.1", () => {
+  port = (server.address() as any).port;
+  console.log(`${APP_NAME} is running at http://localhost:${port}`);
+});

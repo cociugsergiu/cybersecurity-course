@@ -1,0 +1,80 @@
+/* The frame of every page: menu, main column and page header. */
+/* The page is centered. The menu is a rail of icons floating to its left, level with the top of the page's content
+   (nav.ts follows it while scrolling; --navtop is the same place before any script runs, so nothing moves on load).
+   Labels show in the tooltip. Folded (html.navmin, set by boot.ts before the first paint), only the chevron is left. */
+html{scrollbar-gutter:stable} /* the page is as wide with or without a scroll bar, so it does not shift once content arrives */
+body{--navw:54px;--gap:14px;--padx:36px;--padtop:32px;--headh:152px;--rowgap:26px;--navtop:calc(var(--padtop) + var(--headh) + var(--rowgap));--side:calc(var(--navw) + var(--gap) + 16px - var(--padx) + 16px); /* the rail sits --gap from the cards' edge */
+  --mainw:min(1020px, 100% - var(--side) - 16px);--mainx:max(var(--side), (100% - var(--mainw)) / 2)}
+.shell{min-height:100%}
+nav{position:fixed;top:var(--navtop);left:calc(var(--mainx) + var(--padx) - var(--navw) - var(--gap));width:var(--navw);z-index:5;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:0 8px 28px rgb(var(--shadow) / .09)}
+.navtoggle{display:grid;place-items:center;width:40px;height:30px;padding:0;border-radius:var(--r);background:transparent;border:1px solid transparent;color:var(--muted)}
+.navtoggle:hover{background:var(--bg);color:var(--ink)}
+.navtoggle .ni{transition:transform .22s ease}
+html.navmin .navtoggle .ni{transform:rotate(180deg)}
+.navlinks{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:2px;padding-top:6px;border-top:1px solid var(--line)}
+html.navopened .navlinks{animation:navin .22s ease} /* only when opened by hand, never on load */
+html.navmin .navlinks{display:none}
+@keyframes navin{from{opacity:0;transform:translateY(-8px)}}
+nav a{display:grid;place-items:center;width:40px;height:38px;border-radius:var(--r);color:var(--muted);text-decoration:none}
+nav a:hover{background:var(--bg);color:var(--accent)}
+nav a.on{background:var(--accent-soft);color:var(--accent)}
+nav a .nl{display:none}
+nav a.sep{position:relative;margin-top:9px}
+nav a.sep::before{content:"";position:absolute;top:-6px;left:6px;right:6px;border-top:1px solid var(--line)}
+.ni{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{padding:var(--padtop) var(--padx) 72px;width:var(--mainw);margin:0 0 0 var(--mainx);display:flex;flex-direction:column;gap:var(--rowgap);outline:none}
+@media (prefers-reduced-motion: reduce){.navtoggle .ni{transition:none}.navlinks{animation:none}}
+@media (max-width:760px){
+  nav{position:sticky;top:0 !important;left:auto;width:auto;border-radius:0;border-width:0 0 1px;box-shadow:none;padding:8px}
+  .navtoggle,nav .ctip{display:none}
+  .navlinks,html.navmin .navlinks{display:flex;flex-direction:row;flex-wrap:wrap;margin:0;padding:0;border:0;animation:none}
+  nav a{display:flex;gap:8px;width:auto;height:auto;padding:7px 9px;font-size:15px;color:var(--ink)}
+  nav a .nl{display:inline}
+  nav a.sep{margin-top:0} nav a.sep::before{display:none}
+  main{width:100%;margin:0;padding:22px 16px 56px}
+}
+
+/* The "How it works" link: a compass whose needle swings. */
+nav a.guide .ico{width:19px;height:19px}
+nav a.guide .ring{fill:none;stroke:var(--accent);stroke-width:1.8}
+nav a.guide .needle{fill:var(--accent);transform-origin:12px 12px;animation:needle 5s ease-in-out infinite}
+nav a.guide .hub{fill:var(--surface)}
+nav a.guide:hover .needle{animation-duration:1.2s}
+@keyframes needle{0%,100%{transform:rotate(-28deg)}18%{transform:rotate(40deg)}34%{transform:rotate(12deg)}50%{transform:rotate(32deg)}72%{transform:rotate(-12deg)}}
+@media (prefers-reduced-motion: reduce){nav a.guide .needle{animation:none}}
+
+/* ---------- page header: identical height on every page ----------
+   Rows: path 20px, title 38px (one line), description 44px (two lines, clamped). Only on a phone may it grow. */
+/* Frosted glass, so the header stays readable while the background moves behind it and still shows through. */
+.pagehead{position:relative;z-index:4;display:flex;align-items:center;gap:24px;height:var(--headh);flex:none;padding:15px 22px;border-radius:var(--r-l);
+  background:color-mix(in srgb,var(--surface) 60%,transparent);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  -webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25)}
+@media (prefers-reduced-transparency: reduce){.pagehead{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.ph-main{flex:1;min-width:0;display:grid;grid-template-rows:20px 38px 44px;row-gap:9px}
+.ph-path{font-family:var(--label-font);font-size:12.5px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-path i{font-style:normal;margin:0 5px;opacity:.6}
+.ph-path .ph-root{color:var(--accent)}
+.ph-path a{color:var(--muted);text-decoration:none}
+.ph-path a:hover{color:var(--accent);text-decoration:underline}
+.ph-path span:last-child{color:var(--ink)}
+.pagehead h1{line-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-sub{min-width:0;font-size:15px;line-height:22px}
+.ph-sub > p.muted{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ph-sub > .row{flex-wrap:nowrap}
+.ph-aside{flex:none;display:grid;place-items:center}
+.ph-aside .radar{position:static;width:96px;height:96px;margin:0}
+@media (max-width:760px){
+  .pagehead{height:auto;min-height:152px;padding:14px 16px}
+  .ph-main{grid-template-rows:20px auto auto}
+  .pagehead h1{white-space:normal;line-height:1.2}
+  .ph-aside{display:none}
+}
+body.nocourse nav a:is([href="#today"],[href="#roadmap"],[href="#lessons"],[href="#gaps"],[href="#history"],[href="#portfolio"],[href="#guide"]){display:none}
+/* A small link in the corner of a page header, like the Portfolio link on Lessons and Roadmap. */
+.phlink{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 14px;border:1px solid var(--line);border-radius:var(--r-s);
+  color:var(--accent);font-size:14.5px;font-weight:500;text-decoration:none;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.phlink:hover{border-color:var(--accent)}
+.phlink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.phlink b{font-weight:600;color:var(--ink)}
+@media (max-width:760px){.ph-aside:has(.phlink){display:block}}

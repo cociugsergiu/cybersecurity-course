@@ -1,6 +1,66 @@
 {
   "title": "From web developer to security practitioner",
   "revision": 3,
+  "subject": "cybersecurity",
+  "audience": "web developers",
+  "examplesFrom": "web development",
+  "technical": true,
+  "theme": {
+    "style": "terminal",
+    "texture": [
+      "if (!authorized(user, id)) return deny();",
+      "SELECT name FROM users WHERE id = ?",
+      "curl -sI https://target | grep -i strict",
+      "chmod 600 ~/.ssh/id_ed25519",
+      "0x7ffe 0x41414141 0xdeadbeef",
+      "nmap -sV -p- 10.0.0.5",
+      "const mac = hmac(key, msg);",
+      "trust boundary -> validate()",
+      "sha256(salt + password)",
+      "GET /api/invoices/1337 HTTP/1.1",
+      "ssh -L 8080:localhost:80 lab",
+      "for (const b of buf) out ^= b;",
+      "iptables -A INPUT -j DROP",
+      "{ alg: \"none\" } // never",
+      "mov rax, [rbp-0x8]",
+      "tcp.flags.syn == 1",
+      "least_privilege(role)",
+      "01101000 01100001 01100011 01101011",
+      "openssl s_client -connect host:443",
+      "grep -r \"password\" .",
+      "Content-Security-Policy: default-src 'self'",
+      "strace -f ./a.out",
+      "jwt.verify(token, publicKey)",
+      "ps aux | grep root",
+      "xor eax, eax"
+    ]
+  },
+  "labels": {
+    "find": "flag",
+    "finds": "flags"
+  },
+  "kinds": {
+    "understand": {
+      "name": "Understand",
+      "short": "Understand",
+      "what": "Lesson, exercises, one primary source, then explain it back."
+    },
+    "build": {
+      "name": "Build",
+      "short": "Build",
+      "what": "Build to a specification yourself. Hints come in small steps."
+    },
+    "break": {
+      "name": "Break and review",
+      "short": "Break",
+      "what": "Attack a lab target, write up the flaw and the fix, take a closing quiz."
+    }
+  },
+  "ranks": ["Guest", "Recon rookie", "Shell jockey", "Packet sniffer", "Web breaker", "Cipher cracker", "Token forger", "Bit wrangler", "Exploit dev", "Man in the middle", "Red teamer", "Threat hunter", "Cloud breaker", "Risk whisperer", "Root"],
+  "rules": [
+    "Attack only your own lab, practice platforms, or targets that gave written permission."
+  ],
+  "portfolioNote": "Nothing yet. Your first tool and first write-up arrive in Phase 1.",
   "sessionHours": 2.5,
   "defaultPace": 3,
   "categories": {

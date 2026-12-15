@@ -2,3 +2,5 @@
 my/
 .DS_Store
 node_modules/
+build/
+tests/evals/results/

@@ -1,0 +1,62 @@
+// Review cards: a gap comes back, is explained from memory, and is judged by the assessor or the learner.
+import { call } from "../app/api.js";
+import { dueGaps } from "../app/state.js";
+import { view } from "../app/view.js";
+import { fxRipple } from "../effects/stage.js";
+import { esc, pill } from "./html.js";
+import { micButton } from "./speech.js";
+import { scramble, typeOut } from "./motion.js";
+
+export function reviewResult(form: HTMLFormElement, data: any) {
+  const card = form.closest(".review") as HTMLElement;
+  if (data.unavailable) {
+    form.querySelector<HTMLElement>(".error")!.textContent = "This could not be assessed right now. Use “Check it myself” instead.";
+    const b = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+    b.disabled = false; b.textContent = "Send for assessment";
+    return;
+  }
+  const good = data.verdict === "correct";
+  const blip = view.querySelector(`[data-blip="${CSS.escape(form.dataset.review || "")}"]`);
+  blip?.classList.remove("due");
+  if (data.resolved) blip?.classList.add("gone");
+  const at = card.getBoundingClientRect();
+  fxRipple(at.left + at.width / 2, at.top + at.height / 2, good ? 150 : 35);
+  card.innerHTML = `<div class="row">${pill(good ? "done" : "warn", good ? "You have it" : "Not yet")}<span class="muted">${data.resolved ? "Right four times in a row. This gap is closed." : "Next review: " + esc(data.nextReview)}</span></div>${data.feedback ? `<p class="fb">${esc(data.feedback)}</p>` : ""}`;
+  card.querySelectorAll<HTMLElement>(".pill, .row .muted").forEach((el) => scramble(el));
+  const fb = card.querySelector<HTMLElement>(".fb");
+  if (fb) typeOut(fb);
+}
+
+export function reviewCards(): string {
+  const due = dueGaps().sort((a: any, b: any) => Number(Boolean(b.priority)) - Number(Boolean(a.priority))).slice(0, 3);
+  if (!due.length) return "";
+  return `<div class="card"><h2>Quick review</h2><p class="muted">These topics were shaky earlier. Explain each one from memory before you start something new.</p>
+    ${due.map((g: any) => `<div class="review">
+      <p><b>${esc(g.topic)}</b> ${g.priority ? pill("warn", "You were certain, and it was wrong") : ""}</p>
+      <form data-form="review" data-review="${esc(g.id)}" class="stack">
+        <textarea name="answer" rows="3" placeholder="Explain it in your own words" required aria-label="Your explanation of ${esc(g.topic)}"></textarea>
+        <div class="reference" aria-live="polite"></div>
+        <div class="row"><button type="submit">Send for assessment</button>
+          <button type="button" class="quiet" data-reveal="${esc(g.id)}">Check it myself</button>${micButton()}
+          <span class="error" role="alert"></span></div>
+      </form></div>`).join("")}</div>`;
+}
+
+// Self-grading: the learner writes first, then sees the reference, then says how it went.
+export async function revealReference(button: HTMLElement) {
+  const form = button.closest("form") as HTMLFormElement;
+  const errorBox = form.querySelector<HTMLElement>(".error")!;
+  if (!form.querySelector<HTMLTextAreaElement>("textarea")!.value.trim()) { errorBox.textContent = "Write your explanation first, then compare."; return; }
+  errorBox.textContent = "";
+  const { data, error } = await call("review", { gap: button.dataset.reveal, reveal: true });
+  if (error) { errorBox.textContent = error; return; }
+  const r = data.reference;
+  form.querySelector<HTMLElement>(".reference")!.innerHTML = `<div class="solution">
+    ${r.points.length ? `<p class="label">A complete answer covers</p><ul>${r.points.map((x: string) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${r.explanation ? `<p class="label">Reference</p><p>${esc(r.explanation)}</p>` : ""}
+    ${r.points.length || r.explanation ? "" : `<p class="muted">No reference is stored for this gap. Judge it against your notes or the lesson.</p>`}</div>
+    <div class="row"><span class="muted">Compared with this, how was your explanation?</span>
+      <button type="button" class="quiet" data-selfgrade="good" data-review="${esc(button.dataset.reveal)}">I had it</button>
+      <button type="button" class="quiet" data-selfgrade="again" data-review="${esc(button.dataset.reveal)}">Still shaky</button></div>`;
+  button.remove();
+}
