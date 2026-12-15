@@ -8,10 +8,8 @@ import { state } from "../app/state.js";
 const Recognition: any = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 export const canSpeak = () => Boolean(Recognition);
 
-/** The button, or nothing where the browser cannot do it. */
-export const micButton = (label = "Speak") => canSpeak()
-  ? `<button type="button" class="quiet mic" data-mic aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>${label}</span></button>`
-  : "";
+/** The button. Where the browser cannot turn speech into text, it explains how to dictate instead. */
+export const micButton = (label = "Speak") => `<button type="button" class="quiet mic" data-mic aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>${label}</span></button>`;
 
 const where = () => {
   const ua = navigator.userAgent;
@@ -52,7 +50,11 @@ function start(button: HTMLButtonElement) {
     live.textContent = interim ? `Hearing: ${interim}` : "";
   };
   rec.onerror = (e: any) => {
-    live.textContent = e.error === "not-allowed" || e.error === "service-not-allowed" ? "The microphone is blocked. Allow it in the browser's site settings." : e.error === "no-speech" ? "Nothing was heard. Try again." : `Speech stopped (${e.error}).`;
+    live.textContent = e.error === "not-allowed" ? "The microphone is blocked. Allow it in the browser's site settings."
+      : e.error === "service-not-allowed" ? (/Safari\//.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) ? "Safari needs Siri turned on for this: System Settings → Siri. Or use dictation: press the Fn (Globe) key twice." : "Speech recognition is turned off in this browser.")
+      : e.error === "no-speech" ? "Nothing was heard. Try again."
+      : e.error === "network" ? "The browser could not reach its speech service. Check the connection, or use your computer's dictation."
+      : `Speech stopped (${e.error}).`;
   };
   rec.onend = () => {
     button.setAttribute("aria-pressed", "false");
@@ -66,6 +68,17 @@ function start(button: HTMLButtonElement) {
   button.classList.add("on");
   live.textContent = "Listening… press again to stop.";
   rec.start();
+}
+
+const isMac = () => /Mac/.test(navigator.platform || navigator.userAgent);
+/** Where the browser has no speech recognition: the computer's own dictation types into any field. */
+function noSpeech(button: HTMLButtonElement) {
+  if (button.parentElement!.querySelector(".speechask")) return;
+  const how = isMac() ? "press the Fn (Globe) key twice" : /Win/.test(navigator.userAgent) ? "press Windows key + H" : "use your system's dictation";
+  button.insertAdjacentHTML("afterend", `<div class="speechask notice" role="note"><p>This browser cannot turn speech into text by itself. Click in the answer box and ${how} to dictate with your computer instead, or open the course in Chrome, Edge or Safari.</p>
+    <div class="row"><button type="button" class="quiet" data-mic-no>Close</button></div></div>`);
+  const field = button.closest("form, .chat")?.querySelector<HTMLTextAreaElement>("textarea");
+  field?.focus();
 }
 
 function ask(button: HTMLButtonElement) {
@@ -88,6 +101,7 @@ document.addEventListener("click", (e) => {
   const button = t.closest<HTMLButtonElement>("[data-mic]");
   if (!button) return;
   if (active?.button === button) return stop();
+  if (!canSpeak()) return noSpeech(button);
   if (!stored("speech-ok", false)) return ask(button);
   start(button);
 });
