@@ -19,3 +19,8 @@
   #budget{left:12px;right:12px;max-width:none}
   body:has(.chattoggle:not([hidden])) #budget{bottom:calc(var(--hex-launcher,72px) + 28px)}
 }
+
+/* The one question on the first launch (components/accessibility.ts) */
+dialog.firstlaunch{margin:auto;width:min(460px,calc(100vw - 32px));color:var(--ink)}
+dialog.firstlaunch form{display:grid;gap:14px}
+dialog.firstlaunch::backdrop{background:rgb(0 0 0 / .55)}

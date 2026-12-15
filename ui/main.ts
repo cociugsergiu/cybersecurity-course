@@ -10,6 +10,7 @@ import "./effects/circuits.js";
 import { onRefresh } from "./app/refresh.js";
 import { redraw, showPage } from "./app/router.js";
 import { focusTitle } from "./app/view.js";
+import { askOnFirstLaunch } from "./components/accessibility.js";
 import { budgetNotice } from "./components/budget-notice.js";
 import { mountChat, showChat } from "./components/chat.js";
 import { staleNotice } from "./components/stale-notice.js";
@@ -26,6 +27,7 @@ onLoad((s) => {
   if (s.course) staleNotice(staleServer()); // said once, plainly: the server needs a restart
 });
 mountChat();
+askOnFirstLaunch();
 void showPage(); // a failure shows itself in the page, with a way to try again
 
 // "Skip to content" goes to the page itself. Its address would name a page, so it moves focus instead.

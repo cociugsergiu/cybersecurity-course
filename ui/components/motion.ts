@@ -50,10 +50,13 @@ onMotionChange(() => {
 document.addEventListener("change", (e) => {
   const radio = e.target as HTMLInputElement;
   if (!radio.matches?.("[data-motion-choice]") || !radio.checked) return;
-  chosen = radio.value === "reduced" ? "reduced" : "full";
+  chooseMotion(radio.value === "reduced");
+});
+export function chooseMotion(reduced: boolean) {
+  chosen = reduced ? "reduced" : "full";
   store("motion", chosen, true);
   changed();
-});
+}
 
 // Text that settles into place from random characters, like a split-flap board.
 // While a text is animated, the element holds two copies: the real text, visible only to screen readers, and the moving

@@ -19,14 +19,14 @@
   --flame-core:#ffe27a; --flame-mid:#ff9d2e; --flame-edge:#e2452b; --flame-glow:#ff8a2a88; --flame-glow-2:#ff8a2aaa; --flame-glow-3:#ffb02acc;
   /* tooltip */
   --tip-bg:#04080b; --tip-edge:#000; --tip-ink:#a6f7cf; --tip-strong:#fff; --tip-bright:#5dffb4; --tip-bright-rgb:93 255 180; --tip-code:#ffd35c; --tip-glow:46 230 150; --tip-scan:rgba(120,255,190,.035);
-  /* bonus labs: the prize color */
   /* the lit circuits and the Terminal rank badge: --matrix draws lines and glows, --matrix-ink is the same green dark
      enough for small text (each style brings its own --matrix) */
   --matrix:#10894a; --matrix-rgb:16 137 74; --matrix-ink:#0a6e3a;
   /* Hex, the mentor (components/hex.ts): his own colors, the same in every style */
   --hex-gold:#ffb92e; --hex-cyan:#22d3f5; --hex-char:#a5f6ff; --hex-cheek:#19ecff; --hex-glow:#b6fbff; --hex-glow-rgb:34 190 255;
   --hex-sleeve:#fdb92f; --hex-sleeve-shade:#d9822a; --hex-sleeve-far:#e79a26; --hex-sleeve-far-shade:#b9651d; --hex-outline:#05070d; --hex-cuff:#141a2e;
-  --prize:#ffcf4a; --prize-2:#ff8a3d; --prize-ink:#1a1000; --prize-line:#ffb020; --prize-icon:#e09a00; --prize-glow:255 190 60; --prize-glow-2:255 170 50;
+  /* the fun fact a finished bonus lab opens */
+  --prize:#ffcf4a; --prize-line:#ffb020; --prize-icon:#e09a00;
 }
 @media (prefers-color-scheme: dark){
   :root{

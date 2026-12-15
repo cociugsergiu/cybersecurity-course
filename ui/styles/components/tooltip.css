@@ -1,5 +1,6 @@
 /* ---------- tooltip: put <span class="ctip"> inside any element with class has-ctip (nav links have it built in) ----------
    Default: a panel below, aligned right. .ctip.side: a one-line label to the right, centered on its element.
+   .ctip.start: the default panel, aligned left, for an element near the left edge.
    The pointer can move onto a tooltip and stay there (it hides a moment after both are left), and Escape puts it away
    (components/rank.ts adds .tip-off). */
 .has-ctip,nav a,.navtoggle{position:relative}
@@ -11,6 +12,8 @@
 .ctip::before{content:"";position:absolute;right:26px;top:-6px;width:10px;height:10px;background:var(--tip-bg);border-left:1px solid rgb(var(--tip-glow) / .55);border-top:1px solid rgb(var(--tip-glow) / .55);transform:rotate(45deg)}
 .has-ctip:hover > .ctip,.has-ctip:focus-visible > .ctip,nav a:hover > .ctip,nav a:focus-visible > .ctip,.navtoggle:hover > .ctip,.navtoggle:focus-visible > .ctip{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 .has-ctip.tip-off > .ctip,nav a.tip-off > .ctip,.navtoggle.tip-off > .ctip{opacity:0;visibility:hidden;transition-delay:0s}
+.ctip.start{left:-8px;right:auto;transform-origin:top left}
+.ctip.start::before{left:26px;right:auto}
 .ctip.side{left:calc(100% + 14px);right:auto;top:50%;width:max-content;max-width:280px;flex-direction:row;gap:0;padding:6px 12px;white-space:nowrap;transform:translate(-6px,-50%);transform-origin:left center}
 .has-ctip:hover > .ctip.side,.has-ctip:focus-visible > .ctip.side,nav a:hover > .ctip.side,nav a:focus-visible > .ctip.side,.navtoggle:hover > .ctip.side,.navtoggle:focus-visible > .ctip.side{transform:translate(0,-50%)}
 .ctip.side::before{left:-6px;right:auto;top:50%;margin-top:-5px;border-top:0;border-bottom:1px solid rgb(var(--tip-glow) / .55)}
@@ -24,5 +27,5 @@
 .ctip-bar{color:var(--tip-bright);letter-spacing:.5px}
 
 /* Without motion the tooltip still waits a moment before it hides, so the pointer can reach it; it just does not slide. */
-@media (prefers-reduced-motion: reduce){.bonusbtn,.bonusbtn.fresh,.ctip-head::after,.ctip.side::after{animation:none}.ctip{transition:opacity 0s .3s,visibility 0s .3s}}
+@media (prefers-reduced-motion: reduce){.bonusbtn.fresh,.ctip-head::after,.ctip.side::after{animation:none}.ctip{transition:opacity 0s .3s,visibility 0s .3s}}
 @media (max-width:620px){.has-ctip:not(nav *){position:static}:has(> .has-ctip):not(nav *){position:relative}.ctip:not(.side){left:0;right:0;width:auto}.ctip:not(.side)::before{right:auto;left:26px}}

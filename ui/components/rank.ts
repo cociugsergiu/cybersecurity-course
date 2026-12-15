@@ -1,9 +1,10 @@
 // The game layer: rank, finds and the way to the bonus labs. All of it is derived from the progress data.
-import { capital, finds, ranks } from "../app/labels.js";
+import { find, finds, ranks } from "../app/labels.js";
 import { phaseDone, state } from "../app/state.js";
 import { style, type RankInfo } from "../app/theme.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
+import { findButtons } from "./accessibility.js";
 import { findWaiting } from "../effects/stage.js";
 
 // The rank rises each time a whole phase is behind you. The style draws the badge (app/theme.ts); this is the plain one.
@@ -15,13 +16,15 @@ export function rankLine(): string {
   for (const p of phases) { upTo += p.sessions; if (phaseDone(p) < p.sessions) { nextAt = upTo; progress = phaseDone(p) / p.sessions; break; } }
   const top = names.length - 1, level = Math.min(finished, top);
   const info: RankInfo = { name: names[level], nextName: nextAt && level < top ? names[level + 1] : null, nextAt, level, top, progress };
-  const drawn = style.rank?.(info) ?? {
-    badge: `<span class="badge" data-ticker="rank">${esc(info.name)}</span>`,
-    next: info.nextName ? `Next rank at session ${nextAt}: ${esc(info.nextName)}` : "Top rank reached",
-  };
+  const badge = style.rank?.(info) ?? `<span class="badge" data-ticker="rank">${esc(info.name)}</span>`;
+  const next = info.nextName ? `Next rank: <b>${esc(info.nextName)}</b>, at session ${nextAt}.` : "Top rank reached. Well done.";
   const flags = Number(state.progress.flagsFound) || 0;
-  return `<p class="rank">${drawn.badge}
-    <span class="muted" data-ticker="rank-next">${drawn.next}</span>
+  return `<p class="rank"><span class="rankbadge has-ctip" tabindex="0" aria-describedby="rank-tip">${badge}
+    <span class="ctip start" role="tooltip" id="rank-tip">
+      <span class="ctip-head">${esc(style.tip("ranks"))}</span>
+      <span>${next}</span>
+      <span>Your rank rises each time you finish a whole phase.</span>
+    </span></span>
     ${flagsLine(flags)}</p>`;
 }
 
@@ -33,20 +36,21 @@ const bonusWaiting = () => labsUnlocked() > (state.bonus?.labs.length ?? 0) || (
 
 function flagsLine(flags: number): string {
   const into = flags % perLab(), filled = Math.round((into / perLab()) * 12);
-  return `<span class="flaggroup"><span class="muted flags has-ctip" tabindex="0" aria-describedby="flags-tip">${esc(capital(finds()))} found: <b data-flags>${flags}</b>
+  return `<span class="flaggroup"><span class="muted flags has-ctip" tabindex="0" aria-describedby="flags-tip"><b data-flags>${flags}</b> ${esc(flags === 1 ? find() : finds())}
     <span class="ctip" role="tooltip" id="flags-tip">
       <span class="ctip-head">${esc(style.tip(finds()))}</span>
-      <span>Now and then ${style.findLooks} surfaces in the page background, and a button to pick it up appears here. Click either one to keep it; the button waits until you do.</span>
+      <span>Now and then ${style.findLooks} surfaces in the page background. ${findButtons() ? "Click it, or the button that appears here, to keep it. The button waits until you do." : "Click it before it fades to keep it. Settings can add a button for it."}</span>
       <span>Every ${perLab()} ${esc(finds())} unlock a <b>bonus lab</b>: a quick mission built from your past lessons and open gaps, with a twist. Finish it to ${style.open} a true story from the history of ${esc(state.course.subject)}.</span>
       <span class="ctip-bar" aria-label="${into} of ${perLab()} ${esc(finds())} toward the next lab">[${"█".repeat(filled)}${"░".repeat(12 - filled)}] ${into}/${perLab()}</span>
     </span></span>
     <span class="findslot" data-find-slot>${findButton()}</span>
-    ${bonusWaiting() ? `<a class="bonusbtn" href="#bonus">${icon(style.icon)}<span>Bonus lab ready</span></a>` : ""}</span>`;
+    ${bonusWaiting() ? `<a class="bonusbtn" href="#bonus">${icon(style.icon)}<span>Bonus lab</span></a>` : ""}</span>`;
 }
 
-/** The button for a find that has turned up (effects/stage.ts): the way to take it without chasing the glint. */
-export const findButton = () => findWaiting()
-  ? `<button type="button" class="quiet findbtn" data-take-find>${icon(style.icon)}<span>Something glints here: pick it up</span></button>` : "";
+/** The button for a find that has turned up (effects/stage.ts): the way to take it without chasing the glint. Only for
+ *  learners who asked for it, or who have motion reduced (accessibility.ts). */
+export const findButton = () => findWaiting() && findButtons()
+  ? `<button type="button" class="quiet findbtn" data-take-find>${icon(style.icon)}<span>Collect this ${esc(find())}</span></button>` : "";
 
 // Every tooltip (.ctip) can be put away with Escape, and stays away until the pointer and the focus have both left
 // its element. Hovering the tooltip itself keeps it open (tooltip.css), so it can be read at any zoom. A tooltip counts

@@ -1,6 +1,7 @@
 // Settings: which AI does the writing and judging, what it has used so far, and the monthly spending limit.
 import { state } from "../app/state.js";
 import { desc, esc, pill } from "../components/html.js";
+import { accessibilityCard } from "../components/accessibility.js";
 import { hexMotionCard } from "../components/hex-motion.js";
 import { motionCard } from "../components/motion.js";
 import { pageHead } from "../components/page-head.js";
@@ -27,6 +28,7 @@ export function viewSettings(): string {
     <label class="field">Model<select name="model" class="auto"><option value="">Standard</option>${models.map((m: string) => `<option ${m === settings.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <div class="row"><button type="submit">Save</button><span class="error" role="alert"></span></div></form>
   ${budgetCard()}
+  ${accessibilityCard()}
   ${motionCard()}
   ${state.app.features?.chat === false ? "" : hexMotionCard()}
   ${historyCard()}
