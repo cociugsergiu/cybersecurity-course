@@ -17,7 +17,7 @@ export function completeFinishedSessions(course: Course, lessons: LessonInfo[], 
   for (const l of lessons) {
     if (l.kind !== "understand" || l.checkpoint || !l.exercises.length) continue;
     if (Object.hasOwn(progress.sessions, l.session) || (progress.reopened ?? []).includes(l.session)) continue;
-    if (l.exercises.every((e) => finished(status(e, stateOf(answers, e.id))))) {
+    if (l.exercises.every((e) => finished(status(stateOf(answers, e.id))))) {
       progress.sessions[l.session] = { date: today(), hours: Number(course.sessionHours) || config.course.sessionHours, notes: "Completed when every exercise was finished. Adjust the hours if they differ.", auto: true };
       changed = true;
     }

@@ -1,5 +1,5 @@
-// What a style has to bring to the moving background. The stage (stage.ts) owns everything the styles share: when things
-// run, the cursor, clicks, hidden finds, fading. A scene only knows how its own background is built, moved and drawn.
+// What the background scene (terminal.ts) brings to the stage. The stage (stage.ts) owns when things run, the cursor,
+// clicks, hidden finds and fading; a scene only knows how its own background is built, moved and drawn.
 
 export type Ripple = { x: number; y: number; start: number; hue: number };
 /** Everything a scene needs to know about this frame. */
@@ -31,7 +31,6 @@ export type Scene = {
 };
 
 export const rnd = (n: number) => Math.floor(Math.random() * n);
-export const between = (a: number, b: number) => a + Math.random() * (b - a);
 export const pick = <T>(list: ArrayLike<T>): T => list[rnd(list.length)];
 
 export const RING_SPEED = 460, RING_EDGE = 26, RING_WAKE = 170;

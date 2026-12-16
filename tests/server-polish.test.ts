@@ -67,8 +67,7 @@ test("reading the state saves nothing; a finished session is saved with the next
   for (const id of auto) assert.equal(saved.sessions[id]?.auto, true, `${id} is saved with the next change`);
 });
 
-test("a part switched off in core/config.ts has no routes, and every switched route exists", async () => {
-  assert.deepEqual(await app.get("/api/skills"), { status: 404, data: { error: "Unknown action" } }); // skills are off for now
+test("every action the route table can switch off is a route", async () => {
   const all = new Set([...Object.keys(appGet), ...Object.keys(appPost), ...Object.keys(courseGet), ...Object.keys(coursePost)]);
   for (const name of Object.keys(FEATURE_OF)) assert.ok(all.has(name), `${name} is a route`);
 });

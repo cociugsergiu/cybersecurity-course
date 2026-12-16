@@ -63,7 +63,7 @@ function ready(d: any): string {
   return `<div class="card focus"><p class="label">Your plan</p><h2>${esc(p.title)}</h2>
       <p>${p.phases.length} phases, ${total} sessions of about ${esc(p.sessionHours)} hours. At ${esc(p.defaultPace)} a week that is about ${weeks} weeks.</p>
       ${p.milestones.length ? `<ul>${p.milestones.map((m: any) => `<li>After session ${esc(m.afterSession)}: ${esc(m.text)}</li>`).join("")}</ul>` : ""}
-      <p class="muted">Look: ${esc(capital(p.theme.style))}. You can stay with a slower or faster pace later; nothing has a date.</p>
+      <p class="muted">You can stay with a slower or faster pace later; nothing has a date.</p>
       <div class="row"><button type="button" data-draft-accept="${esc(d.id)}">Start this course</button><button type="button" class="quiet" data-draft-remove="${esc(d.id)}">Remove plan</button><span class="error" role="alert"></span></div></div>
     ${d.changes.map((c: any) => `<div class="card"><p class="label">You asked</p><p>${esc(c.request)}</p><p class="muted">${esc(c.answer)}</p></div>`).join("")}
     <div class="stack">${planTable(p)}</div>

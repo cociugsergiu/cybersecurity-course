@@ -8,7 +8,7 @@ import { crumbLabel, esc } from "../components/html.js";
 
 type Crumb = { hash: string; label: string };
 const KEY = "course-tracker-path", MAX = 4, HOME = "#progress";
-const MENU = new Set(["#progress", "#lessons", "#roadmap", "#gaps", "#collection", "#courses", "#guide", "#settings", "#skills", "#create"]);
+const MENU = new Set(["#progress", "#lessons", "#roadmap", "#gaps", "#collection", "#courses", "#guide", "#settings", "#create"]);
 const kind = (hash: string) => hash.split("/")[0];
 
 function read(): { path: Crumb[]; here: Crumb | null } {

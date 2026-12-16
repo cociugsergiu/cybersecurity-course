@@ -15,7 +15,7 @@ type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const FIELDS = "input, textarea, select";
 const SELF_SAVED = "[data-draft],[data-work-draft],[data-note],[data-keep],[data-autosave]";
 const NOT_TEXT = new Set(["file", "password", "hidden", "submit", "button", "reset", "image"]);
-export const LEAVE = "You have unsaved text on this page. Leave anyway?";
+const LEAVE = "You have unsaved text on this page. Leave anyway?";
 
 const fields = (root: ParentNode = view) => [...root.querySelectorAll<Field>(FIELDS)].filter((el) => !NOT_TEXT.has(el.type));
 const isCheck = (el: Field): el is HTMLInputElement => el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio");
@@ -53,7 +53,7 @@ let leaving = false;
 export const leaveWithoutAsking = () => { leaving = true; };
 
 /** True while something typed on this page would be lost by leaving it. */
-export function unsaved(): boolean {
+function unsaved(): boolean {
   return !leaving && fields().some((el) => counts(el) && changed(el));
 }
 /** Asks before throwing typed text away. True when it is fine to leave. */
@@ -153,7 +153,7 @@ export function restoreDrafts(root: ParentNode = view) {
 const guard = (e: BeforeUnloadEvent) => { if (unsaved()) { e.preventDefault(); e.returnValue = ""; } };
 let guarded = false;
 /** The browser asks before closing or reloading only while something is unsaved (and keeps its fast back cache otherwise). */
-export function syncGuard() {
+function syncGuard() {
   const on = unsaved();
   if (on === guarded) return;
   guarded = on;

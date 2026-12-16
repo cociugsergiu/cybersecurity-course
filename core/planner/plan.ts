@@ -1,6 +1,6 @@
 // A course plan in the shape the planner writes it, the checks it has to pass, and its way into a course pack.
 import { config } from "../config.ts";
-import { I, list, N, obj, oneOf, S, B } from "../ai/schema.ts";
+import { B, I, list, N, obj, S } from "../ai/schema.ts";
 import { MAX as PACK_MAX } from "../domain/pack.ts";
 import type { Json } from "../types.ts";
 import { str, strs } from "../validate.ts";
@@ -55,7 +55,7 @@ export function toCourse(p: Json, look: Json): Json {
   p.phases.forEach((f: Json, i: number) => ends.push((ends[i - 1] ?? 0) + f.sessions));
   return {
     title: p.title, revision: 1, subject: p.subject, audience: p.audience, examplesFrom: p.examplesFrom, technical: p.technical,
-    theme: { style: look.style, hue: look.hue, texture: look.texture }, labels: { find: look.find, finds: look.finds }, ranks: look.ranks,
+    texture: look.texture, ranks: look.ranks,
     kinds: p.kinds, rules: p.rules, portfolioNote: p.portfolioNote,
     ...(typeof p.speechLang === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/.test(p.speechLang) ? { speech: { lang: p.speechLang } } : {}),
     sessionHours: p.sessionHours, defaultPace: p.sessionsPerWeek, categories,
@@ -67,4 +67,4 @@ export function toCourse(p: Json, look: Json): Json {
   };
 }
 
-export const LOOK = obj({ style: oneOf("terminal", "manuscript", "studio", "lab", "workshop"), ownHue: B, hue: I, texture: list(S), find: S, finds: S, ranks: list(S) });
+export const LOOK = obj({ texture: list(S), ranks: list(S) });

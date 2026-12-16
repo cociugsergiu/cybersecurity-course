@@ -1,4 +1,4 @@
-// The features added on top of the course: corrections, writing ahead, transfers, warm-ups, skills, chat and bosses.
+// The features added on top of the course: corrections, writing ahead, transfers, warm-ups, chat and bosses.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -146,20 +146,7 @@ test("the warm-up asks finished exercises again, keeps its own record and counts
   assert.equal(lesson.attempts.length, 1); // the lesson's own record is untouched
 });
 
-test("the skill map scores topics from answers and gaps, and lets them fade when they rest", async () => {
-  const { strength } = await import("../core/domain/skills.ts");
-  assert.equal(strength([], []), null);
-  assert.equal(strength([{ value: 1, rightOn: "2026-03-01" }], [], "2026-03-10"), 1);
-  assert.ok(strength([{ value: 1, rightOn: "2026-03-01" }], [{ resolved: null, streak: 0 } as any], "2026-03-10")! < 1); // an open gap counts against it
-  const faded = strength([{ value: 1, rightOn: "2025-01-01" }], [], "2026-03-10")!;
-  assert.ok(faded < 1 && faded >= 0.6);
-  assert.equal((await app.get("/api/skills")).status, 404); // switched off in config for now; the scoring stays
-  const { skillMap } = await import("../core/domain/skills.ts");
-  const map: any = await skillMap({ id: "main", packDir: path.join(app.root, "course"), dataDir: path.join(app.root, "my") });
-  const topics = map.phases.flatMap((p: any) => p.topics);
-  assert.ok(topics.length > 0);
-  assert.ok(topics.some((t: any) => t.strength != null), "answered topics have a strength");
-  for (const t of topics) assert.ok(t.strength == null || (t.strength >= 0 && t.strength <= 1));
+test("the collection book lists cards and how many labs are left to the next", async () => {
   const book = (await app.get("/api/collection")).data;
   assert.ok(Array.isArray(book.cards) && typeof book.toNext === "number");
 });
@@ -288,15 +275,6 @@ test("leaked keys are spotted in text, but not values the question itself gives"
   await judgeDispute(ai, { ...base, open: false });
   assert.match(said[0], /gives away/);
   assert.equal(said[1], "ok");
-});
-
-test("near-identical topic names count as one topic", async () => {
-  const { sameTopic } = await import("../core/domain/skills.ts");
-  assert.ok(sameTopic("Security mindset", "The security mindset"));
-  assert.ok(sameTopic("Threat models", "threat model"));
-  assert.ok(sameTopic("Trust boundaries, data versus code", "Trust boundaries: data vs. code versus"));
-  assert.ok(!sameTopic("Threat models", "Threat actors"));
-  assert.ok(!sameTopic("Rate limiting", "Rate limiting bypass"));
 });
 
 test("a locked backup opens only with its password and does not show its content", async () => {

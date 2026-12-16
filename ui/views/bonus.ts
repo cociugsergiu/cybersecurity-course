@@ -4,7 +4,6 @@ import { aiHelp, chatMentor, finds } from "../app/labels.js";
 import { lesson, openLesson } from "../app/open-lesson.js";
 import type { Screen } from "../app/screen.js";
 import { aiReady, state } from "../app/state.js";
-import { style } from "../app/theme.js";
 import { view } from "../app/view.js";
 import { cancellable, elapsed } from "../app/wait.js";
 import { desc, esc, pill } from "../components/html.js";
@@ -19,7 +18,7 @@ export function viewBonus(): string {
   const b = state.bonus, flags = Number(state.progress.flagsFound) || 0, n = b.labs.length + 1;
   const labs = b.labs.map((l: any) => {
     const st = l.done >= l.total ? "done" : l.done ? "current" : "pending";
-    return `<div class="card excard">${icon(style.icon)}<span class="stack"><h3><a class="cardlink" href="#bonus/${esc(l.id)}">Lab ${esc(l.n)}: ${esc(l.title)}</a></h3>
+    return `<div class="card excard">${icon("flag")}<span class="stack"><h3><a class="cardlink" href="#bonus/${esc(l.id)}">Lab ${esc(l.n)}: ${esc(l.title)}</a></h3>
       <span class="muted">${esc(l.done)} of ${esc(l.total)} done · about ${esc(l.minutes)} minutes</span></span>${pill(st, st === "done" ? "Complete" : st === "current" ? "In progress" : "New")}</div>`;
   }).join("");
   let next: string;
@@ -42,7 +41,7 @@ export function viewBonus(): string {
  *  with its "> " sign and rolling letters, is hidden from them. */
 export const busyLine = (tag: string, cls: string) =>
   `<${tag} class="${cls}"><span class="sr" role="status" data-busy-say></span><span aria-hidden="true" data-busy-show></span></${tag}>`;
-export function showBusy(el: HTMLElement, text: string) {
+function showBusy(el: HTMLElement, text: string) {
   const say = el.querySelector<HTMLElement>("[data-busy-say]"), show = el.querySelector<HTMLElement>("[data-busy-show]");
   if (say) say.textContent = text;
   if (show) { show.textContent = text; if (text) scramble(show); }
@@ -72,9 +71,9 @@ export async function buildBonus(button: HTMLButtonElement) {
 }
 
 function funFact(data: any): string {
-  if (data.funFact) return `<div class="funfact open"><p class="label">${icon("bulb")} ${style.opened}</p><h3 data-ff-title>${esc(data.funFact.title)}</h3><p data-ff-text>${inline(data.funFact.text)}</p></div>`;
+  if (data.funFact) return `<div class="funfact open"><p class="label">${icon("bulb")} Fun fact decrypted</p><h3 data-ff-title>${esc(data.funFact.title)}</h3><p data-ff-text>${inline(data.funFact.text)}</p></div>`;
   const noise = Array.from({ length: 180 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("").replace(/(.{4})/g, "$1 ");
-  return `<div class="funfact locked"><p class="label">${icon("lock")} ${style.sealed}</p><p class="cipher mono" aria-hidden="true">${noise}</p><p class="muted">Finish every exercise in this lab to ${style.open} it.</p></div>`;
+  return `<div class="funfact locked"><p class="label">${icon("lock")} Encrypted fun fact</p><p class="cipher mono" aria-hidden="true">${noise}</p><p class="muted">Finish every exercise in this lab to decrypt it.</p></div>`;
 }
 
 export async function viewBonusLab(id: string): Promise<Screen> {

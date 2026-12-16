@@ -19,8 +19,8 @@ import { createSpace, type Library } from "./library.ts";
 import { saveJson } from "./files.ts";
 import type { Space } from "./space.ts";
 
-export const FORMAT = "course-studio-course";
-export type Kind = "backup" | "course";
+const FORMAT = "course-studio-course";
+type Kind = "backup" | "course";
 
 /** What belongs to a learner in a course's data folder. The main course's folder also holds the app's own files, so only these go. */
 const DATA_FILES = ["progress.json", "answers.json", "work.json", "bonus.json", "fixes.json", "chat.json", "boss.json", "profile.json", "profile.md"];

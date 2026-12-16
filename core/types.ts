@@ -5,13 +5,10 @@
 /** Free-form JSON: a request body or a parsed file before it is checked, or an AI reply checked against its schema. */
 export type Json = Record<string, any>;
 
-export type { Settings } from "./storage/settings.ts";
-export type { Usage as AiUsage } from "./ai/engine.ts";
-
 // ---------- the course plan (course.json, after withDefaults and checkPlan) ----------
 
-export type KindId = "understand" | "build" | "break";
-export type Kind = { name: string; short: string; what: string };
+type KindId = "understand" | "build" | "break";
+type Kind = { name: string; short: string; what: string };
 
 /** One session in a phase's plan. own: written by the app for this learner, kept in their written.json. */
 export type PlanEntry = { id: string; kind?: string; title?: string; tasks?: string[]; lesson?: string; exercises?: unknown[]; own?: boolean };
@@ -24,7 +21,7 @@ export type Phase = {
 
 export type Course = {
   title: string; revision?: number; subject: string; audience: string; examplesFrom: string; technical: boolean;
-  lang: string; speech: { lang: string } | null; theme: import("./domain/theme.ts").Theme; labels: { find: string; finds: string };
+  lang: string; speech: { lang: string } | null; /** Short lines from the subject, shown in the page background. */ texture: string[]; labels: { find: string; finds: string };
   kinds: Record<string, Kind>; // always has understand, build and break (withDefaults)
   ranks: string[]; rules: string[]; portfolioNote: string;
   sessionHours: number; defaultPace?: number;
@@ -42,7 +39,7 @@ export type Gap = {
   streak?: number; reviewDue?: string; resolved?: string | null;
 };
 
-export type PortfolioItem = { title?: string; type?: string; phase?: number; location?: string; published?: boolean; session?: string; [k: string]: unknown };
+type PortfolioItem = { title?: string; type?: string; phase?: number; location?: string; published?: boolean; session?: string; [k: string]: unknown };
 
 export type Progress = {
   version: number; startDate: string; plannedPace: number;
@@ -57,7 +54,7 @@ export type WarmupDay = { date: string; ids: string[]; answered: Record<string, 
 
 // ---------- answers (answers.json) ----------
 
-export type Verdict = "correct" | "partly" | "incorrect" | "pending" | "self";
+type Verdict = "correct" | "partly" | "incorrect" | "pending" | "self";
 
 /** One answer to an exercise, with how it was judged. */
 export type Attempt = {
@@ -92,7 +89,7 @@ export type LessonCheck = { issues: { where: string; problem: string; fix: strin
 
 // ---------- bonus labs (bonus.json) and corrected exercises (fixes.json) ----------
 
-export type BonusLab = {
+type BonusLab = {
   id: string; n: number; title: string; story?: string; minutes?: number; created?: string;
   funFactTitle?: string; funFact?: string; exercises: import("./domain/exercises.ts").Exercise[];
 };
@@ -102,7 +99,7 @@ export type Fixes = { version: number; exercises: Record<string, import("./domai
 // ---------- boss fights (boss.json; wins in progress.bosses) ----------
 
 /** Where a step leads: another step ("s3"), or the end of the fight. */
-export type BossLink = string;
+type BossLink = string;
 export type BossNode = { story: string; hitText: string; missText: string; hit: BossLink; miss: BossLink; exercise: import("./domain/exercises.ts").Exercise };
 export type BossMap = { boss: string; intro: string; victory: string; defeat: string; nodes: Record<string, BossNode>; start: string; built: string };
 export type BossRun = {

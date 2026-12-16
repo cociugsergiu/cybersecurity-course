@@ -3,12 +3,12 @@
 import { get, onProgress, useCourse } from "./api.js";
 import { useDrawer } from "./browser-store.js";
 
-export type State = { courseId: string | null; course: any; progress: any; today: string; lessonExercises: any[]; reviewBriefs?: Record<string, any>; bonus: any; app: any; serverCode?: string; diskCode?: string };
-export type Slot = { id: string; phase: any; k: number; index: number; plan: any | null };
+type State = { courseId: string | null; course: any; progress: any; today: string; lessonExercises: any[]; reviewBriefs?: Record<string, any>; bonus: any; app: any; serverCode?: string; diskCode?: string };
+type Slot = { id: string; phase: any; k: number; index: number; plan: any | null };
 
 export let state: State;
 export let slots: Slot[] = [];
-export let courseId: string | null = null;
+let courseId: string | null = null;
 
 // A reply that carries progress updates the page's copy.
 onProgress((progress) => { if (state) state.progress = progress; });
@@ -43,7 +43,7 @@ function normalize() {
   const kinds = Object.keys(state.course.categories);
   for (const phase of state.course.phases) {
     phase.n = Number(phase.n) || 0;
-    phase.cat = Math.max(0, kinds.indexOf(phase.category)) % 6 + 1; // which of the style's six colors it wears
+    phase.cat = Math.max(0, kinds.indexOf(phase.category)) % 6 + 1; // which of the six category colors it wears
     phase.sessions = Math.max(0, Math.floor(Number(phase.sessions) || 0));
     for (let k = 1; k <= phase.sessions; k++) {
       const id = `${phase.id}-s${k}`;

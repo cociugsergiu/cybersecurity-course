@@ -59,7 +59,7 @@ a.tile{color:inherit;text-decoration:none}
 a.tile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 /* Hover on a card that is a link: the border lights up green, and thin circuit traces grow out of it and wind through
    the gaps around the cards near it (ui/effects/circuits.ts). They sit behind the page, so they never cover text.
-   Their color is --matrix: green in Terminal, each other style has its own (tokens.css, themes/). */
+   Their color is --matrix (tokens.css). */
 .tiles > a.tile{transition:border-color .2s ease,box-shadow .2s ease}
 .tiles > a.tile.lit,.tile.sessions.lit[data-level]{border-color:rgb(var(--matrix-rgb) / .7);box-shadow:0 0 14px rgb(var(--matrix-rgb) / .18)}
 .circuits{position:absolute;z-index:-1;pointer-events:none;overflow:visible;opacity:0;transition:opacity .15s ease-out;

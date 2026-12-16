@@ -21,7 +21,6 @@ import { viewLessons } from "../views/lessons.js";
 import { viewPortfolio } from "../views/portfolio.js";
 import { viewSettings } from "../views/settings.js";
 import { roadmapRain, viewRoadmap } from "../views/roadmap.js";
-import { viewSkills } from "../views/skills.js";
 import { viewBoss } from "../views/boss.js";
 import { viewWarmup } from "../views/warmup.js";
 import { todayEffects, viewToday } from "../views/today.js";
@@ -39,7 +38,7 @@ const ANYTIME = ["courses", "create", "settings"];
 // Every page by its address. A page that needs data first returns a promise. To add one: a view in ui/views/, a line here,
 // and a link in the menu (ui/index.html) if it should have one. Optional ones are left out when switched off (state.features).
 const views: Record<string, () => string | Screen | Promise<Screen>> = {
-  warmup: viewWarmup, skills: viewSkills, collection: viewCollection,
+  warmup: viewWarmup, collection: viewCollection,
   progress: viewToday, roadmap: viewRoadmap, lessons: viewLessons, exercises: viewExercises,
   gaps: viewGaps, history: viewHistory, portfolio: viewPortfolio, guide: viewGuide, bonus: viewBonus, courses: viewCourses, create: viewCreateForm, settings: viewSettings,
 };
@@ -66,10 +65,10 @@ window.addEventListener("scroll", () => {
   }, 200);
 }, { passive: true });
 
-export async function render() {
+async function render() {
   const turn = ++renders;
   const hash = here(), again = hash === shownHash; // the same page drawn again (a refresh), or a new one
-  wear(state.course?.theme ?? null);
+  wear(state.course?.texture ?? []);
   document.documentElement.lang = state.course?.lang || "en"; // the course's own language, so a screen reader picks the right voice (WCAG 3.1.1)
   readingLesson = null; // from here on, scrolling is the page being rebuilt, not the learner reading
   stopPolling();

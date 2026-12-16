@@ -23,13 +23,13 @@ export const FEATURE_OF: Record<string, Feature> = {
   chat: "chat", chatSend: "chat", chatGap: "chat", chatClear: "chat",
   boss: "boss", bossBuild: "boss", bossStart: "boss", bossAnswer: "boss",
   warmup: "warmup", warmupAnswer: "warmup",
-  skills: "skills", collection: "collection", dispute: "disputes",
+  collection: "collection", dispute: "disputes",
   export: "transfer", importCourse: "transfer",
 };
-export const featureOf = (name: string): Feature | undefined => (Object.hasOwn(FEATURE_OF, name) ? FEATURE_OF[name] : undefined);
+const featureOf = (name: string): Feature | undefined => (Object.hasOwn(FEATURE_OF, name) ? FEATURE_OF[name] : undefined);
 
 export type AppContext = { app: App; query: URLSearchParams; body: Json };
-export type Context = AppContext & { space: Space };
+type Context = AppContext & { space: Space };
 export type Routes = Record<string, (c: Context) => Promise<unknown>>;
 export type AppRoutes = Record<string, (c: AppContext) => Promise<unknown>>;
 

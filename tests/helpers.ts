@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 
 export const REPO = path.resolve(import.meta.dirname, "..");
-export const CODE = ["core", "server", "ui"];
+const CODE = ["core", "server", "ui"];
 const ENTRY = "server/main.ts";
 
 const freePort = () => new Promise<number>((resolve) => {

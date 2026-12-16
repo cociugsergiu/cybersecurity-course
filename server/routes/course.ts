@@ -1,7 +1,6 @@
 // Everything about the course that is open: its lessons, and the learner's actions in it. Each handler only hands the
 // request's input to core/ and returns what comes back; the state itself is core/course-state.ts.
 import { collection, bonusView, createBonus } from "../../core/domain/bonus.ts";
-import { skillMap } from "../../core/domain/skills.ts";
 import { chatClear, chatGap, chatSend, chatView } from "../../core/mentor/chat.ts";
 import { bossAnswer, bossBuild, bossStart, bossView } from "../../core/lessons/boss.ts";
 import { warmupAnswer, warmupView } from "../../core/domain/warmup.ts";
@@ -20,7 +19,6 @@ export const courseGet: Routes = {
   warmup: ({ space }) => warmupView(space),
   chat: ({ space }) => chatView(space),
   boss: ({ space, query }) => bossView(space, query),
-  skills: ({ space }) => skillMap(space),
   collection: ({ space }) => collection(space),
   export: ({ space, query }) => exportCourse(space, query.get("kind") === "course" ? "course" : "backup"),
 };

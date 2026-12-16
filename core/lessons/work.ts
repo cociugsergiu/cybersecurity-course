@@ -16,7 +16,7 @@ import { loadProgress, loadWritten, saveProgress, writtenDir, type Space } from 
 import type { Course, Json } from "../types.ts";
 
 /** One handed-in piece of work and how it was judged. */
-export type WorkAttempt = { at: string; text: string; accepted: boolean; points: { text: string; met: boolean; note: string }[]; summary: string; strengths: string[] };
+type WorkAttempt = { at: string; text: string; accepted: boolean; points: { text: string; met: boolean; note: string }[]; summary: string; strengths: string[] };
 /** work.json: per session, the hints opened, the draft and every attempt. */
 type WorkFile = { version: number; sessions: Record<string, { hints?: number; draft?: string; attempts?: WorkAttempt[] }> };
 import { str, text } from "../validate.ts";

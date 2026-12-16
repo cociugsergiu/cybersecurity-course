@@ -12,7 +12,7 @@ import { uniqueId } from "./files.ts";
 import type { Space } from "./space.ts";
 
 export type Library = { packDir: string; dataDir: string };
-export const COURSE_ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
+const COURSE_ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
 
 export const coursesDir = (lib: Library) => path.join(lib.dataDir, "courses");
 const own = (lib: Library, id: string): Space => ({ id, packDir: path.join(coursesDir(lib), id, "pack"), dataDir: path.join(coursesDir(lib), id) });
@@ -96,12 +96,12 @@ export async function describe(s: Space): Promise<Json> {
     const reason = err instanceof SyntaxError ? "its course.json is not valid JSON" : err instanceof AppError ? err.message : "its course.json cannot be read";
     console.error(`Course ${s.id} is broken: ${reason}`);
     const title = typeof raw?.title === "string" && raw.title.trim() ? raw.title.trim().slice(0, 120) : s.id;
-    return { id: s.id, title, broken: reason.slice(0, 300), subject: "", style: null, hue: null, sessions: 0, done: 0 };
+    return { id: s.id, title, broken: reason.slice(0, 300), subject: "", sessions: 0, done: 0 };
   }
   const progress = await readFile(path.join(s.dataDir, "progress.json"), "utf8").then(JSON.parse).catch(() => ({}));
   const sessions = progress && typeof progress.sessions === "object" ? progress.sessions : {};
   return {
-    id: s.id, title: course.title, subject: course.subject, style: course.theme.style, hue: course.theme.hue,
+    id: s.id, title: course.title, subject: course.subject,
     sessions: course.phases.reduce((n: number, p) => n + p.sessions, 0), done: Object.keys(sessions ?? {}).length,
   };
 }

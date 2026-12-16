@@ -1,27 +1,9 @@
-/* Warm-up, skill map and collection book. */
+/* Warm-up and collection book. */
 .warmcard .go{font-weight:600;color:var(--accent)}
 .warmstate{flex-direction:row;justify-content:space-between;align-items:center}
 .warmup .ex{margin:0}
-/* A busy line ("> Drawing the map…"): the prompt sign goes on the copy that is hidden from screen readers. */
+/* A busy line ("> Building the boss…"): the prompt sign goes on the copy that is hidden from screen readers. */
 .gen [data-busy-show]:not(:empty)::before{content:"> "}
-
-/* Skill map: five steps from shaky (warn) to solid (ok), mixed in the course's own colors. */
-.skilllegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px}
-.skilllegend .sk{display:inline-flex;align-items:center;gap:6px}
-.skilllegend .sk::before{content:"";width:12px;height:12px;border-radius:var(--r-xs);background:var(--sk);border:1px solid var(--line)}
-.sk{--sk:var(--surface)}
-.sk[data-level="0"]{--sk:color-mix(in srgb,var(--warn) 30%,var(--surface))}
-.sk[data-level="1"]{--sk:color-mix(in srgb,var(--warn) 15%,var(--surface))}
-.sk[data-level="2"]{--sk:color-mix(in srgb,var(--ok) 12%,var(--surface))}
-.sk[data-level="3"]{--sk:color-mix(in srgb,var(--ok) 24%,var(--surface))}
-.sk[data-level="4"]{--sk:color-mix(in srgb,var(--ok) 40%,var(--surface))}
-.skillgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.sk.tile{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:var(--r);background:var(--sk);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:0}
-.sk.tile b{overflow-wrap:anywhere;font-size:1rem;line-height:1.3;font-weight:600}
-.sk.tile small{color:var(--muted)}
-.sk.tile[data-level="none"]{border-style:dashed;background:transparent}
-a.sk.tile:hover,a.sk.tile:focus-visible{border-color:var(--accent)}
-.sk.tile .meter{height:4px}
 
 /* Collection book */
 .factgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:14px}

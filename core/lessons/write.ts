@@ -22,7 +22,7 @@ const exercises = (b: Brief, section: LessonDraft["sections"][number], from: num
   return section.exercises.map((e) => bonusExercise(e, `w-${b.session}-${++n}`)).filter(Boolean) as Exercise[];
 };
 
-function problem(b: Brief, d: Json): string | null { // d: the reply, checked here before it is a LessonDraft
+function problem(d: Json): string | null { // d: the reply, checked here before it is a LessonDraft
   if (!str(d.title, 160)) return "title must be 1 to 160 characters";
   if (!strs(d.tasks, 2, 8, 350)) return "tasks must be 2 to 8 items of at most 350 characters";
   if (!d.sections.length || d.sections.some((s: Json) => !str(s.heading, 120) || !str(s.body, 20_000))) return "every section needs a heading and a body";
@@ -75,7 +75,7 @@ const request = (b: Brief, wrap: (s: string) => string, c: Course) => [
 
 export async function write(ai: Ai, b: Brief, signal: AbortSignal): Promise<LessonDraft> {
   const { wrap, rule } = fence(), c = courseFence();
-  return (await ai.ask({ purpose: "lesson", signal, system: writer(b, rule, c), prompt: request(b, wrap, c), schema: schema(b), check: (d) => problem(b, d) })).data;
+  return (await ai.ask({ purpose: "lesson", signal, system: writer(b, rule, c), prompt: request(b, wrap, c), schema: schema(b), check: problem })).data;
 }
 
 export async function check(ai: Ai, b: Brief, lesson: LessonDraft, signal: AbortSignal): Promise<LessonCheck> {
@@ -104,7 +104,7 @@ export async function correct(ai: Ai, b: Brief, lesson: LessonDraft, issues: Les
   return (await ai.ask({
     purpose: "lesson", signal, system: `${writer(b, rule, c)}\nYou wrote the session below. A checker found the numbered mistakes. Correct each one and return the complete session; leave everything else as it was.`,
     prompt: `${request(b, wrap, c)}\n\nYour session:\n${wrap(JSON.stringify(lesson, null, 1))}\n\nMistakes:\n${wrap(issues.map((i, n) => `${n + 1}. ${i.where}: ${i.problem} Correct: ${i.fix}`).join("\n"))}`,
-    schema: schema(b), check: (d) => (d.kind !== lesson.kind ? `keep the kind "${lesson.kind}"` : problem(b, d)),
+    schema: schema(b), check: (d) => (d.kind !== lesson.kind ? `keep the kind "${lesson.kind}"` : problem(d)),
   })).data;
 }
 

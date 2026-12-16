@@ -23,7 +23,7 @@ export const DEFAULT_PREPARE_AHEAD = false;
 export type Settings = AiSettings & { activeCourse: string; prepareAhead: boolean; prepareAheadChosen?: boolean; monthlyBudget: number; budgetAllowedUntil: string };
 
 /** The month a cost is counted in, by this computer's calendar. */
-export const monthOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const monthOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
 export function settingsStore(dataDir: string, defaults: { claudeCommand: boolean }) {
   const file = path.join(dataDir, "settings.json"), usageFile = path.join(dataDir, "usage.json");

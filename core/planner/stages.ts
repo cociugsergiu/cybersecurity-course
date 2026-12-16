@@ -6,7 +6,6 @@ import { host } from "../ai/web.ts";
 import { B, I, list, obj, oneOf, S } from "../ai/schema.ts";
 import { config } from "../config.ts";
 import { day } from "../domain/dates.ts";
-import { cleanTheme, STYLES } from "../domain/theme.ts";
 import type { Json } from "../types.ts";
 import { str, strs } from "../validate.ts";
 import { LIMITS, LOOK, PLAN, planProblem } from "./plan.ts";
@@ -98,7 +97,7 @@ export async function draft({ ai, about, signal }: Call, r: Json): Promise<Json>
 }
 
 // ---------- 3. Reviews: two people who never see each other's notes ----------
-export type Role = "field" | "teaching";
+type Role = "field" | "teaching";
 const ROLE: Record<Role, string> = {
   field: `You are a senior practitioner of the subject who also hires or examines people. Judge the plan against what the field asks for today. Search the web to check it: is anything outdated, missing, overrated, or simply wrong? Are named standards, exams, tools and rules current?
 ${PRIVATE}`,
@@ -166,21 +165,18 @@ ${rule}`,
   return data;
 }
 
-// ---------- 5. The look ----------
+// ---------- 5. Ranks and background lines ----------
+// Saved under the name "look", as before, so a draft from an older version picks up where it stopped.
 export async function look({ ai, signal }: Call, plan: Json): Promise<Json> {
   const { wrap, rule } = fence("data");
   const { data } = await ai.ask({
     purpose: "look", signal,
-    system: `You choose the look of a study app for one course. Styles:
-${Object.entries(STYLES).map(([id, s]) => `- ${id}: suits ${s.suits}. Its background texture is made of ${s.texture}. Hidden finds are called "${s.finds}" unless you give a better name.`).join("\n")}
-style: the best fit. ownHue: true only if a color is strongly tied to this subject; then hue is its place on the color wheel (0 red, 60 yellow, 120 green, 240 blue). Otherwise false and hue 0.
-texture: 24 to 40 items for the background, at most 40 characters each, correct in the subject, with nothing personal and nothing offensive.
-find, finds: singular and plural name of a small thing to collect that fits the subject, at most 20 characters, lower case.
-Every texture item may be at most 40 characters, find and finds at most 20.
+    system: `You write the finishing touches of a study app for one course.
+texture: 24 to 40 short lines for the page background, which looks like a terminal full of code. Take them from the subject: real code or commands where the subject has them, otherwise formulas, terms or short working notes from it. Each at most 40 characters, correct in the subject, with nothing personal and nothing offensive.
 ranks: one title for each of ${plan.phases.length + 1} steps, from newcomer to mastery. Each is playful, at most 28 characters, and fits what the phase before it taught.
 ${rule}`,
     prompt: `The course:\n${wrap(JSON.stringify({ title: plan.title, subject: plan.subject, audience: plan.audience, phases: plan.phases.map((p: Json) => p.name) }))}`,
     schema: LOOK, check: (d) => (strs(d.ranks, plan.phases.length + 1, 30, 40) ? null : `ranks must have at least ${plan.phases.length + 1} titles of at most 40 characters`),
   });
-  return { ...cleanTheme({ ...data, hue: data.ownHue ? data.hue : null }), find: str(data.find, 24) ?? "", finds: str(data.finds, 24) ?? "", ranks: data.ranks };
+  return { texture: data.texture.map((t: unknown) => str(t, 60)).filter(Boolean).slice(0, 60), ranks: data.ranks };
 }

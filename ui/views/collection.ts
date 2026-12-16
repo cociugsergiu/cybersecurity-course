@@ -2,7 +2,6 @@
 import { get } from "../app/api.js";
 import { finds } from "../app/labels.js";
 import type { Screen } from "../app/screen.js";
-import { style } from "../app/theme.js";
 import { desc, esc, pill } from "../components/html.js";
 import { icon } from "../components/icons.js";
 import { inline } from "../components/markdown.js";
@@ -14,7 +13,7 @@ export async function viewCollection(): Promise<Screen> {
   if (!d) return `${head}<p class="muted">The collection is not available.</p>`;
   const cards = d.cards.map((c: any) => c.complete
     ? `<article class="card factcard"><p class="label">${icon("bulb")} No. ${esc(c.n)} · ${esc(c.title)}</p><h2>${esc(c.factTitle)}</h2><p>${inline(c.fact)}</p></article>`
-    : `<a class="card factcard sealed" href="#bonus/${esc(c.id)}"><p class="label">${icon("lock")} No. ${esc(c.n)} · ${esc(c.title)}</p><p class="muted">${esc(style.sealed)}. ${esc(c.done)} of ${esc(c.total)} exercises done: finish the lab to ${esc(style.open)} it.</p></a>`);
+    : `<a class="card factcard sealed" href="#bonus/${esc(c.id)}"><p class="label">${icon("lock")} No. ${esc(c.n)} · ${esc(c.title)}</p><p class="muted">Encrypted fun fact. ${esc(c.done)} of ${esc(c.total)} exercises done: finish the lab to decrypt it.</p></a>`);
   const waiting = Array.from({ length: d.waiting }, () => `<a class="card factcard sealed" href="#bonus"><p class="label">${icon("lock")} A new lab is unlocked</p><p class="muted">Build it on the bonus page.</p></a>`);
   const next = `<div class="card factcard next"><p class="label">${icon("flag")} Next</p><p class="muted">${esc(d.toNext)} more ${esc(finds())} to unlock the next lab.</p></div>`;
   return `${head}<div class="row">${pill("done", `${d.cards.filter((c: any) => c.complete).length} collected`)}</div><div class="factgrid">${[...cards, ...waiting, next].join("")}</div>`;

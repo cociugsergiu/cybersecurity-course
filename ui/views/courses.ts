@@ -26,7 +26,7 @@ export function viewCourses(): string {
     const [cls, label] = STAGE[d.status] ?? STAGE.paused;
     return `<div class="card excard">${icon("pencil")}<span class="stack"><h2><a class="cardlink" href="#create/${esc(d.id)}">${esc(d.goal)}</a></h2><span class="muted">Course plan, started ${esc(friendlyDate(d.created, state.today))}</span></span>${pill(cls, label)}</div>`;
   }).join("");
-  return `${pageHead([["courses"]], "Courses", desc("Each course keeps its own plan, progress and look. Switch whenever you like; nothing is lost."))}
+  return `${pageHead([["courses"]], "Courses", desc("Each course keeps its own plan and progress. Switch whenever you like; nothing is lost."))}
     <div class="stack">${courses}${drafts}
       <div class="card excard newcourse">${icon("plus")}<span class="stack"><h2><a class="cardlink" href="#create">Create a course</a></h2><span class="muted">Describe yourself and what you want to learn. You get a researched plan, checked twice by separate reviewers.</span></span><span class="go" aria-hidden="true">Start ${icon("arrow")}</span></div>
     </div>
@@ -103,7 +103,7 @@ async function bringIn(parsed: unknown): Promise<string | null> {
 
 export async function openCourse(id: string): Promise<string | null> {
   const error = await post("openCourse", { id });
-  // A full reload: every part of the page, its remembered state and its look belong to one course.
+  // A full reload: every part of the page, and its remembered state belong to one course.
   if (!error) { location.hash = "#progress"; location.reload(); }
   return error;
 }

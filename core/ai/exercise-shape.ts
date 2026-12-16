@@ -6,10 +6,10 @@ import { str, strs } from "../validate.ts";
 import { I, list, N, obj, oneOf, S } from "./schema.ts";
 
 /** Kinds that only make sense where the learner works with code or a terminal. */
-export const TECHNICAL_TYPES = ["bug", "output"];
-export const BONUS_TYPES = ["choice", "number", "classify", "order", "bug", "output", "text", "explain", "predict", "speak"];
+const TECHNICAL_TYPES = ["bug", "output"];
+const BONUS_TYPES = ["choice", "number", "classify", "order", "bug", "output", "text", "explain", "predict", "speak"];
 /** Kinds that only make sense in a course with a speech language. */
-export const SPEECH_TYPES = ["speak"];
+const SPEECH_TYPES = ["speak"];
 const allowed = (technical: boolean, speech: boolean) => BONUS_TYPES.filter((t) => (technical || !TECHNICAL_TYPES.includes(t)) && (speech || !SPEECH_TYPES.includes(t)));
 
 export const exerciseSchema = (technical: boolean, speech = false) => obj({
