@@ -13,6 +13,8 @@ let resting = false, lastActive = performance.now(), restTimer = 0;
 export const hexStill = () => off || !motionOK();
 /** Still for now: he may move, but nobody has done anything for a few seconds. */
 export const hexResting = () => resting;
+/** Milliseconds since the learner last did anything. */
+export const hexIdle = () => performance.now() - lastActive;
 
 const mark = () => document.documentElement.toggleAttribute("data-hex-still", hexStill() || resting); // hex.css stops the loops
 mark();

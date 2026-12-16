@@ -2,15 +2,15 @@
 // the original artwork: the parts (assets/hex/<pose>-<part>.png) are separate, so the head, arms and legs move on their
 // own. His face is drawn live on the empty visor, from ASCII characters: "^ ^", "> <", "?".
 //
-// Left alone he changes pose at random, every 10 to 60 seconds. He keeps the learner company: he reads during a lesson,
-// works at his laptop during exercises, is frustrated by a missed answer (hex-scene.ts), and goes after the cursor when
-// it comes near (hex-grab.ts). In the chat, his state says what he is doing.
+// Left alone he moves from one thing to another, by the rules in hex-life.ts. He keeps the learner company: he reads
+// during a lesson, works at his laptop during exercises, is frustrated by a missed answer (hex-scene.ts), and goes after
+// the cursor when it comes near (hex-grab.ts). In the chat, his state says what he is doing.
 import { afterCursor, armMarkup, grab, hasCursor } from "./hex-grab.js";
-import { hexResting, hexStill } from "./hex-motion.js";
+import { DOZE_AFTER_MS, FIDGETS, FREE, holdFace, ONE_WAVE, pace, pickFree, untilFidget, WAVING, type Pose } from "./hex-life.js";
+import { hexIdle, hexResting, hexStill } from "./hex-motion.js";
 import { greeting, missed, scene, watchScene } from "./hex-scene.js";
 
 export type HexState = "idle" | "thinking" | "listening" | "speaking" | "error";
-type Pose = "hello" | "sleep" | "think" | "hack" | "read" | "chase" | "grumpy";
 type Size = "s" | "l" | "xl" | "go";
 
 // ---- The poses ---------------------------------------------------------------------------------------------------
@@ -36,7 +36,7 @@ const VISOR: Record<Pose, { left: number[]; right: number[]; tilt: number }> = {
   grumpy: { left: [270, 150, 1.9], right: [334, 143, 1.75], tilt: 0 },
 };
 
-/** How long each face is held, in tenths of a second. They repeat for as long as the pose lasts. */
+/** How long each face is held, in tenths of a second, give or take (holdFace). They repeat for as long as the pose lasts. */
 type Faces = [string, number][];
 const FACES: Record<Pose, Faces> = {
   hello: [["^ ^", 20], ["- -", 1], ["^ ^", 10], ["| |", 12], ["- -", 1]],
@@ -50,12 +50,13 @@ const FACES: Record<Pose, Faces> = {
 const LISTENING: Faces = [["o o", 16], ["- -", 1], ["O O", 9]];
 const GOT_IT: Faces = [["^ ^", 16], ["- -", 1], ["* *", 9], ["^ ^", 12]];
 
-/** What he does for a while: poses, each with the least and most seconds it lasts. They repeat, or come in random order;
+/** What he does for a while: poses, each with the least and most seconds it lasts. They repeat, or
+ *  with "random" follow pickFree;
  *  after "once" he goes idle. */
 interface Act { name: string; poses: [Pose, number, number][]; random?: boolean; once?: boolean; faces?: Faces }
 const ALWAYS = Infinity;
 const ACTS: Record<HexState, Act> = {
-  idle: { name: "free", random: true, poses: (["hello", "sleep", "think", "hack", "read", "grumpy"] as Pose[]).map((p) => [p, 10, 60]) },
+  idle: { name: "free", random: true, poses: FREE.map((f) => [f.pose, f.least, f.most]) },
   thinking: { name: "thinking", poses: [["think", 10, 15], ["hack", 15, 40]] },
   listening: { name: "listening", poses: [["hello", ALWAYS, ALWAYS]], faces: LISTENING },
   speaking: { name: "speaking", once: true, poses: [["read", 10, 10]] },
@@ -66,6 +67,7 @@ const STANDBY: Act = { name: "standby", poses: [["hello", 40, 60], ["sleep", 20,
 const READING: Act = { name: "reading", poses: [["read", ALWAYS, ALWAYS]] };
 const WORKING: Act = { name: "working", poses: [["hack", ALWAYS, ALWAYS]] };
 const MISSED: Act = { name: "missed", poses: [["grumpy", ALWAYS, ALWAYS]] };
+const DOZING: Act = { name: "dozing", poses: [["sleep", ALWAYS, ALWAYS]] };
 const GRABBING: Act = { name: "grabbing", poses: [["chase", ALWAYS, ALWAYS]] };
 
 /** What this Hex should be doing now. The chat comes first, then a missed answer, the cursor, and what the learner does. */
@@ -77,7 +79,8 @@ function actOf(h: HTMLElement): Act {
   if (wanted) return GRABBING;
   if (header) return STANDBY;
   if (launcher && scene() !== "free") return scene() === "reading" ? READING : WORKING;
-  return hexStill() ? STANDBY : ACTS.idle;
+  if (hexStill()) return STANDBY;
+  return launcher && hexIdle() > DOZE_AFTER_MS ? DOZING : ACTS.idle;
 }
 
 // ---- The ASCII characters ----------------------------------------------------------------------------------------
@@ -147,7 +150,7 @@ export function hexState(root: ParentNode, state: HexState) {
 // One clock for every Hex on the page, ten times a second. A Hex is picked up when it appears and forgotten when it is
 // removed. Those that cannot be seen wait; when he should stay still (hex-motion.ts) each state shows its first pose and face,
 // and when he is resting (nobody did anything for a few seconds) he keeps the pose he is in, with its first face.
-interface Playing { act: string; step: number; left: number; pose: Pose; face: number; faceLeft: number; faces: Faces | null; shown: string; scramble: number; greeted: number }
+interface Playing { act: string; step: number; left: number; pose: Pose; face: number; faceLeft: number; faces: Faces | null; shown: string; scramble: number; greeted: number; recent: Pose[]; age: number; fidget: number }
 const playing = new WeakMap<HTMLElement, Playing>();
 const NOISE = "#%*+=01x";
 const noise = () => NOISE[Math.floor(Math.random() * NOISE.length)];
@@ -164,7 +167,7 @@ function setFace(h: HTMLElement, p: Playing, face: string) {
 /** Crouch, change, spring up: the old pose ducks, characters fly off, and the new one lands with his face still settling. */
 function changePose(h: HTMLElement, p: Playing, pose: Pose) {
   const stage = h.querySelector<SVGGElement>(".hx-stage");
-  p.pose = pose; p.face = 0; p.shown = "";
+  p.pose = pose; p.face = 0; p.shown = ""; p.age = 0; p.fidget = untilFidget();
   if (!stage) return;
   const put = () => { stage.innerHTML = `<g class="hx hx-${p.pose}">${PUPPETS[p.pose]()}</g>${still() ? "" : BURST}`; p.shown = ""; };
   if (still()) { stage.getAnimations().forEach((a) => a.cancel()); put(); return; }
@@ -176,13 +179,32 @@ function changePose(h: HTMLElement, p: Playing, pose: Pose) {
   };
 }
 
-/** Moves on to a pose of the act: the next one, or any other when the order is random. Progress starts with a hello. */
-function nextPose(h: HTMLElement, p: Playing, act: Act, start: boolean) {
-  const hello = act.random && h.classList.contains("hex-go") && p.greeted !== greeting();
-  if (hello) p.greeted = greeting();
+/** He waves twice, then his arm stays down. Resting and waking starts the loop again (hex.css), so what he has already
+ *  waved is remembered here, and a wave cut short by a rest counts. */
+function lowerArm(h: HTMLElement, p: Playing) {
+  if (p.pose !== "hello" || (p.age < WAVING * 10 && !(still() && p.age > ONE_WAVE * 10))) return;
+  h.querySelector(".hx-hello")?.classList.add("hx-waved");
+}
+
+/** A small movement of its own now and then, and a slightly different pace, so a long pose never looks like a loop. */
+function fidget(h: HTMLElement, p: Playing) {
+  if (--p.fidget > 0) return;
+  p.fidget = untilFidget();
+  const stage = h.querySelector<SVGGElement>(".hx-stage");
+  if (!stage) return;
+  const rate = pace(), { frames, ms } = FIDGETS[Math.floor(Math.random() * FIDGETS.length)];
+  stage.getAnimations({ subtree: true }).forEach((a) => a.updatePlaybackRate(rate)); // all together, so parts stay in step
+  if (p.pose !== "sleep") stage.animate(frames, { duration: ms, easing: "ease-in-out" });
+}
+
+/** Moves on to a pose of the act: the next one, or a fresh one when he is free. A greeting comes first, and so does a
+ *  wave when he was woken up. */
+function nextPose(h: HTMLElement, p: Playing, act: Act, start: boolean, woken = false) {
+  const greet = act.random && h.classList.contains("hex-go") && p.greeted !== greeting();
+  if (greet) p.greeted = greeting();
   if (act.random) {
-    const others = act.poses.map((_, n) => n).filter((n) => act.poses[n][0] !== p.pose);
-    p.step = hello ? act.poses.findIndex(([pose]) => pose === "hello") : others[Math.floor(Math.random() * others.length)];
+    p.step = greet || woken ? act.poses.findIndex(([pose]) => pose === "hello") : pickFree([...p.recent, p.pose]);
+    p.recent = [p.pose];
   } else p.step = start ? 0 : (p.step + 1) % act.poses.length;
   const [pose, least, most] = act.poses[p.step];
   p.left = least === ALWAYS ? ALWAYS : Math.round((least + Math.random() * (most - least)) * 10);
@@ -202,22 +224,25 @@ function tick() {
     let p = playing.get(h);
     if (!p) {
       const pose = small ? "hello" : ([...h.querySelector(".hx")!.classList].find((c) => c.startsWith("hx-"))!.slice(3) as Pose);
-      p = { act: "", step: 0, left: 0, pose, face: 0, faceLeft: 0, faces: null, shown: "", scramble: 0, greeted: 0 };
+      p = { act: "", step: 0, left: 0, pose, face: 0, faceLeft: 0, faces: null, shown: "", scramble: 0, greeted: 0, recent: [], age: 0, fidget: untilFidget() };
       playing.set(h, p);
     }
     const greet = act.random && h.classList.contains("hex-go") && p.greeted !== greeting();
-    if (p.act !== act.name || greet) { p.act = act.name; nextPose(h, p, act, true); }
+    if (p.act !== act.name || greet) { const woken = p.act === DOZING.name; p.act = act.name; nextPose(h, p, act, true, woken); }
     else if (--p.left <= 0) {
       if (act.once) { h.dataset.state = "idle"; return; }
       if (!still()) nextPose(h, p, act, false);
     }
     if (act === GRABBING) grab(h);
+    lowerArm(h, p);
+    if (!still()) p.age++;
     if (p.scramble > 0) { p.scramble--; setFace(h, p, `${noise()} ${noise()}`); p.faceLeft = 0; p.face = 0; return; }
     const faces = act === GRABBING && hasCursor() ? GOT_IT : act.faces ?? FACES[small ? act.poses[p.step][0] : p.pose];
     if (p.faces !== faces) { p.faces = faces; p.face = p.faceLeft = 0; }
     if (still()) { setFace(h, p, faces[0][0]); p.faceLeft = 0; return; }
-    if (p.faceLeft <= 0) { setFace(h, p, faces[p.face % faces.length][0]); p.faceLeft = faces[p.face % faces.length][1]; p.face++; }
+    if (p.faceLeft <= 0) { setFace(h, p, faces[p.face % faces.length][0]); p.faceLeft = holdFace(faces[p.face % faces.length][1]); p.face++; }
     p.faceLeft--;
+    if (!small && act !== GRABBING) fidget(h, p);
   });
 }
 setInterval(tick, 100);
