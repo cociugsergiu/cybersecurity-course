@@ -60,7 +60,7 @@ nav a.guide:hover .needle{animation-duration:1.2s}
    Path, title and description. A usual page fills --headh exactly, so switching pages does not move the content; a long
    title, a long description, zoom or wider text spacing make it grow instead of cutting text off (WCAG 1.4.4, 1.4.12). */
 /* Frosted glass, so the background still shows through a little. 92% surface keeps --muted text at 4.5:1 or more even
-   with --ink right behind it, in every style (tests/ui-views-polish.test.ts). */
+   with --ink right behind it, light and dark (tests/ui-views-polish.test.ts). */
 .pagehead{position:relative;z-index:4;display:flex;align-items:center;gap:24px;min-height:var(--headh);flex:none;padding:15px 22px;border-radius:var(--r-l);
   background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
   -webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25)}

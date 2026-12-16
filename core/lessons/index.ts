@@ -55,7 +55,7 @@ export function studiedLately(progress: Pick<Progress, "sessions">, now = new Da
 
 type Job = { session: string; step: number; stop: AbortController; ahead: boolean };
 /** What the page sees of the writing: whether it is deciding, the steps of the session being written, the last error. */
-export type DeskStatus = { checking: boolean; running: { session: string; ahead: boolean; steps: { label: string; state: "done" | "current" | "pending" }[] } | null; error: string | null };
+type DeskStatus = { checking: boolean; running: { session: string; ahead: boolean; steps: { label: string; state: "done" | "current" | "pending" }[] } | null; error: string | null };
 
 export type LessonDesk = ReturnType<typeof createLessonDesk>;
 /** prepareAhead: whether the learner wants the next lesson written while they study (Settings). */

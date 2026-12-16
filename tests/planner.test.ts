@@ -61,8 +61,9 @@ test("the learner can ask for changes, and accepting makes a course with nothing
   for (const f of await readdir(pack)) assert.doesNotMatch(await readFile(path.join(pack, f), "utf8"), /PERSONAL-NAME/);
   const { data } = await app.get("/api/state"); // the new course is open now
   assert.equal(data.courseId, course);
-  assert.equal(data.course.theme.style, "manuscript");
-  assert.equal(data.course.labels.finds, "words");
+  assert.deepEqual(data.course.texture, ["hola", "gracias"]);
+  assert.equal(data.course.labels.finds, "flags"); // every course has the one look, so its finds are flags
+  assert.equal(data.course.theme, undefined);
   assert.equal(data.progress.plannedPace, 4);
   assert.equal(data.app.drafts.length, 0);
   assert.equal(data.app.courses.length, 2);

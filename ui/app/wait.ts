@@ -5,8 +5,7 @@
 const MIN = 60_000;
 /** Requests that only read or write the learner's files: an answer within seconds, or something is wrong. */
 const QUICK = new Set(["note", "draft", "workDraft", "settings", "task", "pace", "session", "gapAdd", "gapResolve", "reopen", "openCourse",
-  "chatClear", "chatGap", "flagFound", "bossStart", "bossAnswer", "warmupAnswer", "hint", "workHint", "hours", "lessonWrite", "lessonStop",
-  "stopSession", "unlockImport", "exportCourse"]);
+  "chatClear", "chatGap", "flagFound", "bossStart", "bossAnswer", "warmupAnswer", "hint", "workHint", "hours", "lessonWrite", "lessonStop"]);
 /** The server's own limits, copied from core/config.ts (the page cannot read that file; a test checks the copy):
  *  seconds one AI request of each kind may take, and how often a reply in the wrong form is asked for again. */
 export const SERVER = { attempts: 3, timeout: { assess: 120, bonus: 300, chat: 180, dispute: 300, work: 300, boss: 600 } };
@@ -44,7 +43,6 @@ export function cancellable(control: HTMLElement, label = "Cancel"): { signal: A
   const button = document.createElement("button");
   button.type = "button";
   button.className = "quiet";
-  button.dataset.cancelWait = "";
   button.textContent = label;
   // Disabling a focused button drops focus to the page, so remember the press itself: when the wait ends, focus
   // goes back to the control whether it was pressed here or the learner was still on Cancel.

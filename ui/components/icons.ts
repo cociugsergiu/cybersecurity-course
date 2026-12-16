@@ -18,12 +18,7 @@ const ICONS: Record<string, string> = {
   shield: `<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2.5 2.5L15 10"/>`,
   hand: `<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7s-5-2-6.5-5L3 13.5c-.5-1 .8-2.2 2-1.3z"/>`,
   solo: `<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>`,
-  feather: `<path d="M20 4c-7 0-13 4-14 12l-2 4"/><path d="M6 16c6 1 11-2 12-7M20 4c0 2-.5 3.5-2 5h-5"/>`,
-  leaf: `<path d="m12 3 2.2 6.2L20.5 12l-6.3 2.2L12 21l-2.2-6.8L3.5 12l6.3-2.8z"/>`,
-  flask: `<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 14h9"/>`,
-  gear: `<path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><circle cx="12" cy="12" r="3.2"/>`,
   plus: `<path d="M12 5v14M5 12h14"/>`,
   arrow: `<path d="M5 12h14M13 6l6 6-6 6"/>`,
-  cards: `<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 7V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-3"/>`,
 };
 export const icon = (name: string) => `<svg class="gi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;

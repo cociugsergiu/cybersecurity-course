@@ -7,7 +7,7 @@ import { scramble, typeOut } from "../components/motion.js";
 import { state } from "./state.js";
 import { view } from "./view.js";
 
-export type OpenLesson = { session: string; exercises: Map<string, any> };
+type OpenLesson = { session: string; exercises: Map<string, any> };
 export let lesson: OpenLesson | null = null;
 export const closeLesson = () => { lesson = null; };
 
@@ -54,7 +54,7 @@ export function paintExercise(v: any, focus = false, what: "answer" | "hint" = "
 export const exerciseBox = (id: string) => document.getElementById("ex-" + id);
 
 /** The language spoken answers are in (a BCP 47 tag from course.json), or null when the course has none. */
-export const speechLang = (): string | null => {
+const speechLang = (): string | null => {
   const l = state?.course?.speech?.lang;
   return typeof l === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/.test(l) ? l : null;
 };
@@ -114,4 +114,4 @@ export function hydrateLesson(data: any) {
 }
 
 // Fields that save as you type live in autosave.ts; they are offered from here too, where the lesson is.
-export { autosave, cancelSave, debounce } from "./autosave.js";
+export { autosave, cancelSave } from "./autosave.js";

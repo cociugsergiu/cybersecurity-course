@@ -19,7 +19,7 @@ import * as stages from "./stages.ts";
 const STEPS: [string, string][] = [
   ["intake", "Reading what you wrote"], ["research", "Researching the field as it is today"], ["draft", "Writing the first plan"],
   ["review1", "First review, by two separate reviewers"], ["revise1", "Improving the plan"],
-  ["review2", "Second review, by two new reviewers"], ["revise2", "Finishing the plan"], ["look", "Choosing the look"],
+  ["review2", "Second review, by two new reviewers"], ["revise2", "Finishing the plan"], ["look", "Naming the ranks"],
 ];
 const MAX = config.planner.text;
 const ID = /^[a-z0-9]{4,30}$/;

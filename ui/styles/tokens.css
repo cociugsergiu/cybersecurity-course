@@ -1,9 +1,8 @@
-/* Every color, font and radius of the app. Other style sheets only use these names, so a style can change the whole look
-   by changing this list. System fonts, so it works offline. These values are the Terminal style; ui/themes/ has the rest.
+/* Every color, font and radius of the app. Other style sheets only use these names, so a fork can change the whole look
+   by changing this list. System fonts, so it works offline.
    --line is for quiet dividers. --field-line outlines what can be typed in or ticked (fields, selects, checkboxes,
-   radios) and keeps at least 3:1 against both --bg and --surface in every style, light and dark (WCAG 1.4.11):
-   Terminal 3.19/3.51 light, 3.52/3.16 dark; Lab 3.16/3.52, 3.54/3.19; Manuscript 3.25/3.64, 3.53/3.21;
-   Studio 3.23/3.55, 3.58/3.25; Workshop 3.20/3.65, 3.86/3.18 (tests/ui-views-polish.test.ts checks them). */
+   radios) and keeps at least 3:1 against both --bg and --surface, light and dark (WCAG 1.4.11): 3.19/3.51 light,
+   3.52/3.16 dark (tests/ui-views-polish.test.ts checks them). */
 :root{
   --bg:#f2f4f7; --surface:#ffffff; --ink:#15202c; --muted:#5a6775; --line:#d5dbe3; --field-line:#7f8a96;
   --accent:#2747c9; --accent-ink:#ffffff; --accent-soft:#e4e9fb;
@@ -19,10 +18,10 @@
   --flame-core:#ffe27a; --flame-mid:#ff9d2e; --flame-edge:#e2452b; --flame-glow:#ff8a2a88; --flame-glow-2:#ff8a2aaa; --flame-glow-3:#ffb02acc;
   /* tooltip */
   --tip-bg:#04080b; --tip-edge:#000; --tip-ink:#a6f7cf; --tip-strong:#fff; --tip-bright:#5dffb4; --tip-bright-rgb:93 255 180; --tip-code:#ffd35c; --tip-glow:46 230 150; --tip-scan:rgba(120,255,190,.035);
-  /* the lit circuits and the Terminal rank badge: --matrix draws lines and glows, --matrix-ink is the same green dark
-     enough for small text (each style brings its own --matrix) */
+  /* the lit circuits and the rank badge: --matrix draws lines and glows, --matrix-ink is the same green dark enough
+     for small text */
   --matrix:#10894a; --matrix-rgb:16 137 74; --matrix-ink:#0a6e3a;
-  /* Hex, the mentor (components/hex.ts): his own colors, the same in every style */
+  /* Hex, the mentor (components/hex.ts): his own colors */
   --hex-gold:#ffb92e; --hex-cyan:#22d3f5; --hex-char:#a5f6ff; --hex-cheek:#19ecff; --hex-glow:#b6fbff; --hex-glow-rgb:34 190 255;
   --hex-sleeve:#fdb92f; --hex-sleeve-shade:#d9822a; --hex-sleeve-far:#e79a26; --hex-sleeve-far-shade:#b9651d; --hex-outline:#05070d; --hex-cuff:#141a2e;
   /* the fun fact a finished bonus lab opens */

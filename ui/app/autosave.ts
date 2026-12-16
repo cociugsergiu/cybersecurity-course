@@ -4,7 +4,7 @@
 
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 /** Runs fn once typing under this key has paused for a moment; a new call starts the wait over. */
-export function debounce(key: string, fn: () => void, wait = 700) {
+function debounce(key: string, fn: () => void, wait = 700) {
   clearTimeout(timers.get(key));
   timers.set(key, setTimeout(fn, wait));
 }

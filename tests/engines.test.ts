@@ -1,12 +1,10 @@
 // The API engine against recorded replies.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { spawn } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import os from "node:os";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
-import { REPO, start } from "./helpers.ts";
+import { start } from "./helpers.ts";
 import { reply } from "./fixtures/replies.js";
 
 const sse = (events: any[]) => events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
@@ -64,7 +62,7 @@ test("API failures are explained, and the answer is kept", async () => {
 
 test("a search that pauses is continued, and unseen sources are dropped", async () => {
   const hit = { type: "web_search_tool_result", tool_use_id: "s", content: [{ type: "web_search_result", url: "https://seen.example/x" }] };
-  const api = await recorded((b, n) => {
+  const api = await recorded((b) => {
     if (b.tools) return { text: message(b.messages.length === 1 ? [{ type: "server_tool_use", id: "s", name: "web_search", input: {} }, hit] : [{ type: "text", text: "notes" }], b.messages.length === 1 ? "pause_turn" : "end_turn") };
     return { text: message([{ type: "text", text: JSON.stringify(reply(b.output_config.format.schema, b.messages[0].content + " NOASK", b.system)) }]) };
   });

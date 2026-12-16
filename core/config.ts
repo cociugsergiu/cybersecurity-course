@@ -78,17 +78,6 @@ export const config = {
     /** An exercise comes back in a warm-up no sooner than this many days after the last time. */
     restDays: 3,
   },
-  /** The skill map: how solid each topic is, from the learner's own answers. Weights are fractions of full strength. */
-  skills: {
-    /** Off for now: the page does not look right yet. Exercises keep their topic tags, so it can come back. */
-    enabled: false,
-    /** What one exercise says about its topic. */
-    firstTry: 1, laterRight: 0.65, shown: 0.25, stillOpen: 0.3,
-    /** An open gap on the topic takes this off; each correct review in a row adds the next. */
-    openGap: 0.25, reviewStreak: 0.05,
-    /** Knowledge fades: after this many days without a right answer, strength drops a little, down to fadeFloor. */
-    fadeAfterDays: 30, fadeOverDays: 180, fadeFloor: 0.6,
-  },
   /** The collection book: the fun facts of finished bonus labs. */
   collection: { enabled: true },
   /** Backups and shared courses: one JSON file per course (core/storage/transfer.ts). */

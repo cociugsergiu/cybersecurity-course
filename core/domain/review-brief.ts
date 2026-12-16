@@ -5,7 +5,7 @@ import type { Answers, Gap, Progress } from "../types.ts";
 import { stateOf, type LessonInfo } from "./course.ts";
 import { AI_TYPES, finished, status } from "./exercises.ts";
 
-export type ReviewBrief = {
+type ReviewBrief = {
   question: string;   // the original exercise's question, or the topic for a gap without one
   lesson: string;     // the lesson's title, "" when the gap did not come from a lesson
   session: string;    // its session id, for a link
@@ -22,7 +22,7 @@ export function reviewBrief(gap: Gap, lessons: LessonInfo[], answers: Answers): 
     return { question: `Explain in your own words: ${topic}`, lesson: "", session: "", open: false,
       checks: ["Explains the topic correctly, in substance: what it is, why it matters, and one concrete example"] };
   }
-  const open = !finished(status(ex, stateOf(answers, ex.id)));
+  const open = !finished(status(stateOf(answers, ex.id)));
   const rubric = AI_TYPES.has(ex.type) && Array.isArray(ex.rubric) ? ex.rubric.map(String).filter(Boolean) : [];
   const checks = rubric.length ? rubric : [
     `Explains the idea the question tests (${topic}) correctly, in substance`,

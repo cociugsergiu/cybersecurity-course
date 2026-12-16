@@ -72,10 +72,10 @@ function stage(el: HTMLElement, final: string): { moving: HTMLElement; done: () 
   return { moving, done: () => { moving.remove(); real.removeAttribute("class"); } };
 }
 
-let glyphs = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&"; // each style brings its own
-export const setScrambleGlyphs = (chars: string) => { glyphs = chars; };
+/** The characters text scrambles through (also components/build-console.ts). */
+export const GLYPHS = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&";
 
-export function scramble(el: HTMLElement, chars = glyphs) {
+export function scramble(el: HTMLElement, chars = GLYPHS) {
   const final = el.textContent || "";
   if (!motionOK() || !final) return;
   const { moving, done } = stage(el, final);

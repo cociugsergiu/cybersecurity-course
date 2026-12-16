@@ -1,4 +1,4 @@
-// Pre-release polish of the page: contrast of fields and small text in every style, a header that grows, a menu that
+// Pre-release polish of the page: contrast of fields and small text in light and dark, a header that grows, a menu that
 // folds away on a phone, headings in order, one date format, one verb per action, and exercise cards without extra
 // names or groups. Mostly static checks on the files, plus the few helpers that run without a browser.
 import assert from "node:assert/strict";
@@ -21,7 +21,6 @@ export async function resolve(spec, ctx, next) {
 register("data:text/javascript," + encodeURIComponent(hook));
 
 // ---- colors ------------------------------------------------------------------------------------------------------
-const STYLES: Record<string, string> = { terminal: "styles/tokens.css", lab: "themes/lab.css", manuscript: "themes/manuscript.css", studio: "themes/studio.css", workshop: "themes/workshop.css" };
 const varsOf = (block: string) => Object.fromEntries([...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 /** The light block (the first :root rule) and the dark one (the :root rule inside the dark media query). */
 function blocks(text: string) {
@@ -30,16 +29,10 @@ function blocks(text: string) {
   const body = (s: string) => s.slice(s.indexOf("{") + 1, s.indexOf("}"));
   return { light: varsOf(body(light)), dark: varsOf(body(dark)) };
 }
-/** Every style in light and dark, each with what it inherits from the Terminal tokens. */
-async function palettes() {
-  const base = blocks(await ui(STYLES.terminal));
-  const out: [string, Record<string, string>][] = [];
-  for (const [name, file] of Object.entries(STYLES)) {
-    const own = name === "terminal" ? base : blocks(await ui(file));
-    out.push([`${name} light`, { ...base.light, ...own.light }]);
-    out.push([`${name} dark`, { ...base.light, ...base.dark, ...own.light, ...own.dark }]);
-  }
-  return out;
+/** The tokens in light and dark; dark inherits what it does not set. */
+async function palettes(): Promise<[string, Record<string, string>][]> {
+  const { light, dark } = blocks(await ui("styles/tokens.css"));
+  return [["light", light], ["dark", { ...light, ...dark }]];
 }
 const rgb = (h: string) => { const x = h.replace("#", ""); assert.match(x, /^[0-9a-f]{6}$/i, h); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); };
 const lum = (c: number[]) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -47,7 +40,7 @@ const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].so
 /** color-mix(in srgb, a p, b) */
 const mix = (a: number[], b: number[], p: number) => a.map((v, i) => Math.round(v * p + b[i] * (1 - p)));
 
-test("fields, selects, checkboxes and radios are outlined at 3:1 or more in every style, light and dark", async () => {
+test("fields, selects, checkboxes and radios are outlined at 3:1 or more, light and dark", async () => {
   for (const [name, v] of await palettes()) {
     assert.ok(v["--field-line"], `${name}: no --field-line`);
     const f = rgb(v["--field-line"]);
@@ -59,7 +52,7 @@ test("fields, selects, checkboxes and radios are outlined at 3:1 or more in ever
   assert.match(base, /input\[type=checkbox\],input\[type=radio\]\{[^}]*border:1\.5px solid var\(--field-line\)/);
 });
 
-test("phase colors stay readable on their own tint, and the Terminal badge's small text is solid and 12px", async () => {
+test("phase colors stay readable on their own tint, and the rank badge's small text is solid and 12px", async () => {
   for (const [name, v] of await palettes()) {
     for (let i = 1; i <= 6; i++) {
       const c = rgb(v[`--c-${i}`]), tint = mix(c, rgb(v["--surface"]), 0.14); // main[data-cat] --accent-soft
@@ -77,11 +70,9 @@ test("phase colors stay readable on their own tint, and the Terminal badge's sma
   }
 });
 
-test("every style brings its own circuit color; radii and Hex's colors come from tokens", async () => {
-  for (const file of Object.values(STYLES)) {
-    const { light, dark } = blocks(await ui(file));
-    assert.ok(light["--matrix"] && dark["--matrix"] && light["--matrix-rgb"] && dark["--matrix-rgb"], file);
-  }
+test("the circuit color, radii and Hex's colors come from tokens", async () => {
+  const { light, dark } = blocks(await ui("styles/tokens.css"));
+  assert.ok(light["--matrix"] && dark["--matrix"] && light["--matrix-rgb"] && dark["--matrix-rgb"]);
   assert.doesNotMatch(await ui("styles/components/card.css"), /--matrix:#/);
   assert.doesNotMatch(await ui("styles/components/create.css"), /var\(--matrix\)/); // the password meter uses --ok
   assert.doesNotMatch(await ui("styles/components/practice.css"), /border-radius:[^;}]*\d+px/);

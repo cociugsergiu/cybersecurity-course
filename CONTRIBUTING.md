@@ -39,18 +39,17 @@ server/  ──▶  core/app.ts  ──▶  core/domain/    what a course is: pl
 |---|---|
 | `server/` | `main.ts` starts the server and reads the environment. `http.ts` is the guard every request passes (Host header, origin, JSON only, body size, security headers) and the one way a response leaves. `routes.ts` matches `/api/<action>` to a handler and is the one place that switches off the actions of disabled features. `routes/app.ts` has app-wide actions (settings, courses, planner), `routes/course.ts` the actions of the open course. `static.ts` serves `ui/`. `code-version.ts` notices when the code on disk changed, so the page can ask for a restart. |
 | `core/` | The app without a front end: give `createApp()` a course folder, a data folder and a key, and it runs every course in them. `config.ts` holds every setting and limit. `app-info.ts` says which optional features are on. `course-state.ts` is what the page receives for the open course. `paths.ts`, `validate.ts` and `errors.ts` are the small helpers everything uses. `types.ts` has the shared types. |
-| `core/domain/` | The rules: loading a course (`course.ts`, `pack.ts`, `theme.ts`), reading and checking exercises (`exercises.ts`), answering (`answers.ts`), progress and gaps (`progress.ts`, `review-brief.ts`), the warm-up, bonus labs, the skill map, dates. |
+| `core/domain/` | The rules: loading a course (`course.ts`, `pack.ts`), reading and checking exercises (`exercises.ts`), answering (`answers.ts`), progress and gaps (`progress.ts`, `review-brief.ts`), the warm-up, bonus labs, dates. |
 | `core/storage/` | `files.ts` writes JSON safely (atomic, one change at a time, and redone on top of any edit someone else made meanwhile). `library.ts` lists courses, `space.ts` is one course's files, `settings.ts` settings and spending, `transfer.ts` export and import. |
 | `core/ai/` | `engine.ts` is the shared interface. `anthropic-api.ts` and `claude-command.ts` are the two engines; `index.ts` picks one, checks every reply against its schema (`schema.ts`), retries, and counts costs. `fence.ts` wraps untrusted text, `leaks.ts` catches answer keys in replies, `estimate.ts` predicts costs, `assess.ts` grades written answers, `bonus.ts` and `exercise-shape.ts` turn AI-written exercises into the lesson format. |
 | `core/lessons/` | `write.ts` writes a session (a writer, a checker, a fix), `index.ts` runs that one at a time per course, `work.ts` reviews handed-in work, `dispute.ts` handles "this is wrong", `boss.ts` builds and plays boss fights. |
-| `core/planner/` | Intake, research, a draft, two rounds of two reviewers, the look (`stages.ts`), and turning the result into a course (`plan.ts`). Every finished stage is saved. |
+| `core/planner/` | Intake, research, a draft, two rounds of two reviewers, the ranks and background lines (`stages.ts`), and turning the result into a course (`plan.ts`). Every finished stage is saved. |
 | `core/mentor/` | `chat.ts`, the mentor chat. |
-| `ui/app/` | State, routing and talking to the server. `api.ts` (`get`, `call`, `post`) and `state.ts` are plain data: they never touch the page. `router.ts` maps `#address` to a view. `events.ts` catches clicks, typing and forms for the whole page. `theme.ts` dresses the page for the course's style. |
+| `ui/app/` | State, routing and talking to the server. `api.ts` (`get`, `call`, `post`) and `state.ts` are plain data: they never touch the page. `router.ts` maps `#address` to a view. `events.ts` catches clicks, typing and forms for the whole page. `theme.ts` puts the course's background lines into the moving background. |
 | `ui/components/` | Pieces used by more than one screen: Markdown, exercises, the chat, Hex, the rank, the streak, notices. |
 | `ui/views/` | One file per screen. Each returns HTML, or `{ html, mounted }` when it needs to run code after it is on the page. |
-| `ui/effects/` | The moving backgrounds, one scene per style. |
+| `ui/effects/` | The moving background (`terminal.ts`, run by `stage.ts`) and the circuits behind hovered cards. |
 | `ui/styles/` | `tokens.css` holds every color, font and radius; the rest only use those names. `components/` has one sheet per part. |
-| `ui/themes/` | The other four styles, each a set of token values for light and dark. |
 | `course/` | The security course pack: `course.json`, `lessons/`, and `MENTOR.md`, the guide for a mentor in Claude Code. |
 | `tests/` | `node:test` tests, a fixture course in `tests/fixtures/course/`, a stand-in for the `claude` command, and the paid evals in `tests/evals/`. |
 | `tools/typecheck/` | `npm run typecheck` and its pinned TypeScript. |
@@ -147,16 +146,11 @@ An exercise type touches every layer, so look at a similar one (`order` or `numb
 4. `course/MENTOR.md`: a row in the exercise table, so a mentor can write it.
 5. Tests: that it is checked on the server, that its answer never reaches the page, and that its form is labelled.
 
-### Add or change a style
+### Restyle the app
 
-The five styles are Terminal (the defaults in `ui/styles/tokens.css`), and Manuscript, Studio, Lab and Workshop in `ui/themes/`. A style is:
+Every course has the same look. Its colors, fonts and radii are the token values in `ui/styles/tokens.css`, for light and dark, and its moving background is `ui/effects/terminal.ts`. To restyle the app in a fork, changing the token values is usually enough.
 
-- a set of token values for light and dark (`:root[data-style=<name>]`),
-- a moving background scene in `ui/effects/`,
-- an entry in `STYLES` in `ui/app/theme.ts` (scene, hues, icon, glyphs, the words for finds),
-- an entry in `STYLES` in `core/domain/theme.ts` (which subjects it suits and what its finds are called), so the planner can choose it.
-
-Keep the contrast rules: text readable on every surface, and field outlines (`--field-line`) at 3:1 or more against both `--bg` and `--surface`, in light and dark. A test checks them for every style. To restyle the whole app in a fork, changing the token values is usually enough.
+Keep the contrast rules: text readable on every surface, and field outlines (`--field-line`) at 3:1 or more against both `--bg` and `--surface`, in light and dark. A test checks them.
 
 ### Write or change a course pack
 
@@ -165,8 +159,8 @@ A pack is a folder with `course.json` and Markdown lessons. The smallest working
 **`course.json`**
 
 - `title`, `subject`, `audience`, `examplesFrom`: who the course is for and where examples come from. `technical: true` allows code and terminal exercises.
-- `theme`: `{ "style": "terminal" | "manuscript" | "studio" | "lab" | "workshop", "hue": 0-359, "texture": ["short lines shown in the background"] }`.
-- `labels` (`find`, `finds`), `kinds` (names and descriptions of the `understand`, `build` and `break` sessions; the ids are fixed), `ranks` (2 to 30 names of at most 40 characters, one per finished phase), `rules` (up to 6), `portfolioNote`, `lang` (the language the course is written in, a BCP 47 tag such as `en` or `de-DE`; default `en`), `speech.lang` (a BCP 47 tag, for spoken answers).
+- `texture`: up to 60 short lines from the subject (at most 60 characters each), shown in the page background. An older `theme` field is ignored, except for its `texture`.
+- `labels` (`find`, `finds`; default `flag`, `flags`), `kinds` (names and descriptions of the `understand`, `build` and `break` sessions; the ids are fixed), `ranks` (2 to 30 names of at most 40 characters, one per finished phase), `rules` (up to 6), `portfolioNote`, `lang` (the language the course is written in, a BCP 47 tag such as `en` or `de-DE`; default `en`), `speech.lang` (a BCP 47 tag, for spoken answers).
 - `sessionHours`, `defaultPace`, `categories` (`{ id: name }`), `milestones` (`[{ id, afterSession, text }]`).
 - `phases`: each has `n`, `id`, `slug`, `category`, `name`, `sessions`, `why`, the topic lists `understand`, `build`, `break`, a `checkpoint` text, and an optional `plan`.
 - A `plan` entry: `{ "id": "p1-s3", "kind": "understand", "title": "...", "tasks": ["..."], "lesson": "lessons/<slug>/03-name.md", "exercises": [] }`. Sessions without an entry yet are written when the learner reaches them.
@@ -244,7 +238,7 @@ Read [SECURITY.md](SECURITY.md) for the threat model. In a pull request:
 - [ ] Headings go in order, and never sit inside a link or a button.
 - [ ] Progress messages go to a status line (`role="status"`); only real errors use an alert, right beside their control.
 - [ ] Motion: animations stop under reduced motion. Only `ui/components/motion.ts` reads the system preference in script.
-- [ ] Colors come from the tokens, keep text readable, and keep field outlines at 3:1 in every style, light and dark.
+- [ ] Colors come from the tokens, keep text readable, and keep field outlines at 3:1, light and dark.
 - [ ] Nothing a learner typed is lost on a redraw or when leaving the page.
 
 ## Reporting bugs and giving lesson feedback

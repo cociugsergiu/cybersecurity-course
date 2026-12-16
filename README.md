@@ -8,7 +8,7 @@ It runs on your own computer. You read a lesson, answer its exercises where they
 
 Under the game, Course Studio is an engine. It can plan, write and teach a course on **any** subject, so you can use it as a template for whatever you want to learn next.
 
-One honest note: I made the interface for my own pleasure. The look, the animations, the robot and the wording are my taste, and they are opinionated. If yours is different, fork it and restyle it. Every color, font and background lives in a handful of files (see [CONTRIBUTING.md](CONTRIBUTING.md#add-or-change-a-style)).
+I made the interface for my own pleasure. If you need something different, fork it and restyle it. Every color, font and background lives in a handful of files (see [CONTRIBUTING.md](CONTRIBUTING.md#restyle-the-app)).
 
 ![A lesson: what you will be able to do, a private notes box, and the first section](docs/screenshot-lesson.png)
 
@@ -20,7 +20,7 @@ One honest note: I made the interface for my own pleasure. The look, the animati
 - **The game layer.** Ranks that rise with every finished phase (from Guest to Root), a weekly streak, hidden flags tucked into the pages, bonus labs that 20 flags unlock (short missions built from your own gaps, each ending in a true story from security history), a collection book of those stories, and boss fights over a finished phase, with three lives and a branching path.
 - **Hex, the mentor.** A chat beside every page that knows the course, where you are and the lesson on screen, but never the answer to an exercise you have not finished. You can also study with a mentor in [Claude Code](https://claude.com/claude-code), which follows [course/MENTOR.md](course/MENTOR.md).
 - **AI that is checked.** New lessons are written by one AI agent and checked by a second one for facts and answer keys before you see them. Every reply is checked against a strict shape before it is saved or shown. If you think an answer key is wrong, you can say so; a checker reads your objection and corrects the exercise when you are right.
-- **Five designed styles.** Terminal (the security course), Manuscript, Studio, Lab and Workshop, each with its own moving background, light and dark, and a reduced-motion setting.
+- **One designed look.** A calm terminal with code drifting in the background, in light and dark, with a reduced-motion setting. Every course wears it; a new course brings lines from its own subject for the background.
 
 ## Quick start
 
@@ -103,11 +103,11 @@ Open **Courses**, then **Create a course**. Write a few sentences about yourself
 2. writes a first plan,
 3. has two separate reviewers check it, and improves it,
 4. has two new reviewers check the result, and finishes it,
-5. chooses a look that fits the subject: one of the five styles, the names of its ranks and finds, and a color if one belongs to the subject.
+5. names the ranks and writes short lines from the subject for the page background.
 
-Before it starts you see an estimate of what it will cost. Every finished step is saved, so you can close the app and continue later. You read the plan, what the reviews changed and the sources, then accept it or say what you want different. From then on the course works like the security one: lessons are written one session at a time, and the game layer adapts (flags become letters, gold leaves, specimens or tokens; ranks and session kinds get names that fit).
+Before it starts you see an estimate of what it will cost. Every finished step is saved, so you can close the app and continue later. You read the plan, what the reviews changed and the sources, then accept it or say what you want different. From then on the course works like the security one: lessons are written one session at a time, and the game layer adapts (ranks and session kinds get names that fit).
 
-**Course packs.** A course is a folder: `course.json` (the plan, phases, ranks, look) and its lesson files in Markdown. The security course in `course/` is one; courses you create live in `my/courses/`. You can write a pack by hand too: [CONTRIBUTING.md](CONTRIBUTING.md#write-or-change-a-course-pack) describes the format.
+**Course packs.** A course is a folder: `course.json` (the plan, phases, ranks, background lines) and its lesson files in Markdown. The security course in `course/` is one; courses you create live in `my/courses/`. You can write a pack by hand too: [CONTRIBUTING.md](CONTRIBUTING.md#write-or-change-a-course-pack) describes the format.
 
 **Sharing and importing.** On the Courses page, any course can be saved as one file in two ways: a **course** file (the plan and shared lessons, nothing personal: what you give a friend) or a **backup** (everything, including your progress, answers, handed-in work and chat). Importing always makes a new course and never writes over one you have. A course file from someone else is untrusted: every path and size in it is checked before anything is written, its lessons are checked when they load, and everything it says reaches the AI only as data inside a fence, never as instructions. It is still text written by a stranger that the AI reads, so treat such files with care.
 
@@ -136,7 +136,7 @@ If you got this from someone else, you start with an empty `my/` folder and begi
  stripped on the way                                                   ─▶ lessons/, planner/, mentor/
 ```
 
-No framework, no packages and no build step: Node runs the TypeScript directly, and the server strips the types from the page's scripts as it sends them. Every answer is checked on the server, and the page only ever sees exercises without their answers. The full map, and how to add a page, an action, an exercise type or a style, is in [CONTRIBUTING.md](CONTRIBUTING.md).
+No framework, no packages and no build step: Node runs the TypeScript directly, and the server strips the types from the page's scripts as it sends them. Every answer is checked on the server, and the page only ever sees exercises without their answers. The full map, and how to add a page, an action or an exercise type, is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Feedback
 

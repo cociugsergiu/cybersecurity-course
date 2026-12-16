@@ -1,8 +1,7 @@
 // A console that keeps working while something is built. It is a show, not a progress report: the server sends no steps,
 // so nothing here says "done" or fills up. The lines name what the work really starts from, then turn to playful noise.
 // The honest part, what is happening and for how long, is the status line next to it, which screen readers hear instead.
-import { style } from "../app/theme.js";
-import { motionOK } from "./motion.js";
+import { GLYPHS, motionOK } from "./motion.js";
 
 const LINES = 8, TICK = 40;
 const CHORES = ["shuffling the clues", "planting red herrings", "oiling the locks", "sharpening the questions", "hiding the answers",
@@ -13,7 +12,7 @@ const hex = (n: number) => Array.from({ length: n }, () => any("0123456789abcdef
 /** One more line of noise: a memory dump, a chore, or a piece of the material being scrambled. */
 function noise(material: string[]): string {
   const roll = Math.random();
-  if (roll < 0.45) return `0x${hex(4)}  ${Array.from({ length: 8 }, () => hex(2)).join(" ")}  ${Array.from({ length: 8 }, () => any(style.glyphs)).join("")}`;
+  if (roll < 0.45) return `0x${hex(4)}  ${Array.from({ length: 8 }, () => hex(2)).join(" ")}  ${Array.from({ length: 8 }, () => any(GLYPHS)).join("")}`;
   if (roll < 0.75 || !material.length) return `> ${any(CHORES)}…`;
   return `mix ${hex(6)} <- ${any(material)}`;
 }
@@ -23,7 +22,7 @@ export function buildConsole(box: HTMLElement, what: string, sources: { kind: st
   if (!motionOK()) return () => {};
   const head = document.createElement("p"), log = document.createElement("div");
   head.className = "bc-head";
-  head.textContent = style.run(what);
+  head.textContent = `root@course:~$ ./build ${what.replaceAll(" ", "-")}`;
   log.className = "bc-log";
   box.replaceChildren(head, log);
   box.hidden = false;
@@ -41,7 +40,7 @@ export function buildConsole(box: HTMLElement, what: string, sources: { kind: st
     }
     // The line settles from the left; a few characters ahead of it are still scrambled.
     at += Math.max(2, Math.ceil(text.length / 16));
-    const ahead = [...text.slice(at, at + 12)].map((c) => (c === " " ? c : any(style.glyphs))).join("");
+    const ahead = [...text.slice(at, at + 12)].map((c) => (c === " " ? c : any(GLYPHS))).join("");
     line.textContent = text.slice(0, at) + ahead;
     if (at >= text.length) { line = null; rest = 2 + Math.floor(Math.random() * 9); }
   }, TICK);

@@ -21,7 +21,7 @@ import { text } from "../validate.ts";
 import type { Json } from "../types.ts";
 
 /** One message of the talk with the mentor, kept in chat.json. gap and action: what a mentor reply suggested. */
-export type ChatMessage = {
+type ChatMessage = {
   id: string; role: "user" | "mentor"; text: string; at: string; session?: string;
   gap?: string; gapAdded?: boolean; action?: { kind: string; session: string; title: string };
 };
@@ -42,7 +42,7 @@ type Facts = { session: string | null; sessionTitle: string; sessionLogged: bool
 
 /** c fences what comes from the course pack (its description, lessons, exercises) and the gap topics, some of which the
  *  learner typed: a shared pack may have been written by anyone, so its text is data in the prompt, never instructions. */
-export async function context(s: Space, session: string | null, c: { wrap: (t: string) => string; inline: (t: unknown) => string } = courseFence()): Promise<{ text: string; open: Exercise[]; facts: Facts }> {
+async function context(s: Space, session: string | null, c: { wrap: (t: string) => string; inline: (t: unknown) => string } = courseFence()): Promise<{ text: string; open: Exercise[]; facts: Facts }> {
   const course = await loadCourse(s);
   const [progress, answers] = await Promise.all([loadProgress(s), loadAnswers(s)]);
   const done = Object.keys(progress.sessions);
@@ -67,7 +67,7 @@ export async function context(s: Space, session: string | null, c: { wrap: (t: s
     if (l) {
       // Exercises as the learner's page shows them: no key until finished or shown.
       const exercises = l.exercises.map((ex) => { const v = publicView(ex, stateOf(answers, ex.id)); return { id: v.id, type: v.type, title: v.title, prompt: v.prompt, status: v.status, ...(v.solution ? { solution: v.solution } : {}) }; });
-      open.push(...l.exercises.filter((ex) => !finished(status(ex, stateOf(answers, ex.id)))));
+      open.push(...l.exercises.filter((ex) => !finished(status(stateOf(answers, ex.id)))));
       Object.assign(facts, { session: l.session, sessionTitle: l.title, sessionLogged: Object.hasOwn(progress.sessions, l.session) || session.startsWith("bonus-") });
       parts.push(`The lesson on screen:\n${c.wrap(`${l.title}\n${l.markdown.slice(0, C.lessonChars)}`)}`, `Its exercises (no solution means unfinished: do not give it away):\n${c.wrap(JSON.stringify(exercises).slice(0, 8000))}`);
     }

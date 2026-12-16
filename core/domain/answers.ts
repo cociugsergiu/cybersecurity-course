@@ -30,7 +30,7 @@ export const exerciseActions: Record<string, (s: Space, body: Json, ai: Ai) => P
   async answer(s, body, ai) {
     const { course, lessons, lesson, ex } = await findExercise(s, body.exercise);
     const read = async () => { const answers = await loadAnswers(s); return { answers, st: stateOf(answers, ex.id) }; };
-    const mustBeOpen = (st: ExState) => { if (finished(status(ex, st))) throw new AppError(409, "This exercise is already finished"); };
+    const mustBeOpen = (st: ExState) => { if (finished(status(st))) throw new AppError(409, "This exercise is already finished"); };
 
     if (ex.type === "predict") {
       const locking = await locked(async () => {

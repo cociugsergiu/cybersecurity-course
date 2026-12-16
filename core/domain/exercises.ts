@@ -12,10 +12,10 @@ import { inside } from "../paths.ts";
 import { compilePattern, MAX_STATES, PatternError } from "./pattern.ts";
 import type { ExState } from "../types.ts";
 
-export type { Attempt, ExState } from "../types.ts";
+export type { ExState } from "../types.ts";
 
 /** An expected pattern of an output exercise. message: what to say when the pasted output does not match. */
-export type OutputPattern = { pattern: string; flags?: string; message: string };
+type OutputPattern = { pattern: string; flags?: string; message: string };
 /** What every exercise may have. The loader checks id and type; the rest is as the lesson file wrote it. */
 type Base = {
   id: string; title?: string; topic?: string; prompt: string; hints?: string[]; explanation?: string; context?: string;
@@ -34,8 +34,7 @@ export type Exercise =
   | (Base & { type: "output"; expect?: OutputPattern[] })
   | (Base & { type: "bug"; code: string; answer: number | number[] })
   | (Base & { type: "flag"; sha256: string });
-export type ExerciseType = Exercise["type"];
-export type Status = "todo" | "doing" | "pending" | "done" | "shown";
+type Status = "todo" | "doing" | "pending" | "done" | "shown";
 /** Finished means nothing more to do here: solved, or the solution was shown after repeated misses. */
 export const finished = (s: Status) => s === "done" || s === "shown";
 
@@ -46,7 +45,7 @@ export const NO_CONFIDENCE = new Set(["flag", "output"]);
 /** Types with an instant check and one right answer that can be shown: what warm-ups and boss fights ask. */
 export const CHECKED_TYPES = ["choice", "number", "classify", "order", "bug"] as const;
 /** The smallest difference a number answer may have, so floating-point noise is never marked wrong. */
-export const MIN_TOLERANCE = 1e-6;
+const MIN_TOLERANCE = 1e-6;
 /** The margin around an answer of 0 when the exercise sets no "within": a share of 0 is 0, so a relative tolerance alone
  *  would demand an exact 0. 0.005 accepts any value that rounds to 0.00 at two decimals; an exercise whose learners may
  *  round more coarsely sets "within" itself. */
@@ -127,11 +126,11 @@ export function expectProblem(list: unknown): string | null {
 const matches = (e: OutputPattern, answer: string) => !patternProblem(e) && compilePattern(e.pattern, e.flags ?? "i").test(String(answer));
 
 /** Types a checker can correct: a flag's answer is only a hash, so there is nothing to show it. */
-export const DISPUTABLE = new Set(["text", "explain", "predict", "speak", "choice", "number", "classify", "order", "output", "bug"]);
+const DISPUTABLE = new Set(["text", "explain", "predict", "speak", "choice", "number", "classify", "order", "output", "bug"]);
 export const canDispute = (ex: Exercise, st: ExState) => config.disputes.enabled && DISPUTABLE.has(ex.type)
   && st.attempts.filter((a) => a.verdict !== "pending").length >= config.disputes.afterAttempts && (st.disputes ?? []).length < config.disputes.perExercise;
 
-export function status(ex: Exercise, st: ExState): Status {
+export function status(st: ExState): Status {
   const last = st.attempts.at(-1);
   if (last?.verdict === "correct") return "done";
   if (st.revealed) return "shown";
@@ -153,7 +152,7 @@ export const hintsOpen = (ex: Exercise, st: ExState) => ex.type !== "predict" ||
 
 /** What the browser is allowed to see. Answers, rubrics and unrevealed hints stay on the server. */
 export function publicView(ex: Exercise, st: ExState) {
-  const state = status(ex, st);
+  const state = status(st);
   const view: Record<string, any> = {
     id: ex.id, type: ex.type, title: ex.title ?? "Exercise", prompt: ex.prompt, status: state,
     needsConfidence: !NO_CONFIDENCE.has(ex.type),

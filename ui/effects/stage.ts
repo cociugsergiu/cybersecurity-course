@@ -1,6 +1,6 @@
-// The moving background, whatever the style. Decoration only: nothing here reads or changes course data.
+// The moving background. Decoration only: nothing here reads or changes course data.
 //
-// - A fixed canvas behind the page is filled by a scene (one per style, see scene.ts).
+// - A fixed canvas behind the page is filled by a scene (effects/terminal.ts, through the shape in scene.ts).
 // - A click on the bare background sends a ripple through it, coloring it for a moment.
 // - The Sessions tile has its own rain, which gets denser, faster and warmer as sessions are completed.
 // - On the Roadmap the background gets busier with each phase scrolled past.
@@ -78,9 +78,8 @@ function drawFind(ctx: CanvasRenderingContext2D, m: Moment) {
   ctx.clearRect(f.x - 2, f.y - 1, f.w + 4, f.h + 1);
   ctx.font = scene.find.font;
   ctx.fillStyle = `hsla(45, 95%, ${m.dark ? 62 : 36}%, ${a * (0.75 + 0.25 * Math.sin(m.now / 160))})`;
-  // Letter by letter on the scene's own grid, or as one piece of text where the scene has no grid.
-  if (scene.find.cellW) for (let i = 0; i < f.text.length; i++) ctx.fillText(f.text[i], f.x + i * scene.find.cellW, f.y);
-  else ctx.fillText(f.text, f.x, f.y);
+  // Letter by letter on the scene's own grid.
+  for (let i = 0; i < f.text.length; i++) ctx.fillText(f.text[i], f.x + i * scene.find.cellW, f.y);
   if (left <= 0) find = null; // the glint is gone; with a button, the find still waits by the rank badge
 }
 
@@ -155,13 +154,10 @@ function bare(x: number, y: number): boolean {
 
 // Put a find where the bare page shows through, so it is never hidden behind a card.
 function placeFind(now: number) {
-  const { font, cellW, cellH } = scene.find, text = scene.find.text();
-  const ctx = bg!.getContext("2d")!;
-  ctx.font = font;
-  const w = cellW ? text.length * cellW : Math.ceil(ctx.measureText(text).width);
-  const stepX = cellW || 8;
+  const { cellW, cellH } = scene.find, text = scene.find.text();
+  const w = text.length * cellW;
   for (let tries = 0; tries < 30; tries++) {
-    const x = (1 + rnd(Math.max(1, Math.floor((window.innerWidth - w) / stepX) - 2))) * stepX, y = (1 + rnd(Math.max(1, Math.floor(window.innerHeight / cellH) - 2))) * cellH;
+    const x = (1 + rnd(Math.max(1, Math.floor((window.innerWidth - w) / cellW) - 2))) * cellW, y = (1 + rnd(Math.max(1, Math.floor(window.innerHeight / cellH) - 2))) * cellH;
     if ([x, x + w].every((px) => bare(px, y + cellH / 2))) { find = { x, y, w, h: cellH, text, from: now, until: now + FIND_MS }; return; }
   }
 }

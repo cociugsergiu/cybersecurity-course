@@ -20,7 +20,7 @@ export function reply(schema, prompt, system) {
   if (has("plan", "answer")) return { plan: plan("Spanish as wished"), answer: "changed" };
   if (has("phases")) return plan();
   if (has("verdict", "issues")) return { verdict: "fine", issues: system.includes("second review") ? [] : [issue(1)], earlier: [], sources: [] };
-  if (has("style")) return { style: "manuscript", ownHue: false, hue: 0, texture: ["hola", "gracias"], find: "word", finds: "words", ranks: ["a", "b", "c", "d"] };
+  if (has("texture", "ranks")) return { texture: ["hola", "gracias"], ranks: ["a", "b", "c", "d"] };
   if (has("sections")) {
     const work = prompt.includes("Write session 2") || p.kind.enum.length === 1;
     return work ? { kind: p.kind.enum.length === 1 ? "break" : "build", title: "Make it", tasks: ["t1", "t2"], sections: [{ heading: "Task", body: "Do this", exercises: [] }], criteria: ["SECRET-c1", "SECRET-c2", "SECRET-c3"], hints: p.kind.enum.length === 1 ? [] : ["first hint", "SECRET-second"] }

@@ -50,7 +50,7 @@ function attemptsBlock(v: any): string {
 const SPOKEN = ["text", "explain", "speak", "predict"];
 
 /** The ids inside one exercise that its fields point at, for their names and descriptions. */
-export const exIds = (id: string) => {
+const exIds = (id: string) => {
   const b = "ex-" + id;
   return { title: b + "-title", prompt: b + "-prompt", note: b + "-note", say: b + "-say", item: (i: number) => `${b}-item-${i}` };
 };

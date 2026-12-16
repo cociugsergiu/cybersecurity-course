@@ -17,7 +17,7 @@
 export class PatternError extends Error {}
 
 /** size: the number of states, which bounds the work of one test at size times input length. */
-export type Matcher = { size: number; test(input: string): boolean };
+type Matcher = { size: number; test(input: string): boolean };
 
 // Bounds that keep a short pattern from becoming a huge machine: x{1000}{1000} would otherwise be a million states.
 // One test costs about states x input length steps, so MAX_STATES also bounds time: 500 states on a 6000-character

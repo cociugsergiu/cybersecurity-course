@@ -63,7 +63,7 @@ const settled = (a: Attempt | undefined) => a != null && a.verdict !== "self";
  */
 function todaysSet(w: WarmupLog, all: Map<string, Exercise>, answers: Answers): WarmupDay {
   if (w.today?.date === today() && w.today.ids.every((id) => all.has(id))) return w.today;
-  const pool = (types: readonly string[]) => [...all.values()].filter((ex) => types.includes(ex.type)).map((ex) => ({ ex, st: stateOf(answers, ex.id) })).filter(({ ex, st }) => finished(status(ex, st)));
+  const pool = (types: readonly string[]) => [...all.values()].filter((ex) => types.includes(ex.type)).map((ex) => ({ ex, st: stateOf(answers, ex.id) })).filter(({ st }) => finished(status(st)));
   return { date: today(), ids: [...pickWarmup(pool(CHECKED_TYPES), w.seen), ...pickWarmup(pool(WRITTEN), w.seen).slice(0, config.warmup.written)], answered: {} };
 }
 

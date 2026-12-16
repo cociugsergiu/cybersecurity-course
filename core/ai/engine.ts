@@ -19,7 +19,7 @@ export type Ask = {
 };
 
 export type Usage = { input: number; output: number; searches: number; cost: number };
-export type Reply = {
+type Reply = {
   data: any;
   usage: Usage;
   /** Pages the engine really saw while searching, when it can tell. */

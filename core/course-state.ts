@@ -20,7 +20,7 @@ export async function courseState(s: Space) {
   const { progress, answers, bonus } = await readCourseState(s, course, lessons);
   const lessonExercises = lessons.flatMap((l) => l.exercises.map((e) => {
     const st = stateOf(answers, e.id);
-    return { session: l.session, id: e.id, title: e.title ?? "Exercise", type: e.type, status: status(e, st), attempts: st.attempts.length, hints: st.hints };
+    return { session: l.session, id: e.id, title: e.title ?? "Exercise", type: e.type, status: status(st), attempts: st.attempts.length, hints: st.hints };
   }));
   // Bonus labs are read only when a due gap came from one: most days none does.
   const known = new Set(lessons.flatMap((l) => l.exercises.map((e) => e.id)));
@@ -29,8 +29,6 @@ export async function courseState(s: Space) {
   const reviewBriefs = dueBriefs(progress, source, answers, today());
   return { courseId: s.id, course, progress, today: today(), lessonExercises, reviewBriefs, bonus: bonusSummary(s, bonus, progress, answers) };
 }
-/** What GET /api/state sends for the open course. */
-export type CourseState = Awaited<ReturnType<typeof courseState>>;
 
 /** One lesson with its exercises as the learner may see them. The file comes from the course plan, never from the request. */
 export async function lessonView(s: Space, session: string | null) {

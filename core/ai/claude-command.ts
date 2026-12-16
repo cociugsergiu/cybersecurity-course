@@ -15,7 +15,7 @@ process.on("exit", () => { for (const c of children) c.kill(); });
 let cachedBin: { at: number; bin: string | null } | null = null;
 
 /** Find the command: an explicit override, then PATH, then the usual install folders. */
-export async function findClaude(): Promise<string | null> {
+async function findClaude(): Promise<string | null> {
   if (cachedBin && Date.now() - cachedBin.at < 60_000) return cachedBin.bin;
   const home = os.homedir();
   const name = process.platform === "win32" ? "claude.exe" : "claude";

@@ -5,14 +5,12 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { REPO } from "./helpers.ts";
-import { loadCourse, loadLessons } from "../core/domain/course.ts";
+import { loadCourse } from "../core/domain/course.ts";
 import { check, loadLesson } from "../core/domain/exercises.ts";
-import { checkPlan } from "../core/domain/pack.ts";
+import { checkPlan, withDefaults } from "../core/domain/pack.ts";
 import { keyLeak } from "../core/ai/leaks.ts";
 import { inside } from "../core/paths.ts";
 import { importCourse } from "../core/storage/transfer.ts";
-import { spaceFor } from "../core/storage/library.ts";
-import { workSubmit } from "../core/lessons/work.ts";
 import { AppError } from "../core/errors.ts";
 
 let root = "";
@@ -117,4 +115,12 @@ test("a backup whose written sessions point outside their folder is refused", as
     "pack/course.json": JSON.stringify(c), "data/profile.md": "SECRET-PROFILE-TEXT", "data/written/written.json": JSON.stringify(written),
   } };
   await assert.rejects(importCourse(lib(), backup), (err: any) => err instanceof AppError && err.status === 400 && /plain path/.test(err.message));
+});
+
+test("a course file from before the one look still loads: its style and hue are ignored, its background lines kept", async () => {
+  const c = withDefaults({ ...(await fixture()), theme: { style: "manuscript", hue: 40, texture: ["ink", 5, "x".repeat(61), "quill"] } });
+  assert.equal("theme" in c, false);
+  assert.deepEqual(c.texture, ["ink", "quill"]);
+  assert.deepEqual(c.labels, { find: "flag", finds: "flags" });
+  assert.deepEqual(withDefaults({ ...(await fixture()), texture: ["top"], theme: { texture: ["old"] } }).texture, ["top"]);
 });

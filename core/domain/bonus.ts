@@ -20,7 +20,7 @@ export function bonusSummary(s: Space, bonus: Bonus, progress: Progress, answers
     perLab: PER_LAB, unlocked: Math.floor((Number(progress.flagsFound) || 0) / PER_LAB), generating: building.has(s.id),
     labs: bonus.labs.map((l) => ({
       id: l.id, n: l.n, title: l.title, minutes: l.minutes, total: l.exercises.length,
-      done: l.exercises.filter((e: Exercise) => finished(status(e, stateOf(answers, e.id)))).length,
+      done: l.exercises.filter((e: Exercise) => finished(status(stateOf(answers, e.id)))).length,
     })),
   };
 }
@@ -40,7 +40,7 @@ export async function collection(s: Space) {
   const [bonus, progress, answers] = await Promise.all([loadBonus(s), loadProgress(s), loadAnswers(s)]);
   const flags = Number(progress.flagsFound) || 0, unlocked = Math.floor(flags / PER_LAB);
   const cards = bonus.labs.map((l) => {
-    const done = l.exercises.filter((e: Exercise) => finished(status(e, stateOf(answers, e.id)))).length, complete = done === l.exercises.length;
+    const done = l.exercises.filter((e: Exercise) => finished(status(stateOf(answers, e.id)))).length, complete = done === l.exercises.length;
     return { id: l.id, n: l.n, title: l.title, created: l.created, done, total: l.exercises.length, complete, ...(complete ? { factTitle: l.funFactTitle, fact: l.funFact } : {}) };
   });
   return { cards, waiting: Math.max(0, unlocked - bonus.labs.length), perLab: PER_LAB, toNext: PER_LAB - (flags % PER_LAB) };

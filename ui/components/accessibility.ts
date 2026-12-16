@@ -29,8 +29,8 @@ document.addEventListener("change", (e) => {
 });
 
 // ---- The first launch ------------------------------------------------------------------------------------------------
-// "ask" until it is answered, so a reload in between does not lose the question. A browser that has already shown the
-// app (it remembers a look, see app/theme.ts) is never asked. Read here, before the first page stores its look.
+// "ask" until it is answered, so a reload in between does not lose the question. A browser that showed the app before
+// this question existed is never asked: older versions left a "look" entry behind, which is all that is read of it.
 let launch = stored("first-launch", "", true);
 if (!launch) {
   launch = Object.keys(stored<object>("look", {}, true)).length ? "done" : "ask";
