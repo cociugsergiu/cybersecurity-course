@@ -54,6 +54,7 @@
 .hx-hello .hx-head{transform-origin:262px 200px;animation:hx-hello-head 4.8s ease-in-out infinite}
 .hx-hello .hx-arm{transform-origin:234px 216px;animation:hx-wave 4.8s ease-in-out infinite}
 .hx-hello .hx-sparks{transform-origin:340px 100px;animation:hx-notice 4.8s ease-out infinite}
+.hx-waved .hx-arm{animation:none} .hx-waved .hx-sparks{animation:none;opacity:0} /* waved enough (lowerArm in hex.ts) */
 @keyframes hx-breathe{0%,100%{transform:none}50%{transform:scaleY(1.015)}}
 @keyframes hx-hello-head{0%,55%,100%{transform:none}12%,42%{transform:translateY(-3px) rotate(4deg)}75%{transform:translateY(-2px) rotate(-2deg)}}
 @keyframes hx-wave{0%,52%,100%{transform:none}10%,22%,34%{transform:rotate(112deg)}16%,28%,40%{transform:rotate(82deg)}}
